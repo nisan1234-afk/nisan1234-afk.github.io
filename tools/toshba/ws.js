@@ -3,7 +3,7 @@ const {Document,Packer,Paragraph,TextRun,ImageRun,Table,TableRow,TableCell,Width
 const F='David';const B=(t,o={})=>new TextRun({text:t,font:F,rightToLeft:true,size:o.size||24,bold:o.bold,italics:o.it,color:'000000'});
 function runs(html,size){const out=[];html.split(/(<b>.*?<\/b>)/).forEach(p=>{if(!p)return;const b=p.startsWith('<b>');out.push(B(p.replace(/<\/?b>/g,''),{bold:b,size}))});return out}
 const P=(children,o={})=>new Paragraph({bidirectional:true,children,spacing:{before:o.before||0,after:o.after??100,line:o.line||300},keepNext:o.keepNext,pageBreakBefore:o.pb,alignment:o.center?AlignmentType.CENTER:undefined,border:o.border,indent:o.indent});
-const line=()=>P([B(' ')],{after:0,line:360,border:{bottom:{style:BorderStyle.SINGLE,size:4,color:'888888',space:1},between:{style:BorderStyle.SINGLE,size:4,color:'888888',space:1}}});
+const line=(k)=>P([B(' ')],{after:0,line:360,keepNext:k,border:{bottom:{style:BorderStyle.SINGLE,size:4,color:'888888',space:1},between:{style:BorderStyle.SINGLE,size:4,color:'888888',space:1}}});
 const kids=[];let qn=0;const key=[];
 kids.push(P([B('במעגלי המשנה · שאלון 5381',{size:20})],{after:40}));
 kids.push(P([B('נושא '+TP.letter+'׳: '+d.title,{size:40,bold:true})],{after:60}));
@@ -25,7 +25,7 @@ d.sources.forEach((s,si)=>{
   b.q.forEach(q=>{qn++;key.push([qn,q]);
    kids.push(P([B('שאלה '+qn+' ',{bold:true,size:23}),B('('+q.when.replace(/<[^>]+>/g,'')+')',{size:18,it:true})],{before:120,after:20,keepNext:true}));
    kids.push(P([B(q.ask.replace(/<[^>]+>/g,''),{size:24,bold:true})],{after:20,keepNext:true}));
-   for(let i=0;i<4;i++)kids.push(line());
+   for(let i=0;i<4;i++)kids.push(line(i<3));
   });
  });
 });
