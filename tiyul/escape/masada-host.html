@@ -39,7 +39,7 @@ code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><p style="margin:0 0 6px">קישור להרשמה ולמשחק (לשלוח לקבוצות):</p><code id="link"></code>
    <div class="row" style="margin-top:8px"><a class="btn sec" id="wa" target="_blank" rel="noopener" style="text-decoration:none;display:grid;place-items:center">שליחה בוואטסאפ</a></div></div>
   <div class="card"><h2 style="font-size:22px">🏆 טבלת הקבוצות</h2><p class="mute" style="font-size:14px">10 להגעה עם GPS · 10 למשימה · עד 15 לפסל אנושי · 10 בונוס לכל 6 התחנות</p><table id="tbl"></table></div>
-  <div class="card"><h2 style="font-size:22px">📸 תמונות לבדיקה</h2><p class="mute" style="font-size:14px">התמונות נשמרות בדרייב שלך. לחיצה על ניקוד שומרת אותו.</p><div class="grid" id="ph"></div></div>
+  <div class="card"><h2 style="font-size:22px">📸 תמונות לבדיקה</h2><p class="mute" style="font-size:14px">לחיצה על תמונה מגדילה אותה. לחיצה על ניקוד שומרת אותו.</p><div class="grid" id="ph"></div></div>
  </div>
 </div>
 <script src="config.js"></script>
@@ -48,7 +48,7 @@ code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 const API = window.ESCAPE_API, $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let key = new URLSearchParams(location.search).get('k') || (() => { try { return localStorage.getItem('esc_host'); } catch (e) { return null; } })();
-let off = 0, startAt = 0, endAt = 0, names = {};
+let off = 0, startAt = 0, endAt = 0, names = {}; const PH = {};
 const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 async function api(action, d = {}) {
   const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action, key}, d))});
@@ -68,9 +68,12 @@ async function refresh() {
   $('#tbl').innerHTML = '<tr><th>#</th><th>קבוצה</th><th>קוד</th><th>תחנות</th><th>ניקוד</th><th>לבדיקה</th></tr>' + j.teams.map((t, i) =>
     `<tr class="${i < 3 && t.total ? 'top' : ''}"><td>${['🥇','🥈','🥉'][i] || i + 1}</td><td>${esc(t.name)}<div class="mute" style="font-size:13px">${esc(t.members)}</div></td><td>${esc(t.code)}</td><td>${t.arrived}/6</td><td>${t.total}</td><td>${t.pending || ''}</td></tr>`).join('');
   const sig = j.reviews.map(r => r.clientId).join(','); if (sig === refresh.sig) return; refresh.sig = sig;
-  $('#ph').innerHTML = j.reviews.length ? j.reviews.map(r => `<div class="ph"><a href="https://drive.google.com/file/d/${esc(r.photoId)}/view" target="_blank" rel="noopener"><img loading="lazy" src="https://drive.google.com/thumbnail?id=${esc(r.photoId)}&sz=w600" alt=""></a>
+  $('#ph').innerHTML = j.reviews.length ? j.reviews.map(r => `<div class="ph"><img data-p="${esc(r.photoId)}" alt="" title="לחיצה להגדלה">
     <div><b>${esc(r.team)}</b> · ${esc(names[r.station] || r.station)} ${TT[r.type] || ''}<br><span class="mute">${esc(r.q)}</span>${r.value ? '<br>תשובה: <b>' + esc(r.value) + '</b>' : ''}
     <div class="sc">${[0, 5, 10].concat(r.type === 'statue' ? [15] : []).map(v => `<button data-c="${esc(r.clientId)}" data-v="${v}" class="${r.review === v ? 'on' : ''}">${v}</button>`).join('')}</div></div></div>`).join('') : '<p class="mute">עוד אין תמונות</p>';
+  $('#ph').querySelectorAll('img[data-p]').forEach(async im => { const id = im.dataset.p; if (id.indexOf('ERR') === 0) { im.alt = 'שגיאה בשמירה'; return; }
+    if (!PH[id]) { const r = await api('m_photo', {id}); if (r.ok) PH[id] = r.img; } if (PH[id]) im.src = 'data:image/jpeg;base64,' + PH[id];
+    im.onclick = () => im.style.height = im.style.height === 'auto' ? '170px' : 'auto'; });
   $('#ph').querySelectorAll('.sc button').forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); await api('m_review', {clientId: b.dataset.c, score: +b.dataset.v}); });
 }
 function tick() { const n = Date.now() + off; $('#status').textContent = !startAt ? 'המשחק עוד לא התחיל' : n < startAt ? 'זינוק בעוד ' + fmt(startAt - n) : n < endAt ? 'המשחק רץ · נשארו ' + fmt(endAt - n) : 'המשחק הסתיים'; }

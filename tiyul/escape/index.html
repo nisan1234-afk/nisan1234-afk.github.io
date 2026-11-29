@@ -254,11 +254,14 @@ function stationScreen() {
   $('#top').classList.remove('hidden'); $('#boardBtn').classList.remove('hidden'); bag();
   app.innerHTML = `<div class="card"><div class="kicker">מהיום שלנו · תחנה ${S.n} מתוך ${S.of}</div>
   <h2 class="big" style="margin:6px 0 10px">${KIND[S.kind] || '📸 מהיום שלנו'}</h2>
-  <img class="stimg" src="${esc(S.img)}" alt="תמונה מהטיול" referrerpolicy="no-referrer">
+  <img class="stimg" id="stImg" alt="תמונה מהטיול">
   <p style="font-weight:700;margin-top:12px">${esc(S.q)}</p>
   <div class="cards" id="sto">${S.opts.map((o, i) => `<button data-i="${i+1}"><b>${'אבגד'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
   <div class="msg" id="sm"></div><div class="timerbar" id="stw"></div></div>`;
   const btns = [...app.querySelectorAll('#sto button')], sm = $('#sm');
+  const IMG = stationScreen.cache || (stationScreen.cache = {});
+  const show = d => { const im = $('#stImg'); if (im && d) im.src = 'data:image/jpeg;base64,' + d; };
+  if (IMG[S.img]) show(IMG[S.img]); else api('stimg', {id: S.img}).then(j => { if (j.ok && j.img) { IMG[S.img] = j.img; show(j.img); } });
   const waitTick = () => { const d = (me.stWait || 0) - now(); const w = $('#stw'); if (!w) return clearInterval(stationScreen.t);
     btns.forEach(b => b.disabled = d > 0); w.textContent = d > 0 ? 'טעות… אפשר לנסות שוב בעוד ' + Math.ceil(d / 1000) + ' שניות' : ''; };
   clearInterval(stationScreen.t); stationScreen.t = setInterval(waitTick, 300); waitTick();
