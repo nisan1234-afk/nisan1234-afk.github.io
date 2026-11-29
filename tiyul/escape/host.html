@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מפעיל – פך השמן האחרון</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--line:#352a4d;--ok:#3ccf8e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,Arial,sans-serif}
+h1,h2{font-family:"Secular One";font-weight:400;margin:0}
+.wrap{max-width:720px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.btn{font:inherit;font-weight:700;min-height:48px;padding:8px 14px;border:0;border-radius:12px;background:var(--gold);color:#2a1a00;cursor:pointer}
+.btn.sec{background:#2b2140;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:#2b2140;border-radius:12px;padding:8px}.stats b{display:block;font-size:26px;color:var(--gold);font-family:"Secular One"}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start}th{color:var(--mute)}
+tr.top td{color:var(--gold);font-weight:700}
+.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:8px}.bar span{display:grid;place-items:center;font-size:12px;color:#2a1a00}
+input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:#130e1f;color:var(--ink);width:100%}
+.mute{color:var(--mute)}
+code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>🕎 מסך מפעיל – פך השמן האחרון</h1>
+ <div class="card" id="keyBox" hidden><p>הקוד של המפעיל:</p><input id="keyIn"><button class="btn" id="keyGo" style="margin-top:8px">כניסה</button></div>
+ <div id="main" hidden>
+  <div class="card"><h2 id="status">…</h2><p class="mute" id="sub"></p>
+   <div class="row" style="margin-top:8px">
+    <button class="btn" id="startNow">▶ התחל עכשיו</button>
+    <button class="btn sec" id="start3">התחל בעוד 3 דקות</button>
+    <button class="btn sec" id="newGame">משחק חדש (מאפס)</button>
+   </div></div>
+  <div class="card"><p style="margin:0 0 6px">הקישור לשליחה למשתתפים:</p><code id="link"></code>
+   <div class="row" style="margin-top:8px"><button class="btn sec" id="copy">העתקה</button><a class="btn sec" id="wa" target="_blank" rel="noopener" style="text-decoration:none;display:grid;place-items:center">שליחה בוואטסאפ</a></div></div>
+  <div class="card"><div class="stats"><div><b id="sTot">0</b>משתתפים</div><div><b id="sPlay">0</b>במשחק</div><div><b id="sFin">0</b>סיימו</div><div><b id="sHint">0</b>רמזים</div></div>
+   <div class="bar" id="bar"></div><p class="mute" style="font-size:13px">צבע לפי חדר: כמה נמצאים בכל חדר עכשיו</p></div>
+  <div class="card"><h2 style="font-size:22px">🏆 סיימו</h2><table id="fin"></table></div>
+  <div class="card"><h2 style="font-size:22px">כל המשתתפים</h2><table id="all"></table></div>
+ </div>
+</div>
+<script src="config.js"></script>
+<script>
+{
+const API = window.ESCAPE_API, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P = ['','פצאל','מצדה','המכתש','ניצנה','הבשור','הפך','✓'];
+const COL = ['#555','#c8743a','#b23a1e','#13817f','#8f7aa8','#5b4fa3','#f2b632','#3ccf8e'];
+let key = new URLSearchParams(location.search).get('k') || (()=>{try{return localStorage.getItem('esc_host')}catch(e){return null}})();
+let off = 0, startAt = 0;
+const fmt = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+async function api(action, d = {}) {
+  const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action, key}, d))});
+  const j = await r.json(); if (j.now) off = j.now - Date.now(); if (j.startAt !== undefined) startAt = j.startAt || 0; return j;
+}
+const link = new URL('./', location.href).href;
+$('#link').textContent = link;
+$('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('🕎 חדר הבריחה "פך השמן האחרון" – נכנסים מכאן: ' + link);
+$('#copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('#copy').textContent = 'הועתק ✓'; } catch (e) {} };
+async function refresh() {
+  let j; try { j = await api('host_state'); } catch (e) { $('#sub').textContent = 'אין חיבור…'; return; }
+  if (!j.ok) { $('#main').hidden = true; $('#keyBox').hidden = false; return; }
+  try { localStorage.setItem('esc_host', key); } catch (e) {}
+  $('#keyBox').hidden = true; $('#main').hidden = false;
+  const ps = j.players, now = Date.now() + off;
+  $('#status').textContent = !startAt ? 'המשחק עוד לא התחיל' : now < startAt ? 'מתחילים בעוד ' + fmt(Math.ceil((startAt - now)/1000)) : 'המשחק רץ · ' + fmt(Math.floor((now - startAt)/1000));
+  $('#sub').textContent = 'מתעדכן כל כמה שניות';
+  $('#sTot').textContent = ps.length; $('#sFin').textContent = ps.filter(p => p.place).length;
+  $('#sPlay').textContent = ps.filter(p => !p.place).length; $('#sHint').textContent = ps.reduce((a, p) => a + p.hints, 0);
+  const cnt = [0,0,0,0,0,0,0,0]; ps.forEach(p => cnt[Math.min(p.room,7)]++);
+  $('#bar').innerHTML = cnt.map((c, i) => c ? `<span style="flex:${c};background:${COL[i]}">${c}</span>` : '').join('');
+  const fin = ps.filter(p => p.place).sort((a, b) => a.place - b.place);
+  $('#fin').innerHTML = fin.length ? '<tr><th>מקום</th><th>שם</th><th>שכבה</th><th>זמן</th></tr>' + fin.map(p => `<tr class="${p.place<=3?'top':''}"><td>${['','🥇','🥈','🥉'][p.place] || p.place}</td><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${fmt(p.secs)}</td></tr>`).join('') : '<tr><td class="mute">עוד אף אחד</td></tr>';
+  $('#all').innerHTML = '<tr><th>שם</th><th>שכבה</th><th>חדר</th><th>רמזים</th></tr>' + ps.slice().sort((a, b) => b.room - a.room).map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${p.place ? '✓ ' + p.place : p.room + ' ' + P[p.room]}</td><td>${p.hints}</td></tr>`).join('');
+}
+$('#startNow').onclick = async () => { if (!confirmIt('להתחיל עכשיו?')) return; await api('host_start'); refresh(); };
+$('#start3').onclick = async () => { await api('host_start', {at: Date.now() + off + 180000}); refresh(); };
+$('#newGame').onclick = async () => { if (!confirmIt('משחק חדש ימחק את כל המשתתפים מהמשחק הנוכחי. בטוח?')) return; await api('host_new'); refresh(); };
+let pend = null;
+function confirmIt(t) { if (pend === t) { pend = null; return true; } pend = t; const b = document.activeElement; const old = b.textContent; b.textContent = 'לחצו שוב לאישור'; setTimeout(() => { b.textContent = old; pend = null; }, 3000); return false; }
+$('#keyGo').onclick = () => { key = $('#keyIn').value.trim(); refresh(); };
+if (!key) $('#keyBox').hidden = false; else refresh();
+setInterval(() => { if (key) refresh(); }, 8000);
+}
+</script>
+</body>
+</html>

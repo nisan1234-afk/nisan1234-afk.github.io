@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d1c">
+<title>פך השמן האחרון – חדר בריחה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--flame:#ff8a2b;--ok:#3ccf8e;--bad:#ff5a5f;--line:#352a4d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#3a2453 0%,var(--bg) 55%) fixed;color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;min-height:100%}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Secular One",Assistant,sans-serif;font-weight:400;margin:0;line-height:1.15}
+.wrap{max-width:520px;margin:auto;padding:16px 16px 90px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;position:sticky;top:0;background:rgba(18,13,28,.92);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid var(--line)}
+.top .t{font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.bag{display:flex;gap:4px}
+.bag span{width:28px;height:28px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;font-family:"Secular One";color:var(--gold)}
+.bag span.f{border:1px solid var(--gold);background:#2b2140}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.kicker{color:var(--gold);font-weight:700;font-size:14px;letter-spacing:0}
+.big{font-size:clamp(30px,8vw,40px)}
+p{margin:.6em 0}
+.mute{color:var(--mute)}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,select{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#130e1f;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:19px;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffc94d,#f2a51f);color:#2a1a00;cursor:pointer;box-shadow:0 6px 0 #a96d07}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #a96d07}
+.btn.sec{background:#2b2140;color:var(--ink);box-shadow:0 4px 0 #120d1c;font-size:16px;min-height:46px}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.msg{min-height:26px;margin-top:10px;font-weight:700;text-align:center}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.cards{display:grid;gap:8px;margin-top:10px}
+.cards button{font:inherit;text-align:start;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#160f24;color:var(--ink);display:flex;gap:10px;align-items:center;min-height:52px}
+.cards button b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2b2140;color:var(--mute)}
+.cards button.on{border-color:var(--gold)}.cards button.on b{background:var(--gold);color:#2a1a00}
+.gate{text-align:center}
+.dial{width:200px;height:200px;margin:14px auto;border-radius:50%;border:3px solid var(--line);position:relative;background:radial-gradient(circle,#1b1429 60%,#120d1c)}
+.dial .n{position:absolute;top:6px;left:50%;transform:translateX(-50%);color:var(--gold);font-family:"Secular One"}
+.dial .needle{position:absolute;left:50%;top:50%;width:6px;height:84px;margin:-84px 0 0 -3px;background:linear-gradient(var(--flame),#ffd27a);border-radius:3px;transform-origin:50% 100%;transition:transform .15s}
+.meter{height:22px;border-radius:99px;background:#130e1f;border:2px solid var(--line);overflow:hidden;margin:14px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2a51f,#ffd27a);transition:width .12s}
+.jar{width:120px;height:170px;margin:10px auto;border:4px solid #c9b79a;border-top-width:10px;border-radius:30px 30px 46px 46px;position:relative;overflow:hidden;background:#140e21}
+.jar i{position:absolute;bottom:0;left:0;right:0;height:0;background:linear-gradient(#ffd96b,#e9a91c);transition:height .1s}
+.jar .line{position:absolute;left:0;right:0;bottom:85%;border-top:2px dashed #fff8}
+.tiles{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tiles button{font-family:"Secular One";font-size:30px;width:56px;height:62px;border-radius:12px;border:2px solid var(--gold);background:#2b2140;color:var(--gold)}
+.tiles button.used{opacity:.25}
+.slot{display:flex;justify-content:center;gap:8px;direction:rtl;min-height:62px}
+.slot span{width:56px;height:62px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;font-family:"Secular One";font-size:30px;color:var(--ink)}
+.cipher{font-family:"Secular One";font-size:40px;text-align:center;letter-spacing:6px;color:var(--gold);margin:8px 0}
+.pap{background:#e8d9b5;color:#3b2a12;border-radius:6px;padding:14px;transform:rotate(-1deg);box-shadow:inset 0 0 30px #b89a62}
+.timerbar{font-size:14px;color:var(--mute);text-align:center;margin-top:8px}
+.candle{width:70px;height:150px;margin:30px auto 10px;position:relative}
+.candle .w{position:absolute;bottom:0;left:15px;width:40px;height:110px;border-radius:8px;background:linear-gradient(90deg,#f5ead0,#fff,#e8d9b5)}
+.candle .f{position:absolute;bottom:108px;left:23px;width:24px;height:40px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff6c9,#ffb52b 45%,#ff6a00 75%,transparent 76%);opacity:0;transform:scale(.3);transition:all .6s;filter:drop-shadow(0 0 18px #ffb52b)}
+.lit .f{opacity:1;transform:scale(1);animation:fl 1.2s infinite alternate}
+@keyframes fl{to{transform:scale(1.08) rotate(2deg)}}
+.medal{font-size:84px;text-align:center;line-height:1}
+.board table{width:100%;border-collapse:collapse;font-size:15px}.board td,.board th{padding:6px;border-bottom:1px solid var(--line);text-align:start}
+.board th{color:var(--mute);font-weight:600}
+.fab{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline-start:14px;font:inherit;font-weight:700;border:1px solid var(--line);background:#2b2140;color:var(--ink);border-radius:99px;padding:10px 16px;min-height:44px;z-index:6}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);width:min(94vw,480px);padding:18px}
+dialog::backdrop{background:#000a}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top hidden" id="top"><div class="bag" id="bag"></div><div class="t" id="clock">00:00</div></div>
+<main class="wrap" id="app"><div class="card"><p class="mute">טוען…</p></div></main>
+<button class="fab hidden" id="boardBtn">🏆 טבלה</button>
+<dialog id="dlg"><div id="dlgBody"></div><button class="btn sec" onclick="this.closest('dialog').close()">סגירה</button></dialog>
+<script src="config.js"></script>
+<script>
+{
+const API = window.ESCAPE_API;
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = null, startAt = 0, off = 0, lockUntil = 0;
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const now = () => Date.now() + off;
+
+async function api(action, data = {}) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action}, data))});
+      const j = await r.json();
+      if (j.now) off = j.now - Date.now();
+      if (j.startAt !== undefined) startAt = j.startAt || 0;
+      if (j.gameId && store.get('esc_game') && store.get('esc_game') !== j.gameId && action !== 'join') { store.del('esc_id'); store.set('esc_game', j.gameId); }
+      return j;
+    } catch (e) { await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+  return {ok:false, error:'אין חיבור לאינטרנט. נסו שוב.'};
+}
+
+/* ---------- ROOMS ---------- */
+const ROOMS = {
+ 1:{place:'עיינות פצאל', title:'החבל', story:'שני אחים, הורקנוס ואריסטובולוס, משכו בחבל עד שרומא באה ולקחה אותו. מי שיסדר את הסיפור לפי הסדר – יקבל את האות הראשונה.',
+    q:'לחצו על האירועים לפי הסדר, מהמוקדם למאוחר:', type:'order',
+    items:[['A','חנוכת המקדש בידי המכבים'],['B','פומפיוס הרומאי נכנס לירושלים'],['C','הסנאט ברומא ממליך את הורדוס'],['D','הורדוס כובש את ירושלים'],['E','הורדוס מת'],['F','נפילת מצדה']]},
+ 2:{place:'מצדה', title:'הבור של הורדוס', gate:'compass', gateText:'הארמון של הורדוס תלוי בקצה הצפוני של הצוק. סובבו את הטלפון בדיוק צפונה והחזיקו אותו יציב.',
+    story:'כשמשפחת הורדוס הייתה במצור במצדה, המים כמעט נגמרו. מאז הורדוס חצב בורות ענק.',
+    q:'בור מים במצדה: 20 מטר אורך, 10 מטר רוחב ו־7 מטר עומק. כמה מטרים מעוקבים של מים הוא מחזיק?', type:'num'},
+ 3:{place:'המכתש הגדול', title:'השכבה שנשחקה', gate:'tilt', gateText:'מזגו שמן לכד: הטו את הטלפון קדימה לאט עד שהשמן מגיע לקו. הטיה חזקה מדי – ישפך!',
+    story:'פעם עמד כאן הר. המים חדרו בסדק אחד בשכבה העליונה ושטפו את מה שמתחתיה.',
+    q:'איזו שכבה המים שטפו והוציאו מהמכתש?', type:'choice',
+    items:[['lime','גיר קשה'],['sand','אבן חול רכה'],['basalt','בזלת'],['marble','שיש']]},
+ 4:{place:'ניצנה', title:'הפפירוס', story:'בחפירות ניצנה נמצאו פפירוסים עתיקים. על אחד מהם נשאר משפט קצר, כתוב בצופן אתב״ש: האות הראשונה באל״ף־בי״ת מתחלפת באחרונה, השנייה בלפני־אחרונה, וכן הלאה.',
+    q:'מה כתוב על הפפירוס?', type:'text', cipher:'ול ביט'},
+ 5:{place:'נחל הבשור', title:'החוק של דוד', gate:'mic', gateText:'דוד חזר עם בשורה! צעקו בקול "בשורה!" עד שהמד מתמלא.',
+    story:'600 לוחמים יצאו עם דוד. 200 היו עייפים מדי ונשארו ליד הכלים בנחל הבשור. דוד חזר עם שלל גדול.',
+    q:'השלל: 1200 כבשים. לפי החוק של דוד ("כחלק היורד במלחמה וכחלק היושב על הכלים") – כמה כבשים מקבל כל אחד מה־600?', type:'num'},
+ 6:{place:'הפך', title:'המנעול האחרון', story:'מצאתם את פך השמן! הוא נעול במנעול של אותיות. סדרו את האותיות שאספתם למילה הנכונה.', type:'letters'}
+};
+
+/* ---------- SCREENS ---------- */
+function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+setInterval(() => {
+  if (startAt && now() >= startAt && me && !me.place) $('#clock').textContent = fmt(now() - startAt);
+  const w = $('#wait'); if (w && startAt) { const d = startAt - now(); w.textContent = d > 0 ? fmt(d) : '00:00'; if (d <= 0) go(); }
+  const lk = $('#lockMsg'); if (lk) { const d = lockUntil - now(); lk.textContent = d > 0 ? 'רמז נפתח… עוד ' + Math.ceil(d/1000) + ' שניות' : ''; }
+}, 500);
+
+function bag() {
+  const L = (me && me.letters) || [];
+  $('#bag').innerHTML = [0,1,2,3,4].map(i => `<span class="${L[i]?'f':''}">${L[i]?esc(L[i]):''}</span>`).join('');
+}
+
+function joinScreen() {
+  $('#top').classList.add('hidden'); $('#boardBtn').classList.add('hidden');
+  app.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:64px">🕎</div>
+  <h1 class="big">פך השמן האחרון</h1><p class="mute">חדר בריחה של הטיול השנתי</p></div>
+  <div class="card"><form id="jf"><label for="nm">השם שלך</label><input id="nm" maxlength="30" autocomplete="off" required>
+  <label for="gr">שכבה</label><select id="gr" required><option value="">בחרו…</option><option>ט׳</option><option>י׳</option><option>י״א</option><option>י״ב</option><option>צוות</option></select>
+  <button class="btn" id="jb">נכנסים למשחק</button><div class="msg bad" id="jm"></div></form></div>`;
+  $('#jf').addEventListener('submit', async e => {
+    e.preventDefault(); $('#jb').disabled = true;
+    const j = await api('join', {name: $('#nm').value, grade: $('#gr').value});
+    if (!j.ok) { $('#jm').textContent = j.error; $('#jb').disabled = false; return; }
+    me = j.me; store.set('esc_id', me.playerId); store.set('esc_game', j.gameId); go();
+  });
+}
+
+function waitScreen() {
+  $('#top').classList.add('hidden');
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="kicker">שלום ${esc(me.name)} · ${esc(me.grade)}</div>
+  <h2 class="big" style="margin:10px 0">נרשמתם! 🎉</h2>
+  ${startAt ? `<p>המשחק מתחיל בעוד</p><div class="big" id="wait" style="color:var(--gold);font-size:56px">--:--</div>` : `<p>מחכים שניסן יתחיל את המשחק…</p><div style="font-size:48px">⏳</div>`}
+  <p class="mute">אל תסגרו את הדף. כשהמשחק יתחיל, הוא ייפתח לבד.</p></div>`;
+  clearTimeout(waitScreen.t);
+  waitScreen.t = setTimeout(async function poll() {
+    const j = await api('config'); if (startAt && now() >= startAt) return go();
+    if (!$('#wait') && startAt) return waitScreen();
+    waitScreen.t = setTimeout(poll, 8000 + Math.random() * 6000);
+  }, 6000 + Math.random() * 5000);
+}
+
+function introScreen() {
+  app.innerHTML = `<div class="card"><div class="kicker">ערב חנוכה</div><h2 class="big" style="margin:8px 0">הפך נעלם</h2>
+  <p>עבדי הורדוס החביאו את פך השמן הטהור האחרון של בית חשמונאי, ופיזרו את הדרך אליו בכל המקומות שעברנו בטיול.</p>
+  <p>בכל חדר מחכה <b>אות אחת</b>. אספו את כל חמש האותיות – והן יפתחו את הפך.</p>
+  <p class="mute">תקועים? יש רמז בכל חדר, אבל הוא עולה דקה של המתנה.</p>
+  <button class="btn" id="goB">יוצאים לדרך! 🔥</button></div>`;
+  $('#goB').onclick = () => { store.set('esc_intro_' + me.playerId, '1'); go(); };
+}
+
+function roomScreen() {
+  const n = me.room, R = ROOMS[n];
+  $('#top').classList.remove('hidden'); $('#boardBtn').classList.remove('hidden'); bag();
+  const gateDone = store.get('esc_gate_' + me.playerId + '_' + n);
+  app.innerHTML = `<div class="card"><div class="kicker">חדר ${n} מתוך 6 · ${R.place}</div><h2 class="big" style="margin:6px 0 8px">${R.title}</h2><p>${R.story}</p></div><div id="stage"></div>`;
+  if (R.gate && !gateDone) return gate(R, n);
+  puzzle(R, n);
+}
+
+function puzzle(R, n) {
+  const st = $('#stage'); let html = '<div class="card" id="pz">';
+  if (R.cipher) html += `<div class="pap"><div class="cipher">${R.cipher}</div></div>`;
+  if (R.q) html += `<p style="font-weight:700">${R.q}</p>`;
+  if (R.type === 'order') html += `<div class="cards" id="ord">${shuffle(R.items).map(i => `<button data-id="${i[0]}"><b></b><span>${i[1]}</span></button>`).join('')}</div><button class="btn sec" id="rst">התחלה מחדש</button>`;
+  if (R.type === 'choice') html += `<div class="cards" id="ch">${shuffle(R.items).map(i => `<button data-id="${i[0]}"><b>•</b><span>${i[1]}</span></button>`).join('')}</div>`;
+  if (R.type === 'num') html += `<input id="ans" inputmode="numeric" pattern="[0-9]*" placeholder="המספר" autocomplete="off"><button class="btn" id="sub">בדיקה</button>`;
+  if (R.type === 'text') html += `<input id="ans" placeholder="מה כתוב?" autocomplete="off"><button class="btn" id="sub">בדיקה</button>`;
+  if (R.type === 'letters') {
+    const L = shuffle((me.letters || []).slice());
+    html += `<div class="slot" id="slot">${L.map(() => '<span></span>').join('')}</div><div class="tiles" id="tiles">${L.map((l, i) => `<button data-i="${i}">${esc(l)}</button>`).join('')}</div><button class="btn sec" id="rst">התחלה מחדש</button>`;
+  }
+  html += `<div class="msg" id="pm"></div><button class="btn sec" id="hintB">💡 רמז (דקה המתנה)</button><div class="timerbar" id="lockMsg"></div><div id="hintTx"></div></div>`;
+  st.innerHTML = html;
+  const pm = $('#pm');
+  const send = async answer => {
+    if (now() < lockUntil) { pm.className = 'msg bad'; pm.textContent = 'רגע… מחכים לרמז'; return; }
+    pm.className = 'msg'; pm.textContent = 'בודק…';
+    const j = await api('solve', {playerId: me.playerId, room: n, answer});
+    if (!j.ok) { pm.className = 'msg bad'; pm.textContent = j.error; return; }
+    if (j.stale) { me = j.me; return go(); }
+    if (!j.correct) { pm.className = 'msg bad'; pm.textContent = 'לא נכון… נסו שוב'; $('#pz').classList.remove('shake'); void $('#pz').offsetWidth; $('#pz').classList.add('shake'); if (navigator.vibrate) navigator.vibrate(200); return false; }
+    me = j.me; if (navigator.vibrate) navigator.vibrate([60,40,60]);
+    if (n === 6) return go();
+    reward(j.letter, n);
+  };
+  if (R.type === 'order') {
+    let seq = []; const btns = [...st.querySelectorAll('#ord button')];
+    const paint = () => btns.forEach(b => { const k = seq.indexOf(b.dataset.id); b.classList.toggle('on', k >= 0); b.querySelector('b').textContent = k >= 0 ? k + 1 : ''; });
+    btns.forEach(b => b.onclick = async () => { if (seq.includes(b.dataset.id)) return; seq.push(b.dataset.id); paint(); if (seq.length === btns.length) { const r = await send(seq.join('')); if (r === false) { seq = []; setTimeout(paint, 500); } } });
+    $('#rst').onclick = () => { seq = []; paint(); };
+  }
+  if (R.type === 'choice') st.querySelectorAll('#ch button').forEach(b => b.onclick = () => { st.querySelectorAll('#ch button').forEach(x => x.classList.remove('on')); b.classList.add('on'); send(b.dataset.id); });
+  if (R.type === 'num' || R.type === 'text') { const go2 = () => send($('#ans').value); $('#sub').onclick = go2; $('#ans').addEventListener('keydown', e => { if (e.key === 'Enter') go2(); }); }
+  if (R.type === 'letters') {
+    let seq = []; const tiles = [...st.querySelectorAll('#tiles button')], slots = [...st.querySelectorAll('#slot span')];
+    const paint = () => { tiles.forEach((t, i) => t.classList.toggle('used', seq.includes(i))); slots.forEach((s, k) => s.textContent = seq[k] !== undefined ? tiles[seq[k]].textContent : ''); };
+    tiles.forEach((t, i) => t.onclick = async () => { if (seq.includes(i)) return; seq.push(i); paint(); if (seq.length === tiles.length) { const r = await send(seq.map(k => tiles[k].textContent).join('')); if (r === false) { seq = []; setTimeout(paint, 500); } } });
+    $('#rst').onclick = () => { seq = []; paint(); };
+  }
+  $('#hintB').onclick = async () => {
+    $('#hintB').disabled = true;
+    const j = await api('hint', {playerId: me.playerId, room: n});
+    if (j.ok && j.hint) { lockUntil = now() + 60000; $('#hintTx').innerHTML = `<p class="pap" style="margin-top:12px">💡 ${esc(j.hint)}</p>`; }
+    else $('#hintB').disabled = false;
+  };
+}
+
+function reward(letter, n) {
+  $('#stage').innerHTML = `<div class="card" style="text-align:center"><div class="kicker">כל הכבוד!</div><p>מצאתם אות:</p>
+  <div style="font-family:'Secular One';font-size:96px;color:var(--gold);text-shadow:0 0 30px #f2b63288">${esc(letter)}</div>
+  <button class="btn" id="nx">${n === 5 ? 'אל הפך! 🏺' : 'לחדר הבא ←'}</button></div>`;
+  bag(); $('#nx').onclick = go;
+}
+
+/* ---------- SENSOR GATES ---------- */
+function gate(R, n) {
+  const st = $('#stage'); const done = () => { store.set('esc_gate_' + me.playerId + '_' + n, '1'); stop(); puzzle(R, n); };
+  let stop = () => {};
+  const skip = `<button class="btn sec hidden" id="skip">החיישן לא עובד? ממשיכים בלי</button>`;
+  setTimeout(() => { const s = $('#skip'); if (s) s.classList.remove('hidden'); }, 15000);
+  if (R.gate === 'compass') {
+    st.innerHTML = `<div class="card gate"><p style="font-weight:700">${R.gateText}</p><div class="dial"><span class="n">צ</span><div class="needle" id="ndl"></div></div><div class="meter"><i id="mt"></i></div><button class="btn" id="en">הפעלת מצפן</button>${skip}</div>`;
+    let hold = 0;
+    const onO = e => {
+      let h = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? 360 - e.alpha : null;
+      if (h == null) return;
+      $('#ndl').style.transform = `rotate(${-h}deg)`;
+      const d = Math.min(h, 360 - h);
+      hold = d < 15 ? hold + 1 : Math.max(0, hold - 2);
+      $('#mt').style.width = Math.min(100, hold * 2.5) + '%';
+      if (hold >= 40) done();
+    };
+    $('#en').onclick = async () => {
+      try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+      window.addEventListener('deviceorientationabsolute', onO); window.addEventListener('deviceorientation', onO);
+      $('#en').classList.add('hidden');
+      stop = () => { window.removeEventListener('deviceorientationabsolute', onO); window.removeEventListener('deviceorientation', onO); };
+    };
+  }
+  if (R.gate === 'tilt') {
+    st.innerHTML = `<div class="card gate"><p style="font-weight:700">${R.gateText}</p><div class="jar"><div class="line"></div><i id="oil"></i></div><div class="msg" id="tm"></div><button class="btn" id="en">הפעלת חיישן</button>${skip}</div>`;
+    let lvl = 0;
+    const onM = e => {
+      const b = e.beta; if (b == null) return;
+      if (b > 70) { if (lvl > 0) { lvl = 0; $('#tm').className = 'msg bad'; $('#tm').textContent = 'נשפך! לאט יותר…'; } }
+      else if (b > 25) { lvl += (b - 25) / 45 * 1.2; $('#tm').textContent = ''; }
+      $('#oil').style.height = Math.min(100, lvl) + '%';
+      if (lvl >= 85) done();
+    };
+    $('#en').onclick = async () => {
+      try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+      window.addEventListener('deviceorientation', onM); $('#en').classList.add('hidden');
+      stop = () => window.removeEventListener('deviceorientation', onM);
+    };
+  }
+  if (R.gate === 'mic') {
+    st.innerHTML = `<div class="card gate"><p style="font-weight:700">${R.gateText}</p><div style="font-size:64px">📯</div><div class="meter"><i id="mt"></i></div><button class="btn" id="en">הפעלת מיקרופון</button>${skip}</div>`;
+    let fill = 0;
+    $('#en').onclick = async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({audio: true});
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 512;
+        ctx.createMediaStreamSource(s).connect(an); const buf = new Uint8Array(an.fftSize); let raf;
+        const tick = () => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+          if (m > 45) fill += 1.6; else fill = Math.max(0, fill - .3);
+          $('#mt').style.width = Math.min(100, fill) + '%'; if (fill >= 100) return done(); raf = requestAnimationFrame(tick); };
+        tick(); $('#en').classList.add('hidden');
+        stop = () => { cancelAnimationFrame(raf); s.getTracks().forEach(t => t.stop()); ctx.close(); };
+      } catch (e) { $('#skip').classList.remove('hidden'); }
+    };
+  }
+  $('#skip').onclick = done;
+}
+
+/* ---------- FINISH ---------- */
+function finishScreen() {
+  $('#top').classList.remove('hidden'); bag(); $('#clock').textContent = '✓';
+  const p = me.place, top = p && p <= 3, med = ['','🥇','🥈','🥉'][p] || '🏅';
+  const secs = startAt && me.finishedAt ? fmt(me.finishedAt - startAt) : '';
+  app.innerHTML = `<div class="card" style="text-align:center"><div class="kicker">הפך נפתח!</div>
+  <div class="candle" id="cd"><div class="f"></div><div class="w"></div></div>
+  <p id="lt" class="mute">לחצו לחיצה ארוכה על הנר כדי להדליק אותו</p></div>
+  <div class="card hidden" id="res" style="text-align:center"><div class="medal">${med}</div>
+  <h2 class="big" style="margin:8px 0">${top ? 'מקום ' + ['','ראשון','שני','שלישי'][p] + '!' : 'סיימתם! במקום ' + p}</h2>
+  ${secs ? `<p class="mute">זמן: ${secs}</p>` : ''}
+  <p style="font-size:20px;font-weight:700;color:var(--gold)">${top ? 'גשו לניסן לקבל את הפרס הגדול 🎁' : 'גשו לניסן לקבל פרס 🎁'}</p>
+  <p>"נר אחד קטן – כמו פך אחד, כמו מעיין אחד במדבר." חנוכה שמח!</p></div>`;
+  const cd = $('#cd'); let t;
+  const light = () => { cd.classList.add('lit'); $('#lt').textContent = 'הנר דולק 🕯️'; $('#res').classList.remove('hidden'); if (navigator.vibrate) navigator.vibrate([100,50,100,50,300]); };
+  cd.addEventListener('pointerdown', () => { t = setTimeout(light, 900); }); cd.addEventListener('pointerup', () => clearTimeout(t)); cd.addEventListener('pointerleave', () => clearTimeout(t));
+  setTimeout(() => { if (!cd.classList.contains('lit')) light(); }, 12000);
+}
+
+/* ---------- BOARD ---------- */
+let lastBoard = 0;
+$('#boardBtn').onclick = async () => {
+  $('#dlgBody').innerHTML = '<p class="mute">טוען…</p>'; $('#dlg').showModal();
+  if (Date.now() - lastBoard < 10000 && $('#dlg').dataset.html) { $('#dlgBody').innerHTML = $('#dlg').dataset.html; return; }
+  const j = await api('board'); lastBoard = Date.now(); if (!j.ok) { $('#dlgBody').innerHTML = '<p>אין חיבור</p>'; return; }
+  const b = j.board, rooms = b.rooms;
+  const html = `<h3 style="color:var(--gold)">🏆 הטבלה</h3><p class="mute">${b.total} משתתפים</p>
+  <div class="board"><table><tr><th>חדר</th><th>כמה שם עכשיו</th></tr>${[1,2,3,4,5,6].map(k => `<tr><td>${k}. ${ROOMS[k].place}</td><td>${rooms[k] || 0}</td></tr>`).join('')}<tr><td>סיימו</td><td>${b.finishers.length}</td></tr></table>
+  ${b.finishers.length ? `<h3 style="margin-top:12px">מי סיים</h3><table>${b.finishers.slice(0,10).map(f => `<tr><td>${['','🥇','🥈','🥉'][f.place] || f.place}</td><td>${esc(f.name)}</td><td>${esc(f.grade)}</td><td>${fmt(f.secs*1000)}</td></tr>`).join('')}</table>` : ''}
+  <h3 style="margin-top:12px">השכבות</h3><table>${Object.entries(b.grades).map(([g, v]) => `<tr><td>${esc(g)}</td><td>${v.players} משתתפים</td><td>${v.finished} סיימו</td></tr>`).join('')}</table></div>`;
+  $('#dlg').dataset.html = html; $('#dlgBody').innerHTML = html;
+};
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- ROUTER ---------- */
+async function go() {
+  if (!me) return joinScreen();
+  if (me.place || me.room > 6) return finishScreen();
+  if (!startAt || now() < startAt) return waitScreen();
+  if (!store.get('esc_intro_' + me.playerId)) return introScreen();
+  roomScreen();
+}
+(async () => {
+  if (!API) { app.innerHTML = '<div class="card">המשחק עוד לא מוגדר.</div>'; return; }
+  const id = store.get('esc_id');
+  if (id) { const j = await api('me', {playerId: id}); if (j.ok) me = j.me; else if (j.error === 'nouser') store.del('esc_id'); }
+  else await api('config');
+  go();
+})();
+}
+</script>
+</body>
+</html>
