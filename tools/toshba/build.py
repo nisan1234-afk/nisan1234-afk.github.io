@@ -96,7 +96,7 @@ def build_study(T):
             blocks+=f'<div class="blk"><div class="info"><h3>{b["h"]}</h3>{items}</div>{qs}</div>'
         m=f'<blockquote class="mishna">{s["mishna"]}</blockquote>' if s['mishna'] else ''
         note=f'<p class="flag">{s["note"]}</p>' if s.get('note') else ''
-        flow='<a class="chip c-flow" href="flow.html">'+IC['flow']+'תרשים זרימה: מי חייב ומי פטור</a>' if s.get('flow') else ''
+        flow='<a class="chip c-flow" href="flow.html">'+IC['flow']+('תרשים זרימה: '+s['flow'] if isinstance(s.get('flow'),str) else 'תרשים זרימה: מי חייב ומי פטור')+'</a>' if s.get('flow') else ''
         secs+=f'''<section class="src" id="{s["id"]}"><div class="shead"><span class="let">{s["letter"]}</span><div><p class="cite rashi">{s["name"]}</p><h2>{s["title"]}</h2><p class="asked">נשאל ב־{s["asked"]} מועדים, תשע״ז–תשפ״ו</p></div></div>{note}{m}{('<p>'+flow+'</p>') if flow else ''}{blocks}</section>'''
     tips=''.join(f'<li><b>{a}</b> {b}</li>' for a,b in d['tips'])
     page=f'''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
