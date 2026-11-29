@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מסע במצדה – מפת תחנות (טיוטה)</title>
+<link rel="stylesheet" href="../lib/leaflet.css">
+<style>
+html,body{margin:0;height:100%;font:15px/1.4 Assistant,Arial,sans-serif;background:#120d1c;color:#f6efe2}
+#map{position:absolute;inset:52px 0 0 0}
+header{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#1e1630;border-bottom:1px solid #352a4d}
+header b{color:#f2b632}
+.pin{width:28px;height:28px;border-radius:50%;background:#f2b632;color:#2a1a00;font-weight:700;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px #0008}
+.pin.s{background:#3ccf8e}
+.leaflet-popup-content{direction:rtl;text-align:right;font-size:14px}
+</style>
+</head>
+<body>
+<header><b>🏛️ מסע במצדה – תחנות (טיוטה)</b><span id="me" style="font-size:13px">📍 המיקום שלי</span></header>
+<div id="map"></div>
+<script src="../lib/leaflet.js"></script>
+<script>
+const ST = [
+ ['S','שער שביל הנחש','נקודת ההתחלה. כאן מתחילים את התחרות.',31.31535,35.35478,'s'],
+ [1,'הארמון הצפוני – תצפית עליונה','שלט ידוע + צילום הנוף לעין גדי.',31.31765,35.35375],
+ [2,'המחסנים','ספירה: כמה חדרי מחסן רואים בשורה (עם תמונה).',31.31700,35.35395],
+ [3,'בית המרחץ הגדול','שלושת החדרים: חם, פושר, קר – צלמו את העמודונים.',31.31690,35.35335],
+ [4,'בית הכנסת','שלט ידוע + פסל אנושי: "תפילה במצור".',31.31650,35.35240],
+ [5,'ראש הסוללה הרומית','צילום הסוללה מלמעלה + מצפן: מאיזה כיוון באו הרומאים.',31.31560,35.35215],
+ [6,'הכנסייה הביזנטית','זום: פרט מהפסיפס.',31.31530,35.35330],
+ [7,'הארמון המערבי','פסל אנושי: הורדוס על כס המלכות.',31.31440,35.35275],
+ [8,'בור המים הדרומי','חידת הבור + צילום מבפנים.',31.31220,35.35400]
+];
+const map = L.map('map', {zoomControl:true}).setView([31.3153, 35.3535], 17);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:20, maxNativeZoom:19, attribution:'Esri'}).addTo(map);
+ST.forEach(s => {
+  const ic = L.divIcon({className:'', html:`<div class="pin ${s[5]||''}">${s[0]}</div>`, iconSize:[28,28], iconAnchor:[14,14]});
+  L.marker([s[3], s[4]], {icon: ic}).addTo(map).bindPopup(`<b>${s[0]}. ${s[1]}</b><br>${s[2]}<br><small>רדיוס זיהוי: 25 מ׳</small>`);
+  L.circle([s[3], s[4]], {radius:25, color:'#f2b632', weight:1, fillOpacity:.08}).addTo(map);
+});
+let meM;
+document.getElementById('me').onclick = () => navigator.geolocation && navigator.geolocation.watchPosition(p => {
+  const ll = [p.coords.latitude, p.coords.longitude];
+  if (!meM) { meM = L.circleMarker(ll, {radius:8, color:'#fff', fillColor:'#3b82f6', fillOpacity:1}).addTo(map); map.setView(ll, 18); } else meM.setLatLng(ll);
+}, () => {}, {enableHighAccuracy:true});
+</script>
+</body>
+</html>
