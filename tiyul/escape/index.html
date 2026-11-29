@@ -68,6 +68,13 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);width:min(94vw,480px);padding:18px}
 dialog::backdrop{background:#000a}
 .hidden{display:none!important}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select{-webkit-user-select:text;user-select:text}
+#wm{position:fixed;inset:-50%;z-index:4;pointer-events:none;display:flex;flex-wrap:wrap;align-content:flex-start;gap:34px 26px;transform:rotate(-24deg);opacity:.085;overflow:hidden}
+#wm span{font:700 15px Assistant,Arial,sans-serif;color:#fff;white-space:nowrap}
+#pen{position:fixed;inset:0;z-index:20;background:rgba(40,6,10,.96);display:grid;place-items:center;text-align:center;padding:24px}
+#pen .big{color:var(--bad)}
+#pen .cd{font:700 72px Assistant,Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -75,6 +82,9 @@ dialog::backdrop{background:#000a}
 <div class="top hidden" id="top"><div class="bag" id="bag"></div><div class="t" id="clock">00:00</div></div>
 <main class="wrap" id="app"><div class="card"><p class="mute">טוען…</p></div></main>
 <button class="fab hidden" id="boardBtn">🏆 טבלה</button>
+<div id="wm" class="hidden" aria-hidden="true"></div>
+<div id="pen" class="hidden" role="alertdialog" aria-live="assertive"><div><div style="font-size:64px">🚫</div><h2 class="big">יצאתם מהמשחק</h2>
+<p>כל יציאה מהדף = <b id="penSec">30</b> שניות עונש.<br>ניסן רואה במסך שלו כמה פעמים כל אחד יצא.</p><div class="cd" id="penCd">00:30</div></div></div>
 <dialog id="dlg"><div id="dlgBody"></div><button class="btn sec" onclick="this.closest('dialog').close()">סגירה</button></dialog>
 <script src="config.js"></script>
 <script>
@@ -104,20 +114,15 @@ async function api(action, data = {}) {
 /* ---------- ROOMS ---------- */
 const ROOMS = {
  1:{place:'עיינות פצאל', title:'החבל', story:'שני אחים, הורקנוס ואריסטובולוס, משכו בחבל עד שרומא באה ולקחה אותו. מי שיסדר את הסיפור לפי הסדר – יקבל את האות הראשונה.',
-    q:'לחצו על האירועים לפי הסדר, מהמוקדם למאוחר:', type:'order',
-    items:[['A','חנוכת המקדש בידי המכבים'],['B','פומפיוס הרומאי נכנס לירושלים'],['C','הסנאט ברומא ממליך את הורדוס'],['D','הורדוס כובש את ירושלים'],['E','הורדוס מת'],['F','נפילת מצדה']]},
+},
  2:{place:'מצדה', title:'הבור של הורדוס', gate:'compass', gateText:'הארמון של הורדוס תלוי בקצה הצפוני של הצוק. סובבו את הטלפון בדיוק צפונה והחזיקו אותו יציב.',
-    story:'כשמשפחת הורדוס הייתה במצור במצדה, המים כמעט נגמרו. מאז הורדוס חצב בורות ענק.',
-    q:'בור מים במצדה: 20 מטר אורך, 10 מטר רוחב ו־7 מטר עומק. כמה מטרים מעוקבים של מים הוא מחזיק?', type:'num'},
+    story:'כשמשפחת הורדוס הייתה במצור במצדה, המים כמעט נגמרו. מאז הורדוס חצב בורות ענק.'},
  3:{place:'המכתש הגדול', title:'השכבה שנשחקה', gate:'tilt', gateText:'מזגו שמן לכד: הטו את הטלפון קדימה לאט עד שהשמן מגיע לקו. הטיה חזקה מדי – ישפך!',
-    story:'פעם עמד כאן הר. המים חדרו בסדק אחד בשכבה העליונה ושטפו את מה שמתחתיה.',
-    q:'איזו שכבה המים שטפו והוציאו מהמכתש?', type:'choice',
-    items:[['lime','גיר קשה'],['sand','אבן חול רכה'],['basalt','בזלת'],['marble','שיש']]},
+    story:'פעם עמד כאן הר. המים חדרו בסדק אחד בשכבה העליונה ושטפו את מה שמתחתיה.'},
  4:{place:'ניצנה', title:'הפפירוס', story:'בחפירות ניצנה נמצאו פפירוסים עתיקים. על אחד מהם נשאר משפט קצר, כתוב בצופן אתב״ש: האות הראשונה באל״ף־בי״ת מתחלפת באחרונה, השנייה בלפני־אחרונה, וכן הלאה.',
-    q:'מה כתוב על הפפירוס?', type:'text', cipher:'ול ביט'},
+},
  5:{place:'נחל הבשור', title:'החוק של דוד', gate:'mic', gateText:'דוד חזר עם בשורה! צעקו בקול "בשורה!" עד שהמד מתמלא.',
-    story:'600 לוחמים יצאו עם דוד. 200 היו עייפים מדי ונשארו ליד הכלים בנחל הבשור. דוד חזר עם שלל גדול.',
-    q:'השלל: 1200 כבשים. לפי החוק של דוד ("כחלק היורד במלחמה וכחלק היושב על הכלים") – כמה כבשים מקבל כל אחד מה־600?', type:'num'},
+    story:'600 לוחמים יצאו עם דוד. 200 היו עייפים מדי ונשארו ליד הכלים בנחל הבשור. דוד חזר עם שלל גדול.'},
  6:{place:'הפך', title:'המנעול האחרון', story:'מצאתם את פך השמן! הוא נעול במנעול של אותיות. סדרו את האותיות שאספתם למילה הנכונה.', type:'letters'}
 };
 
@@ -168,12 +173,14 @@ function introScreen() {
   <p>עבדי הורדוס החביאו את פך השמן הטהור האחרון של בית חשמונאי, ופיזרו את הדרך אליו בכל המקומות שעברנו בטיול.</p>
   <p>בכל חדר מחכה <b>אות אחת</b>. אספו את כל חמש האותיות – והן יפתחו את הפך.</p>
   <p class="mute">תקועים? יש רמז בכל חדר, אבל הוא עולה דקה של המתנה.</p>
+  <p class="pap" style="margin-top:12px">⚠️ <b>אסור לצאת מהדף עד הסוף.</b> כל יציאה (לאפליקציה אחרת, לוואטסאפ, ל-AI) = 30 שניות עונש, וניסן רואה אותה. החידות שונות אצל כל אחד, אז אין טעם להעתיק מחברים.</p>
   <button class="btn" id="goB">יוצאים לדרך! 🔥</button></div>`;
   $('#goB').onclick = () => { store.set('esc_intro_' + me.playerId, '1'); go(); };
 }
 
 function roomScreen() {
-  const n = me.room, R = ROOMS[n];
+  const n = me.room, R = Object.assign({}, ROOMS[n], n <= 5 && me.puz ? me.puz : {});
+  if (n <= 5 && !me.puz) { app.innerHTML = '<div class="card"><p class="mute">טוען…</p></div>'; return api('me', {playerId: me.playerId}).then(j => { if (j.ok && j.me.puz) { me = j.me; go(); } }); }
   $('#top').classList.remove('hidden'); $('#boardBtn').classList.remove('hidden'); bag();
   const gateDone = store.get('esc_gate_' + me.playerId + '_' + n);
   app.innerHTML = `<div class="card"><div class="kicker">חדר ${n} מתוך 6 · ${R.place}</div><h2 class="big" style="margin:6px 0 8px">${R.title}</h2><p>${R.story}</p></div><div id="stage"></div>`;
@@ -200,6 +207,7 @@ function puzzle(R, n) {
     if (now() < lockUntil) { pm.className = 'msg bad'; pm.textContent = 'רגע… מחכים לרמז'; return; }
     pm.className = 'msg'; pm.textContent = 'בודק…';
     const j = await api('solve', {playerId: me.playerId, room: n, answer});
+    if (!j.ok && j.error === 'penalty') { me = j.me; pm.textContent = ''; showPen(); return; }
     if (!j.ok) { pm.className = 'msg bad'; pm.textContent = j.error; return; }
     if (j.stale) { me = j.me; return go(); }
     if (!j.correct) { pm.className = 'msg bad'; pm.textContent = 'לא נכון… נסו שוב'; $('#pz').classList.remove('shake'); void $('#pz').offsetWidth; $('#pz').classList.add('shake'); if (navigator.vibrate) navigator.vibrate(200); return false; }
@@ -224,6 +232,7 @@ function puzzle(R, n) {
   $('#hintB').onclick = async () => {
     $('#hintB').disabled = true;
     const j = await api('hint', {playerId: me.playerId, room: n});
+    if (!j.ok && j.error === 'penalty') { me = j.me; $('#hintB').disabled = false; return showPen(); }
     if (j.ok && j.hint) { lockUntil = now() + 60000; $('#hintTx').innerHTML = `<p class="pap" style="margin-top:12px">💡 ${esc(j.hint)}</p>`; }
     else $('#hintB').disabled = false;
   };
@@ -331,9 +340,38 @@ $('#boardBtn').onclick = async () => {
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
+/* ---------- ANTI-CHEAT: יציאה מהדף + סימן מים ---------- */
+const playing = () => me && !me.place && me.room <= 6 && startAt && now() >= startAt && store.get('esc_intro_' + me.playerId);
+let awayAt = 0;
+async function reportLeave() {
+  const j = await api('left', {playerId: me.playerId});
+  if (j.ok && j.me) { me = j.me; showPen(); }
+}
+function showPen() {
+  const until = (me && me.penaltyUntil) || 0; if (until <= now()) return;
+  const pen = $('#pen'); pen.classList.remove('hidden');
+  clearInterval(showPen.t);
+  const tick = () => { const d = until - now(); $('#penCd').textContent = fmt(d); if (d <= 0) { clearInterval(showPen.t); pen.classList.add('hidden'); } };
+  tick(); showPen.t = setInterval(tick, 250);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (playing()) { awayAt = Date.now(); store.set('esc_away', String(awayAt)); } }
+  else if (awayAt) { const ms = Date.now() - awayAt; awayAt = 0; store.del('esc_away'); if (ms > 1200) reportLeave(); }
+});
+window.addEventListener('pagehide', () => { if (playing()) store.set('esc_away', String(Date.now())); });
+['contextmenu','copy','cut','dragstart'].forEach(ev => document.addEventListener(ev, e => { if (!/INPUT|SELECT/.test(e.target.tagName)) e.preventDefault(); }));
+function watermark() {
+  const w = $('#wm'); if (!me) { w.classList.add('hidden'); return; }
+  const t = esc(me.name + ' · ' + me.grade);
+  if (w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = Array(160).fill('<span>' + t + '</span>').join(''); }
+  w.classList.remove('hidden');
+}
+
 /* ---------- ROUTER ---------- */
 async function go() {
+  watermark();
   if (!me) return joinScreen();
+  if (me.penaltyUntil > now()) showPen();
   if (me.place || me.room > 6) return finishScreen();
   if (!startAt || now() < startAt) return waitScreen();
   if (!store.get('esc_intro_' + me.playerId)) return introScreen();
@@ -344,7 +382,9 @@ async function go() {
   const id = store.get('esc_id');
   if (id) { const j = await api('me', {playerId: id}); if (j.ok) me = j.me; else if (j.error === 'nouser') store.del('esc_id'); }
   else await api('config');
+  const away = +store.get('esc_away') || 0; store.del('esc_away');
   go();
+  if (away && Date.now() - away > 4000 && playing()) reportLeave();
 })();
 }
 </script>
