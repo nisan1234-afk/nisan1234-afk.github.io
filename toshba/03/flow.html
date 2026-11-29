@@ -1,0 +1,82 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>תרשים: זמני התפילות · ברכות ד׳</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&family=Noto+Rashi+Hebrew:wght@500&display=swap" rel="stylesheet"><style>
+:root{--bg:#ECEEE9;--card:#FBFCFA;--ink:#16202B;--mute:#4B5560;--line:#D3D8D2;--tk:#1F4E8C;--tk-d:#163A6B;--tk-s:#DCE5F1;--gold:#8A5A12}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;line-height:1.6;font-size:17px}
+a{color:inherit}.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:14px;padding-block:12px}
+.logo{width:40px;height:40px;border-radius:8px;background:var(--tk-d);display:grid;place-items:center;color:#fff;font-family:"Frank Ruhl Libre",serif;font-weight:900;font-size:22px;flex:none;text-decoration:none}
+.brand b{display:block;font-family:"Frank Ruhl Libre",serif;font-size:19px;line-height:1.2}.brand span{font-size:13px;color:var(--mute)}
+.rashi{font-family:"Noto Rashi Hebrew","Frank Ruhl Libre",serif}
+h1,h2,h3{font-family:"Frank Ruhl Libre",serif;line-height:1.15}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;text-decoration:none;border-radius:999px;padding:5px 12px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+a.chip:hover{border-color:var(--tk);color:var(--tk)}
+.chip.off{opacity:.45}
+.c-deck{color:#1F4E8C}.c-learn{color:#2E5B32}.c-flow{color:#6E3870}.c-vid{color:#7A5000}.c-pod{color:#9E4225}.c-doc{color:#284F91}.c-pdf{color:#9B2C45}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:28px 16px 40px}
+:focus-visible{outline:3px solid var(--tk);outline-offset:2px}
+
+.ph{padding-block:30px 10px}.ph .cite{color:var(--tk);margin:0}.ph h1{font-size:42px;margin:4px 0 8px;color:var(--tk-d)}.ph p{color:var(--mute);margin:0;max-width:64ch}
+.tree{margin:24px 0 40px}
+.node{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:12px 18px;text-align:center;font-weight:700;font-size:19px;max-width:520px;margin:0 auto}
+.node.q{border-color:var(--tk);color:var(--tk-d)}
+.node small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.down{width:2px;height:24px;background:var(--ink);margin:0 auto}
+.split{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:16px;position:relative;padding-top:24px}
+.split:before{content:"";position:absolute;top:0;right:calc(50%/var(--n));left:calc(50%/var(--n));height:2px;background:var(--ink)}
+.br{position:relative;display:flex;flex-direction:column;align-items:stretch}
+.br:before{content:"";position:absolute;top:-24px;right:50%;width:2px;height:24px;background:var(--ink)}
+.lab{align-self:center;font-size:14px;font-weight:700;background:var(--ink);color:#fff;border-radius:999px;padding:2px 12px;margin-bottom:8px}
+.res{border-radius:12px;padding:12px 16px;font-size:16px}
+.res b{font-size:19px;display:block;margin-bottom:4px;font-family:"Frank Ruhl Libre",serif}
+.yes{background:#E3EEE1;border:2px solid #2E5B32}.no{background:#F6E3E3;border:2px solid #9B2C45}
+.exc{margin-top:10px;border:2px dashed var(--gold);background:#FFFDF6;border-radius:12px;padding:10px 14px;font-size:15px}
+.exc b{color:var(--gold)}
+.tag{display:inline-block;margin:3px 2px;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:14px}
+.rule{background:var(--tk-d);color:#EEF2F7;border-radius:14px;padding:16px 22px;margin:28px 0}
+.rule b{color:#fff}
+h2{font-size:28px;margin:44px 0 6px}
+@media (max-width:760px){.split{grid-template-columns:1fr}.split:before,.br:before{display:none}.ph h1{font-size:32px}}
+@media print{header.top{display:none}body{background:#fff}}
+</style><style>
+.day{position:relative;margin:40px 0 20px;height:300px}
+.axis{position:absolute;top:150px;left:0;right:0;height:10px;border-radius:6px;background:linear-gradient(to left,#F3D9A4,#FBF0D4 45%,#F6E2B8 80%,#C9B7D8)}
+.tick{position:absolute;top:140px;width:2px;height:30px;background:var(--ink)}
+.tl{position:absolute;top:176px;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap}
+.mk{position:absolute;width:170px;text-align:center;font-size:14px;line-height:1.35;border-radius:10px;padding:6px 8px}
+.mk b{display:block;font-size:15px}
+.mk.top{top:20px;background:#E3EEE1;border:2px solid #2E5B32}
+.mk.bot{top:206px;background:#DCE5F1;border:2px solid var(--tk)}
+.mk:after{content:"";position:absolute;left:50%;width:2px;background:var(--ink);opacity:.5}
+.mk.top:after{top:100%;height:calc(150px - 20px - 100%)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:16px;border-radius:4px;display:inline-block}
+table.t{border-collapse:collapse;width:100%;background:var(--card);margin:18px 0;font-size:16px}
+table.t th,table.t td{border:1px solid var(--line);padding:10px 12px;text-align:right;vertical-align:top}
+table.t th{background:var(--tk-d);color:#fff}
+@media (max-width:760px){.day{display:none}}
+</style></head><body>
+<header class="top"><div class="wrap"><a class="logo" href="../">מ</a><div class="brand"><b>במעגלי המשנה</b><span>שאלון 5381 · <a href="./">חזרה לדף הלמידה</a></span></div></div></header>
+<main class="wrap">
+<div class="ph"><p class="cite rashi">ברכות ד׳, א׳ · נושא ג׳</p><h1>עד מתי מתפללים?</h1><p>היום מחולק ל־12 „שעות זמניות”, מהזריחה עד השקיעה. למעלה – סוף הזמן לפי חכמים, למטה – לפי רבי יהודה. ערבית „אין לה קבע”: כל הלילה, בלי מחלוקת.</p></div>
+<div class="day"><div class="tick" style="left:100.00%"></div><div class="tl" style="left:100.00%">זריחה</div><div class="tick" style="left:66.67%"></div><div class="tl" style="left:66.67%">4 שעות</div><div class="tick" style="left:50.00%"></div><div class="tl" style="left:50.00%">חצות</div><div class="tick" style="left:41.67%"></div><div class="tl" style="left:41.67%">7 שעות</div><div class="tick" style="left:10.42%"></div><div class="tl" style="left:10.42%">פלג המנחה</div><div class="tick" style="left:0.00%"></div><div class="tl" style="left:0.00%">שקיעה</div><div class="axis"></div><div class="mk top" style="left:calc(50.00% - 85px)"><b>חכמים</b>סוף שחרית</div><div class="mk top" style="left:calc(0.00% - 85px)"><b>חכמים</b>סוף מנחה ומוסף</div><div class="mk bot" style="left:calc(66.67% - 85px)"><b>ר׳ יהודה</b>סוף שחרית</div><div class="mk bot" style="left:calc(41.67% - 85px)"><b>ר׳ יהודה</b>סוף מוסף</div><div class="mk bot" style="left:calc(10.42% - 85px)"><b>ר׳ יהודה</b>סוף מנחה</div></div>
+<h2>הטבלה: זמן, וממה למדו אותו</h2>
+<table class="t"><tr><th>תפילה</th><th>חכמים</th><th>ר׳ יהודה</th><th>כנגד איזה קורבן</th></tr>
+<tr><td><b>שחרית</b></td><td>עד חצות</td><td>עד ארבע שעות</td><td>תמיד של שחר</td></tr>
+<tr><td><b>מנחה</b></td><td>עד הערב</td><td>עד פלג המנחה (שעה ורבע לפני הלילה)</td><td>תמיד של בין הערביים</td></tr>
+<tr><td><b>ערבית</b></td><td colspan="2">אין לה קבע – כל הלילה</td><td>איברים ופדרים שקרבים כל הלילה</td></tr>
+<tr><td><b>מוסף</b></td><td>כל היום</td><td>עד שבע שעות</td><td>קורבן מוסף (שבת, ר״ח, חגים)</td></tr></table>
+<div class="rule"><b>שתי דעות על המקור:</b> ר׳ יוסי ברבי חנינא – „תפילות אבות תקנום” (אברהם שחרית, יצחק מנחה, יעקב ערבית). ר׳ יהושע בן לוי – „כנגד תמידין תקנום”. הגמרא: האבות תיקנו, וחכמים סמכו את הזמנים על הקורבנות.</div>
+<h2>לאן פונים?</h2>
+<div class="tree"><div class="node q">איפה אתה עומד?</div>
+<div class="split" style="--n:4">
+<div class="br"><span class="lab">בחוץ לארץ</span><div class="res yes"><b>לארץ ישראל</b>„ויתפללו דרך ארצם”</div></div>
+<div class="br"><span class="lab">בארץ ישראל</span><div class="res yes"><b>לירושלים</b>„אל העיר הזאת”</div></div>
+<div class="br"><span class="lab">בירושלים</span><div class="res yes"><b>למקדש</b>„אל הבית הזה”</div></div>
+<div class="br"><span class="lab">במקדש</span><div class="res yes"><b>לקודש הקודשים</b>„אל המקום הזה”</div></div>
+</div></div>
+<div class="exc"><b>רוכב על חמור:</b> יורד; אם אינו יכול – מחזיר פניו; אם גם זה לא – מכוון את ליבו כנגד קודש הקודשים. <b>בספינה, בקרון או באסדה:</b> מכוון את ליבו.</div>
+</main>
+<footer>האתר אינו אתר רשמי של משרד החינוך.</footer></body></html>
