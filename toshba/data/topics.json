@@ -80,24 +80,60 @@
   "num": "06",
   "letter": "ו",
   "title": "מועדים",
-  "sub": "ראש השנה, יום כיפור, סוכות, יום טוב, פורים, פסח"
+  "sub": "ראש השנה, יום כיפור, סוכות, יום טוב, פורים, פסח",
+  "video": {
+   "drive": "1EfywgzimjNWY3HyaAVHPUYOvhIFhIKuc",
+   "min": 8,
+   "title": "מועדים – סיכום"
+  },
+  "podcast": {
+   "min": 18,
+   "title": "המקדש הווירטואלי של מסכת מועד"
+  }
  },
  {
   "num": "07",
   "letter": "ז",
   "title": "בין אדם לחברו",
-  "sub": "בבא קמא, בבא בתרא"
+  "sub": "בבא קמא, בבא בתרא",
+  "video": {
+   "drive": "1NTlIVKu5baMa-Ds_BI2I-difd6nKWeZF",
+   "min": 9,
+   "title": "בין אדם לחברו"
+  },
+  "podcast": {
+   "min": 26,
+   "title": "מקורקינט ברשות הרבים ודיני נזיקין"
+  }
  },
  {
   "num": "08",
   "letter": "ח",
   "title": "כבודו של אדם",
-  "sub": "אבות, סנהדרין"
+  "sub": "אבות, סנהדרין",
+  "video": {
+   "drive": "1DmmqrlelFVWcHaPww_NVwJnDZT7mGsFn",
+   "min": 7,
+   "title": "כבודו של אדם"
+  },
+  "podcast": {
+   "min": 16,
+   "title": "למה הלבנת פנים גרועה מכבשן אש"
+  }
  },
  {
   "num": "09",
   "letter": "ט",
   "title": "ארץ ישראל ומצוותיה",
-  "sub": "קידושין, ביכורים, חלה, כתובות, שביעית"
+  "sub": "קידושין, ביכורים, חלה, כתובות, שביעית",
+  "video": {
+   "drive": "1yGkCJaPNPGNZXCNtFr-NTTm-iDR0zYqY",
+   "min": 7,
+   "title": "ארץ ישראל ומצוותיה"
+  },
+  "podcast": {
+   "min": 14,
+   "title": "ההיגיון מאחורי משניות ארץ ישראל"
+  }
  }
 ]
