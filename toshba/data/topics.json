@@ -39,13 +39,22 @@
   "podcast": {
    "min": 26,
    "title": "המתח בין הלב לשעון"
+  },
+  "video": {
+   "drive": "1ZmWZYwXwjHxYmEN1wNmiGa5V9qS8dqXa",
+   "min": 8,
+   "title": "תפילה – ברכות ד׳"
   }
  },
  {
   "num": "04",
   "letter": "ד",
   "title": "ברכות",
-  "sub": "ברכות ו׳"
+  "sub": "ברכות ו׳",
+  "podcast": {
+   "min": 12,
+   "title": "ברכות הנהנין"
+  }
  },
  {
   "num": "05",
