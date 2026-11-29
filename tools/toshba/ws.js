@@ -2,7 +2,7 @@ const fs=require('fs');const NUM=process.argv[2]||'01';const R='/home/claude/nis
 const {Document,Packer,Paragraph,TextRun,ImageRun,Table,TableRow,TableCell,WidthType,BorderStyle,AlignmentType,Footer,PageNumber,ShadingType,PageBreak}=require('docx');
 const F='David';const B=(t,o={})=>new TextRun({text:t,font:F,rightToLeft:true,size:o.size||24,bold:o.bold,italics:o.it,color:'000000'});
 function runs(html,size){const out=[];html.split(/(<b>.*?<\/b>)/).forEach(p=>{if(!p)return;const b=p.startsWith('<b>');out.push(B(p.replace(/<\/?b>/g,''),{bold:b,size}))});return out}
-const P=(children,o={})=>new Paragraph({bidirectional:true,children,spacing:{before:o.before||0,after:o.after??100,line:o.line||300},keepNext:o.keepNext,alignment:o.center?AlignmentType.CENTER:undefined,border:o.border,indent:o.indent});
+const P=(children,o={})=>new Paragraph({bidirectional:true,children,spacing:{before:o.before||0,after:o.after??100,line:o.line||300},keepNext:o.keepNext,pageBreakBefore:o.pb,alignment:o.center?AlignmentType.CENTER:undefined,border:o.border,indent:o.indent});
 const line=()=>P([B(' ')],{after:0,line:360,border:{bottom:{style:BorderStyle.SINGLE,size:4,color:'888888',space:1},between:{style:BorderStyle.SINGLE,size:4,color:'888888',space:1}}});
 const kids=[];let qn=0;const key=[];
 kids.push(P([B('במעגלי המשנה · שאלון 5381',{size:20})],{after:40}));
@@ -17,8 +17,8 @@ kids.push(new Table({width:{size:W,type:WidthType.DXA},columnWidths:[W],rows:[ne
 d.sources.forEach((s,si)=>{
  kids.push(P([B(s.letter+'. '+s.title,{size:32,bold:true})],{before:320,after:40,keepNext:true,border:{top:{style:BorderStyle.SINGLE,size:18,color:'000000',space:6}}}));
  kids.push(P([B(s.name+' · נשאל ב־'+s.asked+' מתוך 20 מועדים',{size:20,it:true})],{after:100,keepNext:true}));
- if(s.note)kids.push(P([B(s.note.replace(/<[^>]+>/g,''),{size:20,it:true})],{after:100}));
- if(s.mishna)kids.push(P([B(s.mishna,{size:26})],{after:160,line:360,indent:{right:300,left:300},border:{right:{style:BorderStyle.SINGLE,size:24,color:'000000',space:10}}}));
+ if(s.note)kids.push(P([B(s.note.replace(/<[^>]+>/g,''),{size:20,it:true})],{after:100,keepNext:true}));
+ if(s.mishna)kids.push(P([B(s.mishna,{size:26})],{after:160,line:360,indent:{right:300,left:300},keepNext:true,border:{right:{style:BorderStyle.SINGLE,size:24,color:'000000',space:10}}}));
  s.blocks.forEach(b=>{
   kids.push(P([B(b.h,{size:26,bold:true})],{before:120,after:60,keepNext:true}));
   b.items.forEach(it=>kids.push(P(runs(it,23),{after:60})));
@@ -29,8 +29,7 @@ d.sources.forEach((s,si)=>{
   });
  });
 });
-kids.push(new Paragraph({children:[new PageBreak()]}));
-kids.push(P([B('מפתח תשובות, לפי דגמי התשובות של משרד החינוך',{size:30,bold:true})],{after:160}));
+kids.push(P([B('מפתח תשובות, לפי דגמי התשובות של משרד החינוך',{size:30,bold:true})],{after:160,pb:true}));
 key.forEach(([n,q])=>kids.push(P([B(n+'. ',{bold:true,size:21}),...runs(q.ans.replace(/<(?!\/?b>)[^>]+>/g,''),21)],{after:90})));
 kids.push(P([B('ארבעה כללים לשאלת החובה',{size:28,bold:true})],{before:240,after:100}));
 d.tips.forEach(([h,t])=>kids.push(P([B(h+' ',{bold:true,size:22}),B(t.replace(/<[^>]+>/g,''),{size:22})],{after:60})));
