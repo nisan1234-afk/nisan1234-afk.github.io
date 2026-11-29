@@ -78,7 +78,7 @@ async function refresh() {
   $('#bar').innerHTML = cnt.map((c, i) => c ? `<span style="flex:${c};background:${COL[i]}">${c}</span>` : '').join('');
   const fin = ps.filter(p => p.place).sort((a, b) => a.place - b.place);
   $('#fin').innerHTML = fin.length ? '<tr><th>מקום</th><th>שם</th><th>שכבה</th><th>זמן</th><th>יציאות</th></tr>' + fin.map(p => `<tr class="${p.place<=3?'top':''}"><td>${['','🥇','🥈','🥉'][p.place] || p.place}</td><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${fmt(p.secs)}</td><td${p.leaves ? ' class="warn"' : ''}>${p.leaves || 0}</td></tr>`).join('') : '<tr><td class="mute">עוד אף אחד</td></tr>';
-  $('#all').innerHTML = '<tr><th>שם</th><th>שכבה</th><th>חדר</th><th>רמזים</th><th>יציאות</th></tr>' + ps.slice().sort((a, b) => b.room - a.room).map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${p.place ? '✓ ' + p.place : p.room + ' ' + P[p.room]}</td><td>${p.hints}</td><td${p.leaves ? ' class="warn"' : ''}>${p.leaves ? '🚫 ' + p.leaves : '0'}</td></tr>`).join('');
+  $('#all').innerHTML = '<tr><th>שם</th><th>שכבה</th><th>חדר</th><th>רמזים</th><th>תחנות</th><th>יציאות</th></tr>' + ps.slice().sort((a, b) => b.room - a.room).map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${p.place ? '✓ ' + p.place : p.room + ' ' + P[p.room]}</td><td>${p.hints}</td><td>${p.stDone || 0}</td><td${p.leaves ? ' class="warn"' : ''}>${p.leaves ? '🚫 ' + p.leaves : '0'}</td></tr>`).join('');
 }
 $('#startNow').onclick = async () => { if (!confirmIt('להתחיל עכשיו?')) return; await api('host_start'); refresh(); };
 $('#start3').onclick = async () => { await api('host_start', {at: Date.now() + off + 180000}); refresh(); };

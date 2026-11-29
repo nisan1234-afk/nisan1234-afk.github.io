@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d1c">
+<title>מסע במצדה – תחרות ניווט</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--ok:#3ccf8e;--bad:#ff5a5f;--line:#352a4d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#4a2a1a 0%,var(--bg) 55%) fixed;color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;min-height:100%}
+h1,h2,h3{font-family:"Secular One",Assistant,sans-serif;font-weight:400;margin:0;line-height:1.15}
+.wrap{max-width:520px;margin:auto;padding:12px 16px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;position:sticky;top:0;background:rgba(18,13,28,.94);z-index:5;border-bottom:1px solid var(--line)}
+.top .t{font:700 20px Assistant,Arial;color:var(--gold);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0}
+.kicker{color:var(--gold);font-weight:700;font-size:14px}
+.big{font-size:clamp(26px,7vw,36px)}
+p{margin:.55em 0}.mute{color:var(--mute)}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#130e1f;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:19px;min-height:54px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffc94d,#f2a51f);color:#2a1a00;cursor:pointer;box-shadow:0 5px 0 #a96d07}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a96d07}
+.btn.sec{background:#2b2140;color:var(--ink);box-shadow:0 4px 0 #0c0814;font-size:16px;min-height:46px}
+.btn:disabled{opacity:.45}
+.msg{min-height:24px;margin-top:10px;font-weight:700;text-align:center}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.code{font:700 54px/1 Assistant,Arial;letter-spacing:10px;text-align:center;color:var(--gold);direction:ltr;margin:10px 0}
+.list{display:grid;gap:8px}
+.st{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:#160f24;font:inherit;color:var(--ink);text-align:start;width:100%}
+.st b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2b2140;color:var(--mute);font-family:"Secular One"}
+.st.next{border-color:var(--gold)}.st.next b{background:var(--gold);color:#2a1a00}
+.st.done{opacity:.7}.st.done b{background:var(--ok);color:#06281a}
+.st .d{margin-inline-start:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+.nav{display:flex;align-items:center;gap:16px}
+.arrow{width:110px;height:110px;flex:none;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;background:#130e1f}
+.arrow i{display:block;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:60px solid var(--gold);transition:transform .2s;transform-origin:50% 60%}
+.dist{font:700 40px/1 Assistant,Arial;color:var(--ink)}
+.cards{display:grid;gap:8px;margin-top:10px}
+.cards button{font:inherit;text-align:start;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#160f24;color:var(--ink);display:flex;gap:10px;align-items:center;min-height:52px}
+.cards button b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2b2140;color:var(--mute)}
+.cards button.on{border-color:var(--gold)}.cards button.on b{background:var(--gold);color:#2a1a00}
+.dial{width:190px;height:190px;margin:12px auto;border-radius:50%;border:3px solid var(--line);position:relative;background:#130e1f}
+.dial .tg{position:absolute;top:4px;left:50%;transform:translateX(-50%);color:var(--gold);font-weight:700}
+.dial .needle{position:absolute;left:50%;top:50%;width:6px;height:80px;margin:-80px 0 0 -3px;background:#ffd27a;border-radius:3px;transform-origin:50% 100%;transition:transform .15s}
+.meter{height:20px;border-radius:99px;background:#130e1f;border:2px solid var(--line);overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2a51f,#3ccf8e);transition:width .15s}
+.prev{width:100%;border-radius:12px;margin-top:10px;display:block}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#2b2140;color:var(--mute);margin-inline-start:6px}
+.sync{font-size:13px;color:var(--mute)}
+.warn{background:#3a1420;border:1px solid #7a2a3a;border-radius:14px;padding:10px 12px;font-size:15px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="top hidden" id="top"><div><b id="tName"></b> <span class="sync" id="sync"></span></div><div class="t" id="clock">--:--</div></div>
+<main class="wrap" id="app"><div class="card"><p class="mute">טוען…</p></div></main>
+<script src="config.js"></script>
+<script>
+{
+const API = window.ESCAPE_API, $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let T = null, off = 0, startAt = 0, endAt = 0, pos = null, heading = null, score = null, view = 'nav', openId = null;
+const now = () => Date.now() + off;
+const fmt = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random().toString(36).slice(2));
+async function api(action, data = {}) {
+  try {
+    const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action}, data))});
+    const j = await r.json();
+    if (j.now) off = j.now - Date.now();
+    if (j.startAt !== undefined) { startAt = j.startAt || 0; endAt = j.endAt || 0; store.set('m_time', JSON.stringify([startAt, endAt, off])); }
+    return j;
+  } catch (e) { return {ok:false, offline:true, error:'אין קליטה כרגע'}; }
+}
+/* ---------- local state ---------- */
+const K = k => 'm_' + k + '_' + (T ? T.teamId : '');
+const loc = () => { try { return JSON.parse(store.get(K('loc')) || '{}'); } catch (e) { return {}; } };
+const setLoc = o => store.set(K('loc'), JSON.stringify(o));
+const queue = () => { try { return JSON.parse(store.get(K('q')) || '[]'); } catch (e) { return []; } };
+function enqueue(it) {
+  it.clientId = uid(); it.clientTs = now(); const q = queue(); q.push(it);
+  if (!store.set(K('q'), JSON.stringify(q))) { const q2 = queue(); q2.push(Object.assign({}, it, {img: undefined, imgLost: true})); store.set(K('q'), JSON.stringify(q2)); }
+  syncInfo(); flush(); return it.clientId;
+}
+let flushing = false; const results = {};
+async function flush() {
+  if (flushing || !T) return; const q = queue(); if (!q.length) return syncInfo();
+  flushing = true;
+  try {
+    const batch = []; let size = 0;
+    for (const it of q) { const sz = (it.img || '').length; if (batch.length && size + sz > 900000) break; batch.push(it); size += sz; if (batch.length >= 6) break; }
+    const j = await api('m_push', {teamId: T.teamId, items: batch});
+    if (j.ok) {
+      j.res.forEach(r => results[r.clientId] = r);
+      const doneIds = new Set(j.res.filter(r => r.ok).map(r => r.clientId));
+      store.set(K('q'), JSON.stringify(queue().filter(it => !doneIds.has(it.clientId))));
+      if (j.score) score = j.score;
+      if (queue().length) setTimeout(flush, 500);
+      if (view === 'nav') render();
+    }
+  } finally { flushing = false; syncInfo(); }
+}
+setInterval(flush, 8000); window.addEventListener('online', flush);
+function syncInfo() { const n = queue().length; $('#sync').textContent = n ? `☁️ ${n} ממתינים לקליטה` : '☁️ הכל נשלח'; }
+/* ---------- sensors ---------- */
+function dist(a, b, c, d) { const R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; }
+function bearing(a, b, c, d) { const r = Math.PI / 180, y = Math.sin((d - b) * r) * Math.cos(c * r), x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+let geoOn = false;
+function startGeo() {
+  if (geoOn || !navigator.geolocation) return; geoOn = true;
+  navigator.geolocation.watchPosition(p => { pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now()}; onPos(); },
+    e => { pos = pos || null; const g = $('#gpsMsg'); if (g) g.textContent = 'אין GPS: ' + (e.code === 1 ? 'צריך לאשר מיקום בדפדפן' : 'מחפש…'); }, {enableHighAccuracy: true, maximumAge: 3000, timeout: 20000});
+}
+let oriOn = false;
+async function startOri() {
+  if (oriOn) return true;
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; } } catch (e) {}
+  const h = e => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? (360 - e.alpha) % 360 : null; if (v != null) heading = v; };
+  window.addEventListener('deviceorientationabsolute', h); window.addEventListener('deviceorientation', h); oriOn = true; return true;
+}
+setInterval(() => { if (view === 'nav') navTick(); }, 400);
+/* ---------- game logic ---------- */
+const st = id => T.stations.find(s => s.id === id);
+const L = () => loc();
+function arrived(id) { return !!L()['a' + id]; }
+function done(id) { return !!L()['t' + id]; }
+function nextId() { return T.order.find(id => !done(id)); }
+function playing() { return startAt && now() >= startAt && now() < endAt; }
+function onPos() {
+  if (!T || !pos || !playing()) return;
+  T.stations.forEach(s => {
+    if (arrived(s.id)) return;
+    const d = dist(pos.lat, pos.lon, s.lat, s.lon);
+    if (d <= s.r + Math.min(pos.acc || 0, 40)) {
+      const o = loc(); o['a' + s.id] = {gps: true, t: now()}; setLoc(o);
+      enqueue({station: s.id, kind: 'arrive', gps: true, lat: pos.lat, lon: pos.lon, acc: pos.acc, value: Math.round(d)});
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+      if (view === 'nav') { openId = s.id; view = 'station'; render(); }
+    }
+  });
+  if (view === 'nav') navTick();
+}
+/* ---------- screens ---------- */
+function render() {
+  if (!T) return regScreen();
+  $('#top').classList.remove('hidden'); $('#tName').textContent = T.name; syncInfo();
+  if (startAt && endAt && now() >= endAt) { view = 'end'; return endScreen(); }
+  if (view === 'station' && openId) return stationScreen(openId);
+  navScreen();
+}
+let phase = '';
+setInterval(() => {
+  const c = $('#clock'); if (!T) return;
+  const ph = !startAt || now() < startAt ? 'pre' : now() < endAt ? 'play' : 'end';
+  if (ph !== phase) { const was = phase; phase = ph; if (was && ph === 'play' && view === 'nav') { if (navigator.vibrate) navigator.vibrate([200,100,200]); render(); onPos(); } }
+  if (!startAt) c.textContent = '--:--';
+  else if (now() < startAt) c.textContent = 'בעוד ' + fmt(startAt - now());
+  else if (now() < endAt) { const d = endAt - now(); c.textContent = fmt(d); c.style.color = d < 300000 ? 'var(--bad)' : 'var(--gold)'; if (d < 300000 && !store.get(K('w5'))) { store.set(K('w5'), '1'); if (navigator.vibrate) navigator.vibrate([300,100,300]); alertBar('⏰ נשארו 5 דקות! מתחילים לחזור לשער.'); } }
+  else { c.textContent = 'נגמר'; if (view !== 'end') { view = 'end'; render(); } }
+}, 500);
+function alertBar(t) { const d = document.createElement('div'); d.className = 'card warn'; d.textContent = t; app.prepend(d); }
+
+function regScreen() {
+  $('#top').classList.add('hidden');
+  app.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:56px">🏛️</div><h1 class="big">מסע במצדה</h1>
+  <p class="mute">תחרות ניווט בקבוצות על פסגת ההר · 30 דקות · טלפון אחד לקבוצה</p>
+  <p style="font-size:15px">כל תחנה מוסתרת מאחורי חידה. פותרים, מנווטים, ובתחנה מחכה משימה: שאלה, מצפן, צילום או פסל אנושי.</p></div>
+  <div class="card"><h3>הרשמת קבוצה חדשה</h3><form id="rf"><label for="tn">שם הקבוצה</label><input id="tn" maxlength="30" required autocomplete="off">
+  <label for="tm">מי בקבוצה? (3–4 שמות)</label><textarea id="tm" rows="2" maxlength="200" required></textarea>
+  <button class="btn" id="rb">נרשמים</button><div class="msg bad" id="rm"></div></form></div>
+  <div class="card"><h3>כבר נרשמתם?</h3><form id="lf"><label for="cd">קוד הקבוצה</label><input id="cd" maxlength="4" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;direction:ltr;text-align:center">
+  <button class="btn sec" id="lb">כניסה</button><div class="msg bad" id="lm"></div></form></div>`;
+  $('#rf').onsubmit = async e => { e.preventDefault(); $('#rb').disabled = true;
+    const j = await api('m_reg', {name: $('#tn').value, members: $('#tm').value});
+    if (!j.ok) { $('#rm').textContent = j.error; $('#rb').disabled = false; return; }
+    login(j.team, true); };
+  $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true;
+    const j = await api('m_login', {code: $('#cd').value});
+    if (!j.ok) { $('#lm').textContent = j.error; $('#lb').disabled = false; return; }
+    login(j.team, false); };
+}
+function login(team, fresh) {
+  T = team; store.set('m_team', JSON.stringify(team));
+  if (fresh) { app.innerHTML = `<div class="card" style="text-align:center"><div class="kicker">נרשמתם! 🎉</div><h2 class="big" style="margin:8px 0">${esc(T.name)}</h2>
+    <p>הקוד של הקבוצה:</p><div class="code">${esc(T.code)}</div><p class="mute">צלמו את המסך או רשמו את הקוד. איתו נכנסים מכל טלפון.</p>
+    <button class="btn" id="ok">המשך</button></div>`; $('#ok').onclick = () => render(); }
+  else render();
+}
+const hinted = id => !!loc()['h' + id];
+const label = id => { const s = st(id); if (!startAt || now() < startAt) return '🔒 נחשף בזינוק'; return arrived(id) || done(id) ? s.name : '🔎 ' + (s.riddle || s.name); };
+function stationRow(id, i) {
+  const s = st(id), n = nextId() === id, dn = done(id), ar = arrived(id);
+  let d = ''; if (pos && (hinted(id) || ar)) d = Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) + ' מ׳';
+  return `<button class="st ${dn ? 'done' : n ? 'next' : ''}" data-id="${id}"><b>${dn ? '✓' : i + 1}</b><span>${esc(label(id))}${ar && !dn ? '<span class="pill">הגעתם</span>' : ''}</span><span class="d" data-d="${id}">${d}</span></button>`;
+}
+function navScreen() {
+  view = 'nav'; startGeo();
+  const before = !startAt || now() < startAt, nid = nextId();
+  const total = score ? score.total : null;
+  app.innerHTML = `${before ? `<div class="card"><div class="kicker">לפני הזינוק</div><h2 style="margin:6px 0">מחכים לאות של ניסן</h2>
+    <p>עומדים ליד שער שביל הנחש. כשהמשחק מתחיל, השעון למעלה רץ ו-30 דקות מתחילות.</p>
+    <p class="warn">⚠️ אסור לרוץ. נשארים בשבילים. לא מתקרבים לשפת הצוק. בתחנה של הארמון הצפוני עומדים רק מאחורי המעקה.</p>
+    <button class="btn sec" id="perm">בדיקת GPS ומצפן (חובה לפני הזינוק)</button><div class="msg" id="gpsMsg"></div></div>` : ''}
+  ${!before && nid ? `<div class="card"><div class="kicker">🔎 החידה לתחנה הבאה</div>
+    <h2 style="margin:8px 0;font-size:24px">${esc(st(nid).riddle || st(nid).name)}</h2>
+    ${hinted(nid) ? `<div class="nav" style="margin-top:8px"><div class="arrow"><i id="arr"></i></div><div><div class="dist" id="nDist">…</div><div class="mute" id="gpsMsg" style="font-size:14px"></div></div></div>`
+      : `<button class="btn sec" id="hint">🧭 רמז: הצגת חץ ומרחק (−3 נקודות)</button>`}
+    <p class="mute" style="font-size:14px">פתרתם? לכו לשם. כשמגיעים (30 מטר), התחנה נפתחת לבד.</p></div>` : ''}
+  ${!before && !nid ? `<div class="card" style="text-align:center"><div style="font-size:48px">🏁</div><h2>סיימתם את כל התחנות!</h2><p>חוזרים לשער שביל הנחש. הניקוד הסופי ייקבע אחרי בדיקת התמונות.</p></div>` : ''}
+  ${stuckHtml()}
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>המסלול שלכם</h3>${total != null ? `<span class="pill">ניקוד עד עכשיו: ${total}</span>` : ''}</div>
+  <div class="list" id="lst" style="margin-top:10px">${T.order.map(stationRow).join('')}</div>
+  <p class="mute" style="font-size:14px">אפשר לעשות תחנות גם שלא לפי הסדר. הסדר רק עוזר לא להיתקע עם כולם באותה תחנה.</p></div>
+  <button class="btn sec" id="out" style="margin-top:20px">יציאה מהקבוצה בטלפון הזה</button>`;
+  const pm = $('#perm'); if (pm) pm.onclick = async () => { startGeo(); const ok = await startOri(); $('#gpsMsg').textContent = (pos ? '✅ GPS עובד (דיוק ' + Math.round(pos.acc) + ' מ׳)' : '⏳ מחפש GPS…') + (ok ? ' · ✅ מצפן' : ' · ❌ מצפן לא אושר'); setTimeout(() => { if ($('#gpsMsg') && pos) $('#gpsMsg').textContent = '✅ GPS עובד (דיוק ' + Math.round(pos.acc) + ' מ׳)' + (ok ? ' · ✅ מצפן' : ''); }, 4000); };
+  const hb = $('#hint'); if (hb) hb.onclick = () => { const o = loc(); o['h' + nid] = 1; setLoc(o); enqueue({station: nid, kind: 'hint'}); render(); };
+  app.querySelectorAll('.st').forEach(b => b.onclick = () => { if (before) return; openId = +b.dataset.id; view = 'station'; render(); });
+  $('#out').onclick = () => { if (!confirm('לצאת מהקבוצה בטלפון הזה? (אפשר להיכנס שוב עם הקוד)')) return; store.del('m_team'); T = null; render(); };
+  navTick();
+}
+function stuck() { return queue().filter(it => it.img && now() - it.clientTs > 120000); }
+function stuckHtml() {
+  const q = stuck(); if (!q.length) return '';
+  return `<div class="card warn"><b>📤 ${q.length} תמונות עוד לא עלו לשרת</b><p style="font-size:15px">שלחו אותן לניסן בוואטסאפ כגיבוי. הן ימשיכו לנסות לעלות גם לבד.</p>
+  ${q.map(it => `<button class="btn sec" data-bk="${esc(it.clientId)}">שליחה לניסן: ${esc(st(+it.station).name)}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-bk]'); if (!b) return;
+  const it = queue().find(x => x.clientId === b.dataset.bk); if (!it) return;
+  const bin = atob(it.img), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const f = new File([arr], `masada_${T.code}_${it.station}.jpg`, {type: 'image/jpeg'});
+  const text = `גיבוי למסע במצדה – לשלוח לניסן מרדכי\nקבוצה: ${T.name} (${T.code})\nתחנה: ${st(+it.station).name}\nצולם: ${tstr(it.clientTs)}`;
+  try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], text}); return; } } catch (err) { if (err.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  alert('התמונה נשמרה בטלפון. שלחו אותה לניסן בוואטסאפ.');
+});
+function navTick() {
+  if (!T || !pos) return;
+  app.querySelectorAll('[data-d]').forEach(e => { const s = st(+e.dataset.d); if (!(hinted(s.id) || arrived(s.id))) return; e.textContent = Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) + ' מ׳'; });
+  const nid = nextId(), a = $('#arr'); if (!nid || !a) return;
+  const s = st(nid), d = dist(pos.lat, pos.lon, s.lat, s.lon), b = bearing(pos.lat, pos.lon, s.lat, s.lon);
+  $('#nDist').textContent = Math.round(d) + ' מ׳';
+  a.style.transform = `rotate(${heading != null ? b - heading : b}deg)`;
+  $('#gpsMsg').textContent = heading == null ? 'החץ מכוון לפי צפון (המצפן לא פעיל)' : (pos.acc > 30 ? 'דיוק GPS נמוך: ' + Math.round(pos.acc) + ' מ׳' : '');
+}
+function stationScreen(id) {
+  view = 'station'; const s = st(id), task = T.tasks[id], ar = arrived(id), dn = done(id);
+  const near = pos ? Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) : null;
+  if (!ar) {
+    const since = +store.get(K('try' + id)) || now(); store.set(K('try' + id), String(since));
+    app.innerHTML = `<div class="card"><div class="kicker">🔎 תחנה נעולה</div><h2 style="margin:6px 0;font-size:24px">${esc(s.riddle || s.name)}</h2>
+    <p>התחנה נפתחת כשאתם עומדים בה. ${hinted(id) && near != null ? 'אתם במרחק <b>' + near + ' מ׳</b>.' : ''}</p>
+    <button class="btn sec hidden" id="man">ה-GPS לא מזהה ואנחנו כאן – פתיחה ידנית (בלי נקודות הגעה)</button>
+    <button class="btn sec" id="back">חזרה למסלול</button></div>`;
+    const wait = 120000 - (now() - since);
+    setTimeout(() => { const m = $('#man'); if (m) m.classList.remove('hidden'); }, Math.max(0, wait));
+    $('#man').onclick = () => { const o = loc(); o['a' + id] = {gps: false, t: now()}; setLoc(o);
+      enqueue({station: id, kind: 'arrive', gps: false, lat: pos && pos.lat, lon: pos && pos.lon, acc: pos && pos.acc}); render(); };
+    $('#back').onclick = () => { view = 'nav'; render(); };
+    return;
+  }
+  const TT = {choice: '❓ שאלה · ניסיון אחד', compass: '🧭 משימת מצפן', photo: '📸 צילום מוכיח', statue: '🧍 פסל אנושי', count: '🔢 ספירה + תמונה'};
+  app.innerHTML = `<div class="card"><div class="kicker">📍 ${esc(s.name)}</div><p style="margin-top:8px">${esc(s.guide)}</p></div>
+  <div class="card" id="tk"><div class="kicker">${TT[task.type]}</div><p style="font-weight:700;margin-top:6px">${esc(task.q)}</p><div id="tb"></div><div class="msg" id="tm"></div></div>
+  <button class="btn sec" id="back">חזרה למסלול</button>`;
+  $('#back').onclick = () => { view = 'nav'; render(); };
+  const tb = $('#tb'), tm = $('#tm');
+  if (dn) { const r = loc()['t' + id]; tb.innerHTML = `<p class="msg ok">✓ המשימה נשלחה${r && r.note ? ' · ' + esc(r.note) : ''}</p>`; return; }
+  if (!playing()) { tb.innerHTML = '<p class="msg bad">הזמן נגמר</p>'; return; }
+  const finish = (item, note) => { const o = loc(); o['t' + id] = {t: now(), note}; setLoc(o); const cid = enqueue(Object.assign({station: id, kind: 'task'}, item));
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]); stationScreen(id);
+    if (task.type === 'choice') { const w = setInterval(() => { const r = results[cid]; if (!r) return; clearInterval(w); const o2 = loc(); o2['t' + id].note = r.correct ? 'נכון! +10' : 'לא נכון'; setLoc(o2); if (view === 'station' && openId === id) stationScreen(id); }, 700); setTimeout(() => clearInterval(w), 60000); } };
+  if (task.type === 'choice') {
+    tb.innerHTML = `<div class="cards">${task.opts.map((o, i) => [i + 1, o]).sort(() => Math.random() - .5).map(([k, o], i) => `<button data-k="${k}"><b>${'אבגד'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div><button class="btn" id="sub" disabled>שולחים תשובה (ניסיון אחד!)</button>`;
+    let pick = 0; tb.querySelectorAll('.cards button').forEach(b => b.onclick = () => { pick = +b.dataset.k; tb.querySelectorAll('.cards button').forEach(x => x.classList.toggle('on', x === b)); $('#sub').disabled = false; });
+    $('#sub').onclick = () => { if (!pick) return; finish({value: pick}, 'נשלח – בודקים…'); };
+  }
+  if (task.type === 'compass') {
+    tb.innerHTML = `<div class="dial"><span class="tg">🎯</span><div class="needle" id="nd"></div></div><div class="meter"><i id="mt"></i></div><button class="btn" id="en">הפעלת מצפן</button><button class="btn sec hidden" id="sk">המצפן לא עובד – מוותרים על המשימה</button>`;
+    let hold = 0, last = Date.now(), timer;
+    $('#en').onclick = async () => { const ok = await startOri(); $('#en').classList.add('hidden'); setTimeout(() => { const k = $('#sk'); if (k) k.classList.remove('hidden'); }, 20000);
+      if (!ok) { tm.textContent = 'המצפן לא אושר'; $('#sk').classList.remove('hidden'); }
+      timer = setInterval(() => { if (!$('#nd')) return clearInterval(timer); if (heading == null) { tm.textContent = 'מחכה למצפן… סובבו את הטלפון בצורת 8'; return; }
+        tm.textContent = ''; let diff = ((heading - task.target + 540) % 360) - 180; $('#nd').style.transform = `rotate(${-diff}deg)`;
+        const t = Date.now(), dt = t - last; last = t; hold = Math.abs(diff) <= task.tol ? hold + dt : Math.max(0, hold - dt * 2);
+        $('#mt').style.width = Math.min(100, hold / 30) + '%';
+        if (hold >= 3000) { clearInterval(timer); finish({value: 'ok'}, 'מצוין! +10'); } }, 100); };
+    $('#sk').onclick = () => { clearInterval(timer); finish({value: 'skip'}, 'דילגתם'); };
+  }
+  if (task.type === 'photo' || task.type === 'statue' || task.type === 'count') {
+    tb.innerHTML = `${task.type === 'count' ? '<label for="cn">כמה ספרתם?</label><input id="cn" inputmode="numeric" pattern="[0-9]*">' : ''}
+    <label class="btn sec" style="display:grid;place-items:center;cursor:pointer">📷 צילום<input id="ph" type="file" accept="image/*" capture="environment" class="hidden"></label>
+    <img id="pv" class="prev hidden" alt="תצוגה מקדימה"><button class="btn" id="sub" disabled>שולחים</button>`;
+    let data = null;
+    $('#ph').onchange = async e => { const f = e.target.files[0]; if (!f) return; tm.textContent = 'מכין תמונה…'; const tt = now(), dd = pos ? Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) + ' מ׳ מהתחנה' : 'ללא GPS';
+      data = await shrink(f, [`${T.name} · ${s.name}`, `${tstr(tt)} · ${dd} · מסע במצדה`]); $('#pv').src = 'data:image/jpeg;base64,' + data; $('#pv').classList.remove('hidden'); tm.textContent = ''; $('#sub').disabled = false; };
+    $('#sub').onclick = () => { if (!data) return; if (task.type === 'count' && !$('#cn').value) { tm.className = 'msg bad'; tm.textContent = 'הקלידו מספר'; return; }
+      finish({value: task.type === 'count' ? $('#cn').value : '', img: data, lat: pos && pos.lat, lon: pos && pos.lon}, 'נשלח – ייבדק אחרי המשחק'); };
+  }
+}
+const tstr = ms => new Date(ms).toLocaleString('he-IL', {timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: '2-digit'});
+function shrink(file, label) {
+  return new Promise(res => { const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const m = 1100, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+      const fs = Math.max(16, Math.round(c.width / 34)), h = Math.round(fs * 2.9);
+      x.fillStyle = 'rgba(0,0,0,.72)'; x.fillRect(0, c.height - h, c.width, h);
+      x.fillStyle = '#ffd27a'; x.font = `700 ${fs}px Arial`; x.textAlign = 'right'; x.direction = 'rtl';
+      x.fillText(label[0], c.width - fs * .6, c.height - h + fs * 1.15);
+      x.fillStyle = '#ffffff'; x.font = `${Math.round(fs * .85)}px Arial`; x.fillText(label[1], c.width - fs * .6, c.height - h + fs * 2.35);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.6).split(',')[1]); };
+    img.onerror = () => res(null); img.src = u; });
+}
+function endScreen() {
+  const s = score;
+  app.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:56px">⏱️</div><h2 class="big">הזמן נגמר!</h2>
+  <p>חוזרים לשער שביל הנחש. ${queue().length ? '<b>יש עוד ' + queue().length + ' פריטים שמחכים לקליטה – אל תסגרו את הדף עד שיופיע "הכל נשלח".</b>' : ''}</p>
+  ${s ? `<p>הגעתם ל-${s.arrived} תחנות · ניקוד עד עכשיו: <b>${s.total}</b>${s.pending ? ' · ' + s.pending + ' תמונות ממתינות לבדיקה' : ''}</p>` : ''}
+  <p class="mute">התוצאות הסופיות והפרסים – בערב.</p></div>`;
+}
+async function poll() { if (T) { const j = await api('m_state', {teamId: T.teamId}); if (j.ok) score = j.score; else if (j.error === 'nouser') { store.del('m_team'); T = null; render(); } if (view === 'nav') render(); } setTimeout(poll, (!startAt || now() < startAt ? 6000 : 25000) + Math.random() * 6000); }
+(async () => {
+  if (!API) { app.innerHTML = '<div class="card">המשחק עוד לא מוגדר.</div>'; return; }
+  try { const t = JSON.parse(store.get('m_time') || 'null'); if (t) { startAt = t[0]; endAt = t[1]; off = t[2]; } } catch (e) {}
+  try { T = JSON.parse(store.get('m_team') || 'null'); } catch (e) {}
+  const code = new URLSearchParams(location.search).get('t');
+  if (!T && code) { const j = await api('m_login', {code}); if (j.ok) T = j.team, store.set('m_team', JSON.stringify(T)); }
+  render(); poll(); flush();
+})();
+}
+</script>
+</body>
+</html>

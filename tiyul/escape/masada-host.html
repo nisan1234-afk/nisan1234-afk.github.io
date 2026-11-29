@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>מפעיל – מסע במצדה</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--line:#352a4d;--ok:#3ccf8e;--bad:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,Arial,sans-serif}
+h1,h2{font-family:"Secular One";font-weight:400;margin:0}
+.wrap{max-width:760px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.btn{font:inherit;font-weight:700;min-height:46px;padding:8px 14px;border:0;border-radius:12px;background:var(--gold);color:#2a1a00;cursor:pointer}
+.btn.sec{background:#2b2140;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}th{color:var(--mute)}
+tr.top td{color:var(--gold);font-weight:700}
+.mute{color:var(--mute)}
+input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:#130e1f;color:var(--ink);width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ph{background:#160f24;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ph img{width:100%;height:170px;object-fit:cover;display:block;background:#0c0814}
+.ph div{padding:8px;font-size:14px}
+.sc{display:flex;gap:6px;margin-top:6px}.sc button{flex:1;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;background:#2b2140;color:var(--ink);min-height:38px}
+.sc button.on{background:var(--ok);color:#06281a}
+code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>🏛️ מפעיל – מסע במצדה</h1>
+ <div class="card" id="keyBox" hidden><p>הקוד של המפעיל:</p><input id="keyIn"><button class="btn" id="keyGo" style="margin-top:8px">כניסה</button></div>
+ <div id="main" hidden>
+  <div class="card"><h2 id="status">…</h2>
+   <div class="row" style="margin-top:8px"><button class="btn" id="startNow">▶ זינוק עכשיו</button><button class="btn sec" id="start2">זינוק בעוד 2 דקות</button><button class="btn sec" id="newGame">משחק חדש (מאפס)</button></div></div>
+  <div class="card"><p style="margin:0 0 6px">קישור להרשמה ולמשחק (לשלוח לקבוצות):</p><code id="link"></code>
+   <div class="row" style="margin-top:8px"><a class="btn sec" id="wa" target="_blank" rel="noopener" style="text-decoration:none;display:grid;place-items:center">שליחה בוואטסאפ</a></div></div>
+  <div class="card"><h2 style="font-size:22px">🏆 טבלת הקבוצות</h2><p class="mute" style="font-size:14px">10 להגעה עם GPS · 10 למשימה · עד 15 לפסל אנושי · 10 בונוס לכל 6 התחנות</p><table id="tbl"></table></div>
+  <div class="card"><h2 style="font-size:22px">📸 תמונות לבדיקה</h2><p class="mute" style="font-size:14px">התמונות נשמרות בדרייב שלך. לחיצה על ניקוד שומרת אותו.</p><div class="grid" id="ph"></div></div>
+ </div>
+</div>
+<script src="config.js"></script>
+<script>
+{
+const API = window.ESCAPE_API, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let key = new URLSearchParams(location.search).get('k') || (() => { try { return localStorage.getItem('esc_host'); } catch (e) { return null; } })();
+let off = 0, startAt = 0, endAt = 0, names = {};
+const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+async function api(action, d = {}) {
+  const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action, key}, d))});
+  const j = await r.json(); if (j.now) off = j.now - Date.now(); if (j.startAt !== undefined) { startAt = j.startAt || 0; endAt = j.endAt || 0; } return j;
+}
+const link = new URL('./masada.html', location.href).href;
+$('#link').textContent = link;
+$('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('🏛️ מסע במצדה – תחרות ניווט! נרשמים כקבוצה (3–4) כאן: ' + link);
+const TT = {photo:'📸', statue:'🧍', count:'🔢'}, MAXS = {photo:10, count:10, statue:15};
+async function refresh() {
+  let j; try { j = await api('m_host'); } catch (e) { $('#status').textContent = 'אין חיבור…'; return; }
+  if (!j.ok) { $('#main').hidden = true; $('#keyBox').hidden = false; return; }
+  try { localStorage.setItem('esc_host', key); } catch (e) {}
+  $('#keyBox').hidden = true; $('#main').hidden = false;
+  j.stations.forEach(s => names[s.id] = s.name);
+  tick();
+  $('#tbl').innerHTML = '<tr><th>#</th><th>קבוצה</th><th>קוד</th><th>תחנות</th><th>ניקוד</th><th>לבדיקה</th></tr>' + j.teams.map((t, i) =>
+    `<tr class="${i < 3 && t.total ? 'top' : ''}"><td>${['🥇','🥈','🥉'][i] || i + 1}</td><td>${esc(t.name)}<div class="mute" style="font-size:13px">${esc(t.members)}</div></td><td>${esc(t.code)}</td><td>${t.arrived}/6</td><td>${t.total}</td><td>${t.pending || ''}</td></tr>`).join('');
+  const sig = j.reviews.map(r => r.clientId).join(','); if (sig === refresh.sig) return; refresh.sig = sig;
+  $('#ph').innerHTML = j.reviews.length ? j.reviews.map(r => `<div class="ph"><a href="https://drive.google.com/file/d/${esc(r.photoId)}/view" target="_blank" rel="noopener"><img loading="lazy" src="https://drive.google.com/thumbnail?id=${esc(r.photoId)}&sz=w600" alt=""></a>
+    <div><b>${esc(r.team)}</b> · ${esc(names[r.station] || r.station)} ${TT[r.type] || ''}<br><span class="mute">${esc(r.q)}</span>${r.value ? '<br>תשובה: <b>' + esc(r.value) + '</b>' : ''}
+    <div class="sc">${[0, 5, 10].concat(r.type === 'statue' ? [15] : []).map(v => `<button data-c="${esc(r.clientId)}" data-v="${v}" class="${r.review === v ? 'on' : ''}">${v}</button>`).join('')}</div></div></div>`).join('') : '<p class="mute">עוד אין תמונות</p>';
+  $('#ph').querySelectorAll('.sc button').forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); await api('m_review', {clientId: b.dataset.c, score: +b.dataset.v}); });
+}
+function tick() { const n = Date.now() + off; $('#status').textContent = !startAt ? 'המשחק עוד לא התחיל' : n < startAt ? 'זינוק בעוד ' + fmt(startAt - n) : n < endAt ? 'המשחק רץ · נשארו ' + fmt(endAt - n) : 'המשחק הסתיים'; }
+setInterval(tick, 1000);
+let pend = null;
+function confirmIt(b, t) { if (pend === t) { pend = null; return true; } pend = t; const old = b.textContent; b.textContent = 'לחצו שוב לאישור'; setTimeout(() => { b.textContent = old; pend = null; }, 3000); return false; }
+$('#startNow').onclick = async e => { if (!confirmIt(e.target, 's')) return; await api('m_start'); refresh(); };
+$('#start2').onclick = async () => { await api('m_start', {at: Date.now() + off + 120000}); refresh(); };
+$('#newGame').onclick = async e => { if (!confirmIt(e.target, 'n')) return; await api('m_new'); refresh(); };
+$('#keyGo').onclick = () => { key = $('#keyIn').value.trim(); refresh(); };
+if (!key) $('#keyBox').hidden = false; else refresh();
+setInterval(() => { if (key) refresh(); }, 15000);
+}
+</script>
+</body>
+</html>

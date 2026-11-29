@@ -68,6 +68,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold)}
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);width:min(94vw,480px);padding:18px}
 dialog::backdrop{background:#000a}
 .hidden{display:none!important}
+.stimg{width:100%;border-radius:14px;border:2px solid var(--line);display:block;background:#130e1f;min-height:180px;object-fit:cover;max-height:52vh}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select{-webkit-user-select:text;user-select:text}
 #wm{position:fixed;inset:-50%;z-index:4;pointer-events:none;display:flex;flex-wrap:wrap;align-content:flex-start;gap:34px 26px;transform:rotate(-24deg);opacity:.085;overflow:hidden}
@@ -172,6 +173,7 @@ function introScreen() {
   app.innerHTML = `<div class="card"><div class="kicker">ערב חנוכה</div><h2 class="big" style="margin:8px 0">הפך נעלם</h2>
   <p>עבדי הורדוס החביאו את פך השמן הטהור האחרון של בית חשמונאי, ופיזרו את הדרך אליו בכל המקומות שעברנו בטיול.</p>
   <p>בכל חדר מחכה <b>אות אחת</b>. אספו את כל חמש האותיות – והן יפתחו את הפך.</p>
+  <p>בין החדרים מחכות <b>תחנות מהיום שלנו</b>: תמונות מהטיול. טעות = 20 שניות המתנה.</p>
   <p class="mute">תקועים? יש רמז בכל חדר, אבל הוא עולה דקה של המתנה.</p>
   <p class="pap" style="margin-top:12px">⚠️ <b>אסור לצאת מהדף עד הסוף.</b> כל יציאה (לאפליקציה אחרת, לוואטסאפ, ל-AI) = 30 שניות עונש, וניסן רואה אותה. החידות שונות אצל כל אחד, אז אין טעם להעתיק מחברים.</p>
   <button class="btn" id="goB">יוצאים לדרך! 🔥</button></div>`;
@@ -243,6 +245,33 @@ function reward(letter, n) {
   <div style="font-family:'Secular One';font-size:96px;color:var(--gold);text-shadow:0 0 30px #f2b63288">${esc(letter)}</div>
   <button class="btn" id="nx">${n === 5 ? 'אל הפך! 🏺' : 'לחדר הבא ←'}</button></div>`;
   bag(); $('#nx').onclick = go;
+}
+
+/* ---------- תחנת ביניים: מהיום שלנו ---------- */
+const KIND = {who:'🧑 מי זה?', place:'📍 איפה היינו?', bag:'🎒 של מי זה?', zoom:'🔍 זום', sign:'📜 מהשלט', moment:'⭐ רגע מהטיול'};
+function stationScreen() {
+  const S = me.station;
+  $('#top').classList.remove('hidden'); $('#boardBtn').classList.remove('hidden'); bag();
+  app.innerHTML = `<div class="card"><div class="kicker">מהיום שלנו · תחנה ${S.n} מתוך ${S.of}</div>
+  <h2 class="big" style="margin:6px 0 10px">${KIND[S.kind] || '📸 מהיום שלנו'}</h2>
+  <img class="stimg" src="${esc(S.img)}" alt="תמונה מהטיול" referrerpolicy="no-referrer">
+  <p style="font-weight:700;margin-top:12px">${esc(S.q)}</p>
+  <div class="cards" id="sto">${S.opts.map((o, i) => `<button data-i="${i+1}"><b>${'אבגד'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+  <div class="msg" id="sm"></div><div class="timerbar" id="stw"></div></div>`;
+  const btns = [...app.querySelectorAll('#sto button')], sm = $('#sm');
+  const waitTick = () => { const d = (me.stWait || 0) - now(); const w = $('#stw'); if (!w) return clearInterval(stationScreen.t);
+    btns.forEach(b => b.disabled = d > 0); w.textContent = d > 0 ? 'טעות… אפשר לנסות שוב בעוד ' + Math.ceil(d / 1000) + ' שניות' : ''; };
+  clearInterval(stationScreen.t); stationScreen.t = setInterval(waitTick, 300); waitTick();
+  btns.forEach(b => b.onclick = async () => {
+    if ((me.stWait || 0) > now()) return;
+    btns.forEach(x => x.classList.toggle('on', x === b)); sm.className = 'msg'; sm.textContent = 'בודק…';
+    const j = await api('station', {playerId: me.playerId, answer: +b.dataset.i});
+    if (!j.ok && j.error === 'penalty') { me = j.me; sm.textContent = ''; return showPen(); }
+    if (!j.ok) { sm.className = 'msg bad'; sm.textContent = j.error; return; }
+    me = j.me;
+    if (j.stale || j.correct) { if (j.correct) { sm.className = 'msg ok'; sm.textContent = 'נכון! ✓'; if (navigator.vibrate) navigator.vibrate([60,40,60]); } setTimeout(go, j.correct ? 700 : 0); return; }
+    sm.className = 'msg bad'; sm.textContent = 'לא נכון'; b.classList.remove('on'); if (navigator.vibrate) navigator.vibrate(200); waitTick();
+  });
 }
 
 /* ---------- SENSOR GATES ---------- */
@@ -375,6 +404,7 @@ async function go() {
   if (me.place || me.room > 6) return finishScreen();
   if (!startAt || now() < startAt) return waitScreen();
   if (!store.get('esc_intro_' + me.playerId)) return introScreen();
+  if (me.station) return stationScreen();
   roomScreen();
 }
 (async () => {
