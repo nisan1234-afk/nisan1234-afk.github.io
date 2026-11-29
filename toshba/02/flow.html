@@ -1,0 +1,86 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>תרשים זרימה: מותר לו ליטול? · פאה ח׳</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&family=Noto+Rashi+Hebrew:wght@500&display=swap" rel="stylesheet"><style>
+:root{--bg:#ECEEE9;--card:#FBFCFA;--ink:#16202B;--mute:#4B5560;--line:#D3D8D2;--tk:#1F4E8C;--tk-d:#163A6B;--tk-s:#DCE5F1;--gold:#8A5A12}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;line-height:1.6;font-size:17px}
+a{color:inherit}.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:14px;padding-block:12px}
+.logo{width:40px;height:40px;border-radius:8px;background:var(--tk-d);display:grid;place-items:center;color:#fff;font-family:"Frank Ruhl Libre",serif;font-weight:900;font-size:22px;flex:none;text-decoration:none}
+.brand b{display:block;font-family:"Frank Ruhl Libre",serif;font-size:19px;line-height:1.2}.brand span{font-size:13px;color:var(--mute)}
+.rashi{font-family:"Noto Rashi Hebrew","Frank Ruhl Libre",serif}
+h1,h2,h3{font-family:"Frank Ruhl Libre",serif;line-height:1.15}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;text-decoration:none;border-radius:999px;padding:5px 12px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+a.chip:hover{border-color:var(--tk);color:var(--tk)}
+.chip.off{opacity:.45}
+.c-deck{color:#1F4E8C}.c-learn{color:#2E5B32}.c-flow{color:#6E3870}.c-vid{color:#7A5000}.c-pod{color:#9E4225}.c-doc{color:#284F91}.c-pdf{color:#9B2C45}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:28px 16px 40px}
+:focus-visible{outline:3px solid var(--tk);outline-offset:2px}
+
+.ph{padding-block:30px 10px}.ph .cite{color:var(--tk);margin:0}.ph h1{font-size:42px;margin:4px 0 8px;color:var(--tk-d)}.ph p{color:var(--mute);margin:0;max-width:64ch}
+.tree{margin:24px 0 40px}
+.node{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:12px 18px;text-align:center;font-weight:700;font-size:19px;max-width:520px;margin:0 auto}
+.node.q{border-color:var(--tk);color:var(--tk-d)}
+.node small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.down{width:2px;height:24px;background:var(--ink);margin:0 auto}
+.split{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:16px;position:relative;padding-top:24px}
+.split:before{content:"";position:absolute;top:0;right:calc(50%/var(--n));left:calc(50%/var(--n));height:2px;background:var(--ink)}
+.br{position:relative;display:flex;flex-direction:column;align-items:stretch}
+.br:before{content:"";position:absolute;top:-24px;right:50%;width:2px;height:24px;background:var(--ink)}
+.lab{align-self:center;font-size:14px;font-weight:700;background:var(--ink);color:#fff;border-radius:999px;padding:2px 12px;margin-bottom:8px}
+.res{border-radius:12px;padding:12px 16px;font-size:16px}
+.res b{font-size:19px;display:block;margin-bottom:4px;font-family:"Frank Ruhl Libre",serif}
+.yes{background:#E3EEE1;border:2px solid #2E5B32}.no{background:#F6E3E3;border:2px solid #9B2C45}
+.exc{margin-top:10px;border:2px dashed var(--gold);background:#FFFDF6;border-radius:12px;padding:10px 14px;font-size:15px}
+.exc b{color:var(--gold)}
+.tag{display:inline-block;margin:3px 2px;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:14px}
+.rule{background:var(--tk-d);color:#EEF2F7;border-radius:14px;padding:16px 22px;margin:28px 0}
+.rule b{color:#fff}
+h2{font-size:28px;margin:44px 0 6px}
+@media (max-width:760px){.split{grid-template-columns:1fr}.split:before,.br:before{display:none}.ph h1{font-size:32px}}
+@media print{header.top{display:none}body{background:#fff}}
+</style></head><body>
+<header class="top"><div class="wrap"><a class="logo" href="../">מ</a><div class="brand"><b>במעגלי המשנה</b><span>שאלון 5381 · <a href="./">חזרה לדף הלמידה</a></span></div></div></header>
+<main class="wrap">
+<div class="ph"><p class="cite rashi">משנה פאה ח׳, ז׳–ט׳ · נושא ב׳</p><h1>מותר לו ליטול?</h1><p>תרשים לשאלה „האם האדם הזה נחשב עני”. לכל תשובה כאן יש שורה במשנה. בבגרות מבקשים בדרך כלל את המקרה, את הדין ואת הטעם, ולכן ליד כל תוצאה כתוב גם למה.</p></div>
+
+<h2>תרשים 1: מתנות עניים וצדקה</h2>
+<div class="tree">
+ <div class="node q">האם הוא נושא ונותן בכספו?<small>יודע לסחור בו ולהתפרנס</small></div>
+ <div class="split" style="--n:2">
+  <div class="br"><span class="lab">כן</span>
+   <div class="node q">יש לו חמישים זוז?</div>
+   <div class="split" style="--n:2">
+    <div class="br"><span class="lab">כן</span><div class="res no"><b>לא ייטול</b>החמישים מניבים רווח. מעודדים אותו להמשיך להתפרנס בכוחו (הרב קוק).</div></div>
+    <div class="br"><span class="lab">לא</span><div class="res yes"><b>ייטול</b>עני</div></div>
+   </div>
+  </div>
+  <div class="br"><span class="lab">לא</span>
+   <div class="node q">יש לו מאתיים זוז?<small>מזון וביגוד לשנה</small></div>
+   <div class="split" style="--n:2">
+    <div class="br"><span class="lab">כן</span><div class="res no"><b>לא ייטול</b>לקט, שכחה, פאה ומעשר עני</div>
+     <div class="exc"><b>אלא אם:</b><br><span class="tag">הכסף ממושכן לבעל חוב</span><span class="tag">ממושכן לכתובת אשתו</span><br>אז ייטול: הכסף לא באמת שלו.</div></div>
+    <div class="br"><span class="lab">לא</span><div class="res yes"><b>ייטול</b>גם אם חסר רק דינר, ואפילו אלף נותנים לו בבת אחת</div>
+     <div class="exc"><b>לא מחייבים אותו</b> למכור את ביתו וכלי תשמישו כדי להגיע למאתיים במזומן.</div></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="rule"><b>הטור: ומה היום?</b> השיעורים נאמרו כשהיו קופה, תמחוי ומתנות עניים. היום נוטל עד שתהיה לו קרן שיתפרנס מרווחיה.</div>
+
+<h2>תרשים 2: קופה או תמחוי?</h2>
+<div class="tree">
+ <div class="node q">כמה מזון יש לו?</div>
+ <div class="split" style="--n:3">
+  <div class="br"><span class="lab">פחות משתי סעודות</span><div class="res yes"><b>ייטול מהתמחוי</b>אין לו אוכל להיום</div></div>
+  <div class="br"><span class="lab">שתי סעודות ועד 13</span><div class="res no"><b>לא מהתמחוי, כן מהקופה</b>יש לו להיום, אבל לא לשבוע</div></div>
+  <div class="br"><span class="lab">14 סעודות</span><div class="res no"><b>לא מהקופה</b>יש לו לכל השבוע</div></div>
+ </div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding-top:10px">
+ <div class="exc" style="margin:0"><b>תמחוי:</b> מזון. מתחלק כל יום. נגבה בשלושה ומתחלק בשלושה, כי מחלקים מיד.</div>
+ <div class="exc" style="margin:0"><b>קופה:</b> כסף. מערב שבת לערב שבת. נגבית בשניים („אין שררה פחות משניים”) ומתחלקת בשלושה (כדיני ממונות).</div>
+</div>
+</main>
+<footer>האתר אינו אתר רשמי של משרד החינוך.</footer></body></html>
