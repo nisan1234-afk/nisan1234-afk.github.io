@@ -115,14 +115,14 @@ function send(item, base){
     try {
       const data = await toB64(item.f);
       const body = JSON.stringify({ action: 'upload', orgId: CONFIG.orgId, trip: TRIP, ...base, fileName: item.f.name, mimeType: item.f.type, takenAt: item.f.lastModified ? new Date(item.f.lastModified).toISOString() : '', data });
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', CONFIG.api);
-      xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
-      xhr.upload.onprogress = ev => { if (ev.lengthComputable) item.bar.style.width = (15 + 80 * ev.loaded / ev.total) + '%'; };
-      xhr.onload = () => { let r = {}; try { r = JSON.parse(xhr.responseText); } catch(e){}
-        if (r.ok) { item.state = 'done'; item.st.textContent = '✅'; item.bar.style.width = '100%'; } else fail(r.error); resolve(); };
-      xhr.onerror = () => { fail('אין חיבור'); resolve(); };
-      xhr.send(body);
+      /* בלי מעקב העלאה אמיתי: מאזין התקדמות גורם לבדיקת CORS ש-Apps Script לא תומך בה */
+      let w = 15; const tick = setInterval(() => { w = Math.min(92, w + (92 - w) * 0.08); item.bar.style.width = w + '%'; }, 400);
+      let r = {};
+      try { r = await fetch(CONFIG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).then(x => x.json()); }
+      catch (e) { r = { ok: false, error: 'אין חיבור' }; }
+      clearInterval(tick);
+      if (r.ok) { item.state = 'done'; item.st.textContent = '✅'; item.bar.style.width = '100%'; } else fail(r.error);
+      resolve();
     } catch (err) { fail(String(err)); resolve(); }
     function fail(m){ item.state = 'wait'; item.st.textContent = '❌'; item.bar.style.width = '0'; item.err = m; }
   });
