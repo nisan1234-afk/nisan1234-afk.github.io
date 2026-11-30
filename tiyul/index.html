@@ -124,6 +124,9 @@ footer a{color:#f1c79c}
 @media(max-width:600px){.kw,.coins{grid-template-columns:1fr}}
 @media(max-width:760px){.day{grid-template-columns:1fr}.day .txt{padding:0 18px 22px}.cols{grid-template-columns:1fr}.day .pics{min-height:0}.day .pics img{min-height:220px;max-height:280px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.pods{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.podc{background:#fff;border:1px solid #e4d6bd;border-inline-start:6px solid var(--c);border-radius:14px;padding:12px;display:grid;gap:8px}
+.podc b{color:var(--c)}.podc audio{width:100%}.podc a{font-size:14px}
 </style>
 </head>
 <body>
@@ -136,11 +139,17 @@ footer a{color:#f1c79c}
  </div>
 </header>
 <nav aria-label="ניווט">
- <a href="#map-sec">מפה</a><a href="#d0">ראשון</a><a href="#d1">שני</a><a href="#d2">שלישי</a><a href="#d3">רביעי</a><a href="#d4">חמישי</a><a href="#gear">ציוד</a><a href="#guide">הדרכה</a><a href="#bus">הסעות</a>
+ <a href="#pods">🎧 פודקאסטים</a><a href="#map-sec">מפה</a><a href="#d0">ראשון</a><a href="#d1">שני</a><a href="#d2">שלישי</a><a href="#d3">רביעי</a><a href="#d4">חמישי</a><a href="#gear">ציוד</a><a href="#guide">הדרכה</a><a href="#bus">הסעות</a>
 </nav>
 
 <section class="band"><div class="wrap">
  <div class="note">⚠️ כל המסלולים יכולים להשתנות בהתאם למזג האוויר ולאישור מוקד טבע.</div>
+</div></section>
+
+<section class="band" id="pods" style="padding-top:0"><div class="wrap">
+ <h2>🎧 הפודקאסטים לדרך</h2>
+ <p style="margin:4px 0 12px">פרק לכל יום, לשמוע באוטובוס לפני שמגיעים. כדאי להוריד מראש – במדבר אין תמיד קליטה.</p>
+ <div class="pods"><div class="podc" style="--c:#c8743a"><b>יום שני · ואדי רשאש ועיינות פצאל</b><audio controls preload="none" src="audio/day1.mp3"></audio><a href="audio/day1.mp3" download="פודקאסט-יום שני.mp3">⬇ הורדה לטלפון</a></div><div class="podc" style="--c:#b23a1e"><b>יום שלישי · מצדה בשביל הנחש</b><audio controls preload="none" src="audio/day2.mp3"></audio><a href="audio/day2.mp3" download="פודקאסט-יום שלישי.mp3">⬇ הורדה לטלפון</a></div><div class="podc" style="--c:#13817f"><b>יום רביעי · המכתש הגדול</b><audio controls preload="none" src="audio/day3.mp3"></audio><a href="audio/day3.mp3" download="פודקאסט-יום רביעי.mp3">⬇ הורדה לטלפון</a></div><div class="podc" style="--c:#5b4fa3"><b>יום חמישי · אופניים בנחל הבשור</b><audio controls preload="none" src="audio/day4.mp3"></audio><a href="audio/day4.mp3" download="פודקאסט-יום חמישי.mp3">⬇ הורדה לטלפון</a></div></div>
 </div></section>
 
 <section class="band" id="map-sec" style="padding-top:0"><div class="wrap">
