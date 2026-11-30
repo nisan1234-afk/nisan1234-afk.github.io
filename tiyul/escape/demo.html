@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d1c">
+<title>דמו תחנות – חדר בריחה</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--flame:#ff8a2b;--ok:#3ccf8e;--bad:#ff5a5f;--line:#352a4d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#3a2453 0%,var(--bg) 55%) fixed;color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;min-height:100%}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Secular One",Assistant,sans-serif;font-weight:400;margin:0;line-height:1.15}
+.wrap{max-width:520px;margin:auto;padding:16px 16px 90px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;position:sticky;top:0;background:rgba(18,13,28,.92);backdrop-filter:blur(6px);z-index:5;border-bottom:1px solid var(--line)}
+.top .t{font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.bag{display:flex;gap:4px}
+.bag span{width:28px;height:28px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;font-family:"Secular One";color:var(--gold)}
+.bag span.f{border:1px solid var(--gold);background:#2b2140}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.kicker{color:var(--gold);font-weight:700;font-size:14px;letter-spacing:0}
+.big{font-size:clamp(30px,8vw,40px)}
+p{margin:.6em 0}
+.mute{color:var(--mute)}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,select{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#130e1f;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:19px;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffc94d,#f2a51f);color:#2a1a00;cursor:pointer;box-shadow:0 6px 0 #a96d07}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #a96d07}
+.btn.sec{background:#2b2140;color:var(--ink);box-shadow:0 4px 0 #120d1c;font-size:16px;min-height:46px}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.msg{min-height:26px;margin-top:10px;font-weight:700;text-align:center}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.cards{display:grid;gap:8px;margin-top:10px}
+.cards button{font:inherit;text-align:start;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#160f24;color:var(--ink);display:flex;gap:10px;align-items:center;min-height:52px}
+.cards button b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2b2140;color:var(--mute)}
+.cards button.on{border-color:var(--gold)}.cards button.on b{background:var(--gold);color:#2a1a00}
+.gate{text-align:center}
+.dial{width:200px;height:200px;margin:14px auto;border-radius:50%;border:3px solid var(--line);position:relative;background:radial-gradient(circle,#1b1429 60%,#120d1c)}
+.dial .n{position:absolute;top:6px;left:50%;transform:translateX(-50%);color:var(--gold);font-family:"Secular One"}
+.dial .needle{position:absolute;left:50%;top:50%;width:6px;height:84px;margin:-84px 0 0 -3px;background:linear-gradient(var(--flame),#ffd27a);border-radius:3px;transform-origin:50% 100%;transition:transform .15s}
+.meter{height:22px;border-radius:99px;background:#130e1f;border:2px solid var(--line);overflow:hidden;margin:14px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2a51f,#ffd27a);transition:width .12s}
+.jar{width:120px;height:170px;margin:10px auto;border:4px solid #c9b79a;border-top-width:10px;border-radius:30px 30px 46px 46px;position:relative;overflow:hidden;background:#140e21}
+.jar i{position:absolute;bottom:0;left:0;right:0;height:0;background:linear-gradient(#ffd96b,#e9a91c);transition:height .1s}
+.jar .line{position:absolute;left:0;right:0;bottom:85%;border-top:2px dashed #fff8}
+.tiles{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tiles button{font-family:"Secular One";font-size:30px;width:56px;height:62px;border-radius:12px;border:2px solid var(--gold);background:#2b2140;color:var(--gold)}
+.tiles button.used{opacity:.25}
+.slot{display:flex;justify-content:center;gap:8px;direction:rtl;min-height:62px}
+.slot span{width:56px;height:62px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;font-family:"Secular One";font-size:30px;color:var(--ink)}
+.cipher{font-family:"Secular One";font-size:40px;text-align:center;letter-spacing:6px;color:var(--gold);margin:8px 0}
+.pap{background:#e8d9b5;color:#3b2a12;border-radius:6px;padding:14px;transform:rotate(-1deg);box-shadow:inset 0 0 30px #b89a62}
+.timerbar{font-size:14px;color:var(--mute);text-align:center;margin-top:8px}
+.candle{width:70px;height:150px;margin:30px auto 10px;position:relative}
+.candle .w{position:absolute;bottom:0;left:15px;width:40px;height:110px;border-radius:8px;background:linear-gradient(90deg,#f5ead0,#fff,#e8d9b5)}
+.candle .f{position:absolute;bottom:108px;left:23px;width:24px;height:40px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff6c9,#ffb52b 45%,#ff6a00 75%,transparent 76%);opacity:0;transform:scale(.3);transition:all .6s;filter:drop-shadow(0 0 18px #ffb52b)}
+.lit .f{opacity:1;transform:scale(1);animation:fl 1.2s infinite alternate}
+@keyframes fl{to{transform:scale(1.08) rotate(2deg)}}
+.medal{font-size:84px;text-align:center;line-height:1}
+.board table{width:100%;border-collapse:collapse;font-size:15px}.board td,.board th{padding:6px;border-bottom:1px solid var(--line);text-align:start}
+.board th{color:var(--mute);font-weight:600}
+.fab{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline-start:14px;font:inherit;font-weight:700;border:1px solid var(--line);background:#2b2140;color:var(--ink);border-radius:99px;padding:10px 16px;min-height:44px;z-index:6}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);width:min(94vw,480px);padding:18px}
+dialog::backdrop{background:#000a}
+.hidden{display:none!important}
+.stimg{width:100%;border-radius:14px;border:2px solid var(--line);display:block;background:#130e1f;min-height:180px;object-fit:cover;max-height:52vh}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select{-webkit-user-select:text;user-select:text}
+#wm{position:fixed;inset:-50%;z-index:4;pointer-events:none;display:flex;flex-wrap:wrap;align-content:flex-start;gap:34px 26px;transform:rotate(-24deg);opacity:.085;overflow:hidden}
+#wm span{font:700 15px Assistant,Arial,sans-serif;color:#fff;white-space:nowrap}
+#pen{position:fixed;inset:0;z-index:20;background:rgba(40,6,10,.96);display:grid;place-items:center;text-align:center;padding:24px}
+#pen .big{color:var(--bad)}
+#pen .cd{font:700 72px Assistant,Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><div class="card"><p class="mute">טוען…</p></div></main>
+<script src="config.js"></script>
+<script>
+{
+const API = window.ESCAPE_API, KEY = new URLSearchParams(location.search).get('k') || '';
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = async (action, d = {}) => (await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action, key: KEY}, d))})).json();
+const KIND = {who:'🧑 מי זה?', place:'📍 איפה היינו?', bag:'🎒 של מי זה?', zoom:'🔍 זום', sign:'📜 מהשלט', moment:'⭐ רגע מהטיול'};
+const ST_LABEL = {pending:'⏳ ממתינה לאישור', approved:'✅ מאושרת'};
+let list = [], i = 0, right = 0; const IMG = {};
+const loadImg = id => IMG[id] || (IMG[id] = api('host_stimg', {id}).then(j => j.img || ''));
+
+async function start() {
+  if (!KEY) { app.innerHTML = '<div class="card"><p>חסר מפתח מפעיל בכתובת (?k=…)</p></div>'; return; }
+  const j = await api('host_stations');
+  if (!j.ok) { app.innerHTML = `<div class="card"><p>שגיאה: ${esc(j.error || '')}</p></div>`; return; }
+  list = j.stations.filter(s => s.status !== 'off');
+  if (!list.length) { app.innerHTML = '<div class="card"><p>אין תחנות ממתינות או מאושרות.</p></div>'; return; }
+  list.forEach(s => loadImg(s.imgId));
+  app.innerHTML = `<div class="card"><div class="kicker">🧪 משחק דמה – לא נשמר כלום</div><h2 class="big" style="margin:6px 0">תחנות "מהיום שלנו"</h2>
+  <p>${list.length} תחנות (ממתינות + מאושרות), בדיוק כמו שהשחקנים יראו: 10 שניות התבוננות בתמונה, ואז השאלה.</p>
+  <button class="btn" id="go">להתחיל ▶</button></div>`;
+  $('#go').onclick = () => { i = 0; right = 0; screen(); };
+}
+
+function screen() {
+  if (i >= list.length) {
+    app.innerHTML = `<div class="card" style="text-align:center"><div class="medal">🏁</div><h2 class="big">סוף הדמו</h2><p>${right} מתוך ${list.length} נכון בניסיון ראשון</p><button class="btn" id="again">שוב מההתחלה</button></div>`;
+    $('#again').onclick = () => { i = 0; right = 0; screen(); }; return;
+  }
+  const S = list[i], opts = S.o.filter(x => x !== '');
+  let first = true, waitUntil = 0;
+  app.innerHTML = `<div class="card"><div class="kicker">מהיום שלנו · תחנה ${i+1} מתוך ${list.length} · <span class="mute">${ST_LABEL[S.status] || S.status}</span></div>
+  <h2 class="big" style="margin:6px 0 10px">${KIND[S.kind] || '📸 מהיום שלנו'}</h2>
+  <div id="stLook"><p style="font-weight:700">👀 התבוננו היטב בתמונה – בעוד <span id="stCd">10</span> שניות היא תיעלם ותגיע השאלה!</p>
+  <img class="stimg" id="stImg" alt="תמונה מהטיול"></div>
+  <div id="stQ" class="hidden"><p style="font-weight:700;margin-top:12px">${esc(S.q)}</p>
+  <div class="cards" id="sto">${opts.map((o, k) => `<button data-i="${k+1}"><b>${'אבגד'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+  <div class="msg" id="sm"></div><div class="timerbar" id="stw"></div></div>
+  <div class="row"><button class="btn sec" id="skipLook">דלג על 10 השניות</button><button class="btn sec" id="nextSt">תחנה הבאה ⏭</button></div></div>`;
+  const toQ = () => { clearInterval(screen.cd); $('#stLook').classList.add('hidden'); $('#stQ').classList.remove('hidden'); $('#skipLook').classList.add('hidden'); };
+  const startLook = () => { let c = 10; clearInterval(screen.cd); screen.cd = setInterval(() => { c--; const e = $('#stCd'); if (!e) return clearInterval(screen.cd); e.textContent = c; if (c <= 0) toQ(); }, 1000); };
+  loadImg(S.imgId).then(d => { const im = $('#stImg'); if (im && list[i] === S) { if (d) { im.onload = startLook; im.src = 'data:image/jpeg;base64,' + d; } else { im.alt = 'אין תמונה'; startLook(); } } });
+  $('#skipLook').onclick = toQ; $('#nextSt').onclick = () => { clearInterval(screen.cd); i++; screen(); };
+  const btns = [...app.querySelectorAll('#sto button')], sm = $('#sm');
+  const tick = () => { const d = waitUntil - Date.now(); const w = $('#stw'); if (!w) return clearInterval(screen.t); btns.forEach(b => b.disabled = d > 0); w.textContent = d > 0 ? 'טעות… אפשר לנסות שוב בעוד ' + Math.ceil(d / 1000) + ' שניות' : ''; };
+  clearInterval(screen.t); screen.t = setInterval(tick, 300);
+  btns.forEach(b => b.onclick = () => {
+    if (waitUntil > Date.now()) return;
+    btns.forEach(x => x.classList.toggle('on', x === b));
+    if (+b.dataset.i === +S.ans) { if (first) right++; sm.className = 'msg ok'; sm.textContent = 'נכון! ✓'; if (navigator.vibrate) navigator.vibrate([60,40,60]); setTimeout(() => { i++; screen(); }, 900); }
+    else { first = false; sm.className = 'msg bad'; sm.textContent = 'לא נכון'; b.classList.remove('on'); if (navigator.vibrate) navigator.vibrate(200); waitUntil = Date.now() + 5000; tick(); }
+  });
+}
+start();
+}
+</script>
+</body>
+</html>
