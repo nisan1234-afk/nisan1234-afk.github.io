@@ -27,6 +27,8 @@ input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);
 .sc{display:flex;gap:6px;margin-top:6px}.sc button{flex:1;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;background:#2b2140;color:var(--ink);min-height:38px}
 .sc button.on{background:var(--ok);color:#06281a}
 code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.past{background:#2a1d45;border:2px solid #8e44ff}
+.gl td .btn{min-height:36px;padding:4px 10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -35,8 +37,11 @@ code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
  <div class="card" id="keyBox" hidden><p>הקוד של המפעיל:</p><input id="keyIn"><button class="btn" id="keyGo" style="margin-top:8px">כניסה</button></div>
  <div id="main" hidden>
   <div class="card"><h2 id="status">…</h2>
-   <div class="row" style="margin-top:8px"><button class="btn" id="startNow">▶ זינוק עכשיו</button><button class="btn sec" id="start2">זינוק בעוד 2 דקות</button><button class="btn sec" id="newGame">משחק חדש (מאפס)</button></div></div>
-  <div class="card"><p style="margin:0 0 6px">קישור להרשמה ולמשחק (לשלוח לקבוצות):</p><code id="link"></code>
+   <div class="row" style="margin-top:8px"><button class="btn" id="startNow">▶ זינוק עכשיו</button><button class="btn sec" id="start2">זינוק בעוד 2 דקות</button><button class="btn sec" id="newGame">משחק חדש (מאפס)</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn sec" id="ext5">⏱️ ‎+5 דקות</button><button class="btn sec" id="ext10">⏱️ ‎+10 דקות</button><button class="btn sec" id="gamesBtn">📚 משחקים קודמים</button></div><div class="mute" id="extMsg" style="font-size:14px;margin-top:6px"></div></div>
+  <div class="card" id="gamesBox" hidden><h2 style="font-size:22px">📚 משחקים קודמים</h2><p class="mute" style="font-size:14px">הנתונים לא נמחקים ב"משחק חדש". כאן אפשר לפתוח כל משחק: טבלה, תמונות, ניקוד והורדה.</p><table class="gl" id="gamesTbl"><tr><td class="mute">טוען…</td></tr></table></div>
+  <div class="card past" id="pastBar" hidden><b id="pastTitle"></b><div class="row" style="margin-top:8px"><button class="btn" id="backCur">↩ חזרה למשחק הנוכחי</button><button class="btn sec" id="csv">⬇️ הורדת הטבלה (CSV)</button><button class="btn sec" id="allPh">⬇️ הורדת כל התמונות</button></div></div>
+  <div class="card" id="linkBox"><p style="margin:0 0 6px">קישור להרשמה ולמשחק (לשלוח לקבוצות):</p><code id="link"></code>
    <div class="row" style="margin-top:8px"><a class="btn sec" id="wa" target="_blank" rel="noopener" style="text-decoration:none;display:grid;place-items:center">שליחה בוואטסאפ</a></div></div>
   <div class="card"><h2 style="font-size:22px">🏆 טבלת הקבוצות</h2><p class="mute" style="font-size:14px">10 להגעה עם GPS · 10 למשימה · עד 15 לפסל אנושי · 10 בונוס לכל 6 התחנות</p><table id="tbl"></table></div>
   <div class="card"><h2 style="font-size:22px">📸 תמונות לבדיקה</h2><p class="mute" style="font-size:14px">לחיצה על תמונה מגדילה אותה. לחיצה על ניקוד שומרת אותו.</p><div class="grid" id="ph"></div></div>
@@ -49,6 +54,7 @@ const API = window.ESCAPE_API, $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let key = new URLSearchParams(location.search).get('k') || (() => { try { return localStorage.getItem('esc_host'); } catch (e) { return null; } })();
 let off = 0, startAt = 0, endAt = 0, names = {}; const PH = {};
+let viewGame = '', games = [], last = null; // viewGame ריק = המשחק הנוכחי
 const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 async function api(action, d = {}) {
   const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action, key}, d))});
@@ -59,12 +65,14 @@ $('#link').textContent = link;
 $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('🏛️ מסע במצדה – תחרות ניווט! נרשמים כקבוצה (3–4) כאן: ' + link);
 const TT = {photo:'📸', statue:'🧍', count:'🔢'}, MAXS = {photo:10, count:10, statue:15};
 async function refresh() {
-  let j; try { j = await api('m_host'); } catch (e) { $('#status').textContent = 'אין חיבור…'; return; }
+  const vg = viewGame;
+  let j; try { j = await api('m_host', vg ? {gameId: vg} : {}); } catch (e) { $('#status').textContent = 'אין חיבור…'; return; }
+  if (vg !== viewGame) return;
   if (!j.ok) { $('#main').hidden = true; $('#keyBox').hidden = false; return; }
   try { localStorage.setItem('esc_host', key); } catch (e) {}
   $('#keyBox').hidden = true; $('#main').hidden = false;
   j.stations.forEach(s => names[s.id] = s.name);
-  tick();
+  last = j; tick();
   $('#tbl').innerHTML = '<tr><th>#</th><th>קבוצה</th><th>קוד</th><th>תחנות</th><th>ניקוד</th><th>לבדיקה</th></tr>' + j.teams.map((t, i) =>
     `<tr class="${i < 3 && t.total ? 'top' : ''}"><td>${['🥇','🥈','🥉'][i] || i + 1}</td><td>${esc(t.name)}<div class="mute" style="font-size:13px">${esc(t.members)}</div></td><td>${esc(t.code)}</td><td>${t.arrived}/6</td><td>${t.total}</td><td>${t.pending || ''}</td></tr>`).join('');
   const sig = j.reviews.map(r => r.clientId).join(','); if (sig === refresh.sig) return; refresh.sig = sig;
@@ -74,15 +82,50 @@ async function refresh() {
   $('#ph').querySelectorAll('img[data-p]').forEach(async im => { const id = im.dataset.p; if (id.indexOf('ERR') === 0) { im.alt = 'שגיאה בשמירה'; return; }
     if (!PH[id]) { const r = await api('m_photo', {id}); if (r.ok) PH[id] = r.img; } if (PH[id]) im.src = 'data:image/jpeg;base64,' + PH[id];
     im.onclick = () => im.style.height = im.style.height === 'auto' ? '170px' : 'auto'; });
-  $('#ph').querySelectorAll('.sc button').forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); await api('m_review', {clientId: b.dataset.c, score: +b.dataset.v}); });
+  $('#ph').querySelectorAll('.sc button').forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); await api('m_review', Object.assign({clientId: b.dataset.c, score: +b.dataset.v}, viewGame ? {gameId: viewGame} : {})); });
 }
-function tick() { const n = Date.now() + off; $('#status').textContent = !startAt ? 'המשחק עוד לא התחיל' : n < startAt ? 'זינוק בעוד ' + fmt(startAt - n) : n < endAt ? 'המשחק רץ · נשארו ' + fmt(endAt - n) : 'המשחק הסתיים'; }
+function tick() { if (viewGame) { const g = games.find(x => x.gameId === viewGame); $('#status').textContent = '📚 משחק קודם' + (g ? ' · ' + gDate(g) : ''); return; }
+  const n = Date.now() + off; $('#status').textContent = !startAt ? 'המשחק עוד לא התחיל' : n < startAt ? 'זינוק בעוד ' + fmt(startAt - n) : n < endAt ? 'המשחק רץ · נשארו ' + fmt(endAt - n) : 'המשחק הסתיים'; }
 setInterval(tick, 1000);
 let pend = null;
 function confirmIt(b, t) { if (pend === t) { pend = null; return true; } pend = t; const old = b.textContent; b.textContent = 'לחצו שוב לאישור'; setTimeout(() => { b.textContent = old; pend = null; }, 3000); return false; }
 $('#startNow').onclick = async e => { if (!confirmIt(e.target, 's')) return; await api('m_start'); refresh(); };
 $('#start2').onclick = async () => { await api('m_start', {at: Date.now() + off + 120000}); refresh(); };
 $('#newGame').onclick = async e => { if (!confirmIt(e.target, 'n')) return; await api('m_new'); refresh(); };
+/* ---------- הארכת זמן ---------- */
+async function extend(min, b) { if (!confirmIt(b, 'e' + min)) return; const j = await api('m_extend', {min});
+  $('#extMsg').textContent = j.ok ? `✅ המשחק עכשיו ${j.durMin} דקות${j.endAt ? ' · נגמר ב-' + new Date(j.endAt).toLocaleTimeString('he-IL', {timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit'}) : ''}. אצל הקבוצות מתעדכן תוך חצי דקה.` : '❌ ' + (j.error || 'שגיאה'); tick(); }
+$('#ext5').onclick = e => extend(5, e.target);
+$('#ext10').onclick = e => extend(10, e.target);
+/* ---------- משחקים קודמים ---------- */
+const gDate = g => { const t = g.startAt || g.first; return t ? new Date(t).toLocaleString('he-IL', {timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'}) : 'בלי תאריך'; };
+async function loadGames() {
+  const j = await api('m_games'); if (!j.ok) { $('#gamesTbl').innerHTML = '<tr><td>' + esc(j.error || 'שגיאה') + '</td></tr>'; return; }
+  games = j.games;
+  $('#gamesTbl').innerHTML = '<tr><th>מתי</th><th>קבוצות</th><th>תמונות</th><th></th></tr>' + games.map(g => `<tr><td>${esc(gDate(g))}${g.current ? ' <b style="color:var(--gold)">(נוכחי)</b>' : ''}${g.durMin ? '<div class="mute" style="font-size:13px">' + g.durMin + ' דקות</div>' : ''}</td><td>${g.teams}</td><td>${g.photos}</td><td><button class="btn sec" data-g="${esc(g.gameId)}">פתיחה</button></td></tr>`).join('');
+  $('#gamesTbl').querySelectorAll('[data-g]').forEach(b => b.onclick = () => openGame(b.dataset.g));
+}
+function openGame(g) {
+  const cur = games.find(x => x.gameId === g && x.current);
+  viewGame = cur ? '' : g; refresh.sig = null; $('#ph').innerHTML = '<p class="mute">טוען…</p>'; $('#tbl').innerHTML = '';
+  const past = !!viewGame;
+  $('#pastBar').hidden = !past; $('#linkBox').hidden = past; $('#gamesBox').hidden = true;
+  ['startNow', 'start2', 'newGame', 'ext5', 'ext10'].forEach(id => $('#' + id).hidden = past);
+  if (past) { const x = games.find(y => y.gameId === g); $('#pastTitle').textContent = '📚 צופים במשחק מ-' + gDate(x) + ' · ' + x.teams + ' קבוצות'; }
+  window.scrollTo(0, 0); refresh();
+}
+$('#gamesBtn').onclick = () => { const b = $('#gamesBox'); b.hidden = !b.hidden; if (!b.hidden) loadGames(); };
+$('#backCur').onclick = () => { viewGame = ''; openGame(''); };
+function dl(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+$('#csv').onclick = () => { if (!last) return; const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['מקום', 'קבוצה', 'חברים', 'קוד', 'תחנות', 'ניקוד', 'ממתין לבדיקה']].concat(last.teams.map((t, i) => [i + 1, t.name, t.members, t.code, t.arrived, t.total, t.pending || 0]));
+  dl('masada_' + viewGame + '.csv', new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], {type: 'text/csv;charset=utf-8'})); };
+$('#allPh').onclick = async e => { if (!last) return; const b = e.target, list = last.reviews.filter(r => r.photoId && r.photoId.indexOf('ERR') !== 0);
+  for (let i = 0; i < list.length; i++) { const r = list[i]; b.textContent = `מוריד ${i + 1}/${list.length}…`;
+    if (!PH[r.photoId]) { const p = await api('m_photo', {id: r.photoId}); if (p.ok) PH[r.photoId] = p.img; }
+    if (PH[r.photoId]) { const bin = atob(PH[r.photoId]), arr = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+      dl(`masada_${r.team}_${names[r.station] || r.station}_${i + 1}.jpg`.replace(/[\\/:*?"<>|]/g, '_'), new Blob([arr], {type: 'image/jpeg'})); await new Promise(res => setTimeout(res, 400)); } }
+  b.textContent = '⬇️ הורדת כל התמונות'; };
 $('#keyGo').onclick = () => { key = $('#keyIn').value.trim(); refresh(); };
 if (!key) $('#keyBox').hidden = false; else refresh();
 setInterval(() => { if (key) refresh(); }, 15000);
