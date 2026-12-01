@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d1c">
+<meta name="robots" content="noindex">
+<title>המשחק · מסך המפעיל</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--line:#352a4d;--ok:#3ccf8e;--bad:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,Arial,sans-serif}
+h1,h2,h3{font-family:"Secular One";font-weight:400;margin:0}
+.wrap{max-width:820px;margin:auto;padding:12px 12px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:var(--gold);color:#2a1a00;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+.btn.sec{background:#2b2140;color:var(--ink)}.btn.danger{background:#d63031;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}th{color:var(--mute)}
+tr.top td{color:var(--gold);font-weight:700}
+.mute{color:var(--mute)}
+input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:#130e1f;color:var(--ink);width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ph{background:#160f24;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ph img{width:100%;height:160px;object-fit:cover;display:block;background:#0c0814;cursor:zoom-in}
+.ph div{padding:8px;font-size:14px}
+.sc{display:flex;gap:6px;margin-top:6px}.sc button{flex:1;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;background:#2b2140;color:var(--ink);min-height:38px}
+.sc button.on{background:var(--ok);color:#06281a}
+code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+#map{height:340px;border-radius:12px;overflow:hidden;background:#0c0814}
+.sos{position:sticky;top:0;z-index:20;background:#7a1020;border:2px solid var(--bad);border-radius:14px;padding:10px 12px;margin:8px 0;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{background:#a3152b}}
+.chatbox{display:grid;grid-template-columns:180px 1fr;gap:10px}@media(max-width:600px){.chatbox{grid-template-columns:1fr}}
+.tl button{display:flex;width:100%;justify-content:space-between;font:inherit;padding:8px 10px;margin-bottom:6px;border-radius:10px;border:2px solid var(--line);background:#160f24;color:var(--ink)}
+.tl button.on{border-color:var(--gold)}.tl b.n{background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.feed{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;padding:4px;background:#130e1f;border-radius:10px}
+.bub{max-width:85%;padding:6px 10px;border-radius:12px;background:#2b2140;align-self:flex-start;font-size:15px}.bub.mine{background:#13324a;align-self:flex-end}.bub small{display:block;color:var(--mute);font-size:12px}
+.say{display:flex;gap:6px;margin-top:8px}.say input{flex:1}.say button{flex:none;width:48px;font-size:18px;border-radius:10px;border:0;background:var(--gold)}
+.hidden{display:none!important}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #000}
+.pin{width:26px;height:26px;border-radius:50%;background:#f2b632;color:#2a1a00;font-weight:700;display:grid;place-items:center;border:2px solid #fff;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1 id="ttl">🎮 מסך המפעיל</h1>
+ <div class="card hidden" id="login"><p>מסך המפעיל פתוח רק לצוות המשחק.</p><button class="btn" id="gbtn">כניסה עם Google</button><p class="mute" id="lmsg"></p></div>
+ <div id="sosBox"></div>
+ <div id="main" class="hidden">
+  <div class="card" id="pastBar" hidden style="border:2px solid #8e44ff"><b id="pastTitle"></b> <button class="btn" id="backCur" style="margin-inline-start:8px">↩ חזרה למשחק הנוכחי</button></div>
+  <div class="card" id="ctl"><h2 id="status">…</h2>
+   <div class="row" style="margin-top:8px"><button class="btn" id="startNow">▶ זינוק עכשיו</button><button class="btn sec" id="start2">זינוק בעוד 2 דקות</button><button class="btn sec" id="ext5">⏱️ ‎+5 דקות</button><button class="btn sec" id="ext10">⏱️ ‎+10 דקות</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn sec" id="newRun">משחק חדש (הנוכחי נשמר)</button><button class="btn sec" id="histBtn">📚 משחקים קודמים</button><button class="btn sec" id="soundBtn">🔊 הפעלת צליל להתראות</button></div>
+   <div class="mute" id="ctlMsg" style="font-size:14px;margin-top:6px"></div></div>
+  <div class="card hidden" id="hist"><h3>📚 משחקים קודמים</h3><table id="histTbl"></table></div>
+  <div class="card" id="linkBox"><p style="margin:0 0 6px">קישור למשחק (לשלוח לראשי הקבוצות):</p><code id="link"></code>
+   <div class="row" style="margin-top:8px"><a class="btn sec" id="wa" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn sec" id="copy">העתקה</button></div></div>
+  <div class="card"><h2 style="font-size:22px">🗺️ מפה חיה</h2><p class="mute" style="font-size:14px">המיקום מתעדכן כל דקה בזמן המשחק, ונמחק בסופו.</p><div id="map"></div><div id="locList" class="mute" style="font-size:14px"></div></div>
+  <div class="card"><h2 style="font-size:22px">💬 קשר עם הקבוצות</h2>
+   <div class="say" style="margin-bottom:10px"><input id="bc" maxlength="300" placeholder="📢 הודעה לכל הקבוצות (מרטטת אצל כולם)"><button id="bcs" aria-label="שליחה לכולם">➤</button><button id="bcr" aria-label="הקלטה לכולם">🎤</button></div>
+   <div class="chatbox"><div class="tl" id="tl"></div><div><div class="feed" id="feed"><p class="mute">בוחרים קבוצה מהרשימה.</p></div>
+   <div class="say"><input id="hm" maxlength="500" placeholder="הודעה לראש הקבוצה…"><button id="hs" aria-label="שליחה">➤</button><button id="hr" aria-label="הקלטה">🎤</button></div></div></div></div>
+  <div class="card"><h2 style="font-size:22px">🏆 טבלת הקבוצות</h2><p class="mute" style="font-size:14px" id="rules"></p><table id="tbl"></table>
+   <div class="row" style="margin-top:8px"><button class="btn sec" id="csv">⬇️ הורדת הטבלה (CSV)</button><button class="btn sec" id="allPh">⬇️ הורדת כל התמונות</button></div></div>
+  <div class="card"><h2 style="font-size:22px">📸 תמונות לבדיקה</h2><p class="mute" style="font-size:14px">לחיצה על תמונה מגדילה אותה. לחיצה על ניקוד שומרת אותו.</p><div class="grid" id="ph"></div></div>
+ </div>
+</div>
+<script type="module">
+import {cfg, TASKS, needsReview, esc, fmt, hhmm, tstr, uid, score, plan, toggleRecord, playAudio, toast, P} from './quest-core.js';
+import {openStore} from './store.js';
+import {ensureDemo, newRun} from './quest-setup.js';
+
+const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), DEMO = qs.has('demo');
+let S, qid, Q, C = cfg(), answers = null, activeRun = null, runId = null, R = null, teams = [];
+const T = {};   // teamId -> {logs, host, sos, locs, unsub:[]}
+let bcast = [], runUnsub = [], selTeam = null, soundOn = false, beepTimer = null;
+const PH = {};
+const now = () => Date.now();
+const past = () => runId && runId !== activeRun;
+const endAt = () => R && R.startAt ? R.startAt + (R.durationMin || C.durationMin) * 60000 : 0;
+const seenKey = id => 'questHostSeen_' + runId + '_' + id;
+const seen = (id, v) => { try { if (v === undefined) return +localStorage.getItem(seenKey(id)) || 0; localStorage.setItem(seenKey(id), v); } catch (e) { return 0; } };
+
+/* ---------- כניסה ---------- */
+async function boot() {
+  S = await openStore({demo: DEMO});
+  qid = qs.get('q') || (DEMO ? await ensureDemo(S) : null);
+  if (!qid) { $('#ttl').textContent = 'חסר קישור למשחק (?q=)'; return; }
+  if (DEMO && !S.email) await S.signInGoogle();
+  S.onUser(async u => {
+    if (!u || u.anon) { $('#login').classList.remove('hidden'); $('#main').classList.add('hidden'); return; }
+    $('#login').classList.add('hidden');
+    try {
+      Q = await S.get(P.quest(qid));
+      const ans = await S.get(P.answers(qid));
+      if (!Q || !ans) throw new Error('no');
+      answers = ans.answers || {}; C = cfg(Q);
+    } catch (e) { $('#login').classList.remove('hidden'); $('#lmsg').textContent = 'לחשבון ' + (u.email || '') + ' אין הרשאה למשחק הזה.'; return; }
+    $('#main').classList.remove('hidden'); $('#ttl').textContent = '🎮 ' + Q.name + ' · מסך המפעיל';
+    $('#rules').textContent = `${C.scoring.arrive} להגעה עם GPS · ${C.scoring.correct} לתשובה נכונה או מצפן · עד ${C.scoring.photoMax} לצילום · עד ${C.scoring.statueMax} לפסל · ${C.scoring.allBonus} בונוס על כל התחנות · ${C.scoring.hint} לרמז`;
+    initMap();
+    S.watchDoc(P.quest(qid), d => { if (!d) return; Q = d; C = cfg(d); const was = activeRun; activeRun = d.activeRun || null; if (!runId || runId === was) openRun(activeRun); });
+  });
+}
+$('#gbtn').onclick = () => S.signInGoogle().catch(e => ($('#lmsg').textContent = 'הכניסה נכשלה: ' + (e.code || e.message)));
+
+/* ---------- סבב משחק ---------- */
+function openRun(id) {
+  runUnsub.forEach(u => u()); runUnsub = []; Object.values(T).forEach(t => t.unsub.forEach(u => u())); for (const k in T) delete T[k];
+  runId = id; R = null; teams = []; bcast = []; selTeam = null; drawAll();
+  $('#pastBar').hidden = !past(); ['ctl', 'linkBox'].forEach(x => $('#' + x).classList.toggle('hidden', past()));
+  if (past()) $('#pastTitle').textContent = '📚 צופים במשחק קודם · ' + runId;
+  if (!id) { $('#status').textContent = 'אין משחק פתוח. לוחצים "משחק חדש".'; return; }
+  const link = new URL('play.html?q=' + encodeURIComponent(qid) + (DEMO ? '&demo=1' : ''), location.href).href;
+  $('#link').textContent = link; $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('🧭 ' + Q.name + ': נרשמים כקבוצה כאן ' + link);
+  runUnsub.push(S.watchDoc(P.run(qid, id), d => { R = d; tick(); drawTable(); }));
+  runUnsub.push(S.watchColl(P.broadcast(qid, id), l => { bcast = l; drawFeed(); }));
+  runUnsub.push(S.watchColl(P.teams(qid, id), l => {
+    teams = l;
+    l.forEach(t => { if (T[t.id]) return; const x = T[t.id] = {logs: [], host: [], sos: [], locs: [], unsub: []}, sub = n => P.sub(qid, id, t.id, n);
+      x.unsub.push(S.watchColl(sub('log'), v => { x.logs = v; drawTable(); drawPhotos(); }));
+      x.unsub.push(S.watchColl(sub('host'), v => { const fresh = v.some(m => m.from !== 'host' && !x.host.some(h => h.id === m.id) && m.ts > seen(t.id)); x.host = v; drawTeams(); drawFeed(); if (fresh && selTeam !== t.id) { toast('💬 הודעה מ' + t.name); beep(1); } }));
+      x.unsub.push(S.watchColl(sub('sos'), v => { x.sos = v; drawSOS(); }));
+      x.unsub.push(S.watchColl(sub('locs'), v => { x.locs = v; drawMap(); }));
+    });
+    drawAll();
+  }));
+}
+function drawAll() { tick(); drawTable(); drawTeams(); drawFeed(); drawPhotos(); drawSOS(); drawMap(); }
+function tick() {
+  if (past() || !R) return;
+  const n = now(), s = R.startAt;
+  $('#status').textContent = !s ? 'המשחק עוד לא התחיל · ' + teams.length + ' קבוצות רשומות' : n < s ? 'זינוק בעוד ' + fmt(s - n) : n < endAt() ? 'המשחק רץ · נשארו ' + fmt(endAt() - n) + ' (' + (R.durationMin || C.durationMin) + ' דק\')' : 'המשחק הסתיים';
+  // פרטיות: מיקומים נמחקים 10 דקות אחרי הסוף
+  if (endAt() && n > endAt() + 10 * 60000 && !R.locsPurged) purgeLocs();
+}
+setInterval(tick, 1000);
+async function purgeLocs() {
+  R.locsPurged = true;
+  for (const t of teams) for (const l of (T[t.id] || {}).locs || []) S.fire(S.del(P.sub(qid, runId, t.id, 'locs') + '/' + l.id));
+  S.fire(S.merge(P.run(qid, runId), {locsPurged: true}));
+}
+let pend = null;
+function confirmIt(b, t) { if (pend === t) { pend = null; return true; } pend = t; const old = b.textContent; b.textContent = 'לחצו שוב לאישור'; setTimeout(() => { b.textContent = old; pend = null; }, 3000); return false; }
+$('#startNow').onclick = e => { if (confirmIt(e.target, 's')) S.fire(S.merge(P.run(qid, runId), {startAt: now()})); };
+$('#start2').onclick = () => S.fire(S.merge(P.run(qid, runId), {startAt: now() + 120000}));
+const extend = (m, b) => { if (!confirmIt(b, 'e' + m)) return; const d = (R.durationMin || C.durationMin) + m;
+  S.fire(S.merge(P.run(qid, runId), {durationMin: d}));
+  $('#ctlMsg').textContent = `✅ המשחק עכשיו ${d} דקות${R.startAt ? ' · נגמר ב-' + hhmm(R.startAt + d * 60000) : ''}. הקבוצות רואות את זה מיד.`;
+  S.fire(S.add(P.broadcast(qid, runId), {kind: 'text', text: `⏱️ המשחק הוארך ב-${m} דקות${R.startAt ? ', עד ' + hhmm(R.startAt + d * 60000) : ''}`, ts: now(), uid: S.uid, from: 'host'})); };
+$('#ext5').onclick = e => extend(5, e.target);
+$('#ext10').onclick = e => extend(10, e.target);
+$('#newRun').onclick = async e => { if (!confirmIt(e.target, 'n')) return; await newRun(S, qid, Q); $('#ctlMsg').textContent = '✅ נפתח משחק חדש. המשחק הקודם נשמר ב"משחקים קודמים".'; };
+$('#copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('#link').textContent).then(() => toast('הקישור הועתק'));
+$('#backCur').onclick = () => openRun(activeRun);
+$('#histBtn').onclick = async () => {
+  const h = $('#hist'); h.classList.toggle('hidden'); if (h.classList.contains('hidden')) return;
+  const runs = (await S.list(P.runs(qid))).sort((a, b) => b.createdAt - a.createdAt);
+  $('#histTbl').innerHTML = '<tr><th>מתי</th><th>משך</th><th></th></tr>' + runs.map(r => `<tr><td>${esc(tstr(r.startAt || r.createdAt))}${r.id === activeRun ? ' <b style="color:var(--gold)">(נוכחי)</b>' : ''}</td><td>${r.durationMin || ''} דק'</td><td><button class="btn sec" data-r="${esc(r.id)}">פתיחה</button></td></tr>`).join('');
+  $('#histTbl').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { h.classList.add('hidden'); openRun(b.dataset.r); scrollTo(0, 0); });
+};
+
+/* ---------- טבלה וניקוד ---------- */
+const scoreOf = t => score(Q, t, (T[t.id] || {}).logs || [], R, answers);
+function drawTable() {
+  if (!Q) return;
+  const rows = teams.map(t => Object.assign({t}, scoreOf(t))).sort((a, b) => b.total - a.total);
+  $('#tbl').innerHTML = '<tr><th>#</th><th>קבוצה</th><th>קוד</th><th>תחנות</th><th>ניקוד</th><th>לבדיקה</th></tr>' + rows.map((r, i) =>
+    `<tr class="${i < 3 && r.total ? 'top' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.t.name)}<div class="mute" style="font-size:13px">${esc(r.t.members)}</div></td><td>${esc(r.t.code)}</td><td>${r.done}/${Q.stations.length}</td><td>${r.total}</td><td>${r.pending || ''}</td></tr>`).join('');
+}
+function reviews() {
+  const out = [];
+  teams.forEach(t => { const p = plan(Q, t.routeIdx || 0); ((T[t.id] || {}).logs || []).filter(l => l.kind === 'task' && needsReview(l.type)).forEach(l => {
+    const s = Q.stations.find(x => x.id === l.station), task = s && s.tasks[p.tasks[l.station]];
+    out.push({l, t, s, task}); }); });
+  return out.sort((a, b) => b.l.clientTs - a.l.clientTs);
+}
+let phSig = '';
+function drawPhotos() {
+  const list = reviews(), sig = list.map(r => r.l.id + ':' + r.l.review).join(','); if (sig === phSig) return; phSig = sig;
+  $('#ph').innerHTML = list.length ? list.map(({l, t, s, task}) => {
+    const max = C.scoring[(TASKS[l.type] || {}).max] || C.scoring.photoMax, steps = max === 15 ? [0, 5, 10, 15] : [0, 5, 10];
+    return `<div class="ph"><img data-team="${esc(t.id)}" data-p="${esc(l.photoId || '')}" alt=""><div><b>${esc(t.name)}</b> · ${esc(s ? s.name : l.station)} ${(TASKS[l.type] || {}).ic || ''}<br><span class="mute">${esc(task ? task.q : '')}</span>${l.value ? '<br>תשובה: <b>' + esc(l.value) + '</b>' : ''}
+      <div class="sc">${steps.map(v => `<button data-team="${esc(t.id)}" data-l="${esc(l.id)}" data-v="${v}" class="${l.review === v ? 'on' : ''}">${v}</button>`).join('')}</div></div></div>`; }).join('') : '<p class="mute">עוד אין תמונות</p>';
+  $('#ph').querySelectorAll('img[data-p]').forEach(async im => { const id = im.dataset.p; if (!id) { im.alt = 'אין תמונה'; return; }
+    if (!PH[id]) { const d = await S.get(P.sub(qid, runId, im.dataset.team, 'photos') + '/' + id).catch(() => null); if (d) PH[id] = d.data; }
+    if (PH[id]) im.src = 'data:image/jpeg;base64,' + PH[id]; else im.alt = 'התמונה עוד לא עלתה';
+    im.onclick = () => { im.style.height = im.style.height === 'auto' ? '160px' : 'auto'; im.style.objectFit = im.style.height === 'auto' ? 'contain' : 'cover'; }; });
+  $('#ph').querySelectorAll('.sc button').forEach(b => b.onclick = () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    S.fire(S.update(P.sub(qid, runId, b.dataset.team, 'log') + '/' + b.dataset.l, {review: +b.dataset.v, reviewedBy: S.email || ''})); });
+}
+function dl(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+$('#csv').onclick = () => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['מקום', 'קבוצה', 'חברים', 'קוד', 'תחנות', 'ניקוד', 'ממתין לבדיקה']].concat(teams.map(t => Object.assign({t}, scoreOf(t))).sort((a, b) => b.total - a.total).map((r, i) => [i + 1, r.t.name, r.t.members, r.t.code, r.done, r.total, r.pending]));
+  dl(`quest_${qid}_${runId}.csv`, new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\n')], {type: 'text/csv;charset=utf-8'})); };
+$('#allPh').onclick = async e => { const b = e.target, list = reviews().filter(r => r.l.photoId);
+  for (let i = 0; i < list.length; i++) { const {l, t, s} = list[i]; b.textContent = `מוריד ${i + 1}/${list.length}…`;
+    if (!PH[l.photoId]) { const d = await S.get(P.sub(qid, runId, t.id, 'photos') + '/' + l.photoId).catch(() => null); if (d) PH[l.photoId] = d.data; }
+    if (PH[l.photoId]) { const bin = atob(PH[l.photoId]), arr = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+      dl(`quest_${t.name}_${s ? s.name : l.station}_${i + 1}.jpg`.replace(/[\\/:*?"<>|]/g, '_'), new Blob([arr], {type: 'image/jpeg'})); await new Promise(r => setTimeout(r, 400)); } }
+  b.textContent = '⬇️ הורדת כל התמונות'; };
+
+/* ---------- צ'אט ---------- */
+function drawTeams() {
+  $('#tl').innerHTML = teams.map(t => { const n = ((T[t.id] || {}).host || []).filter(m => m.from !== 'host' && m.ts > seen(t.id)).length;
+    return `<button data-t="${esc(t.id)}" class="${selTeam === t.id ? 'on' : ''}"><span>${esc(t.name)}</span>${n ? `<b class="n">${n}</b>` : ''}</button>`; }).join('') || '<p class="mute">עוד אין קבוצות</p>';
+  $('#tl').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { selTeam = b.dataset.t; drawTeams(); drawFeed(); });
+}
+const bub = m => `<div class="bub ${m.from === 'host' ? 'mine' : ''}"><small>${esc(m.from === 'host' ? 'אני' : m.sender || '')} · ${hhmm(m.ts)}</small>${m.kind === 'voice' ? `<button class="btn sec" data-play="${esc(m.id)}" style="min-height:32px">▶️ קולית</button>` : esc(m.text)}</div>`;
+function drawFeed() {
+  const f = $('#feed'); if (!selTeam) { f.innerHTML = '<p class="mute">בוחרים קבוצה מהרשימה. הודעה לכולם נשלחת מהשורה למעלה.</p>'; return; }
+  const items = ((T[selTeam] || {}).host || []).concat(bcast.map(b => Object.assign({}, b, {from: 'host', text: '📢 ' + (b.text || '')}))).sort((a, b) => a.ts - b.ts);
+  f.innerHTML = items.map(bub).join('') || '<p class="mute">עוד אין הודעות עם הקבוצה הזאת</p>'; f.scrollTop = f.scrollHeight;
+  f.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { const m = items.find(x => x.id === b.dataset.play); if (m) playAudio(m.audio, m.mime); });
+  seen(selTeam, now()); drawTeams();
+}
+const hostMsg = extra => Object.assign({uid: S.uid, sender: 'המפעיל', from: 'host', ts: now()}, extra);
+function sendHost(extra) { if (!selTeam) return toast('קודם בוחרים קבוצה'); S.fire(S.add(P.sub(qid, runId, selTeam, 'host'), hostMsg(extra), uid())); }
+function sendAll(extra) { S.fire(S.add(P.broadcast(qid, runId), hostMsg(extra), uid())); toast('📢 נשלח לכל הקבוצות'); }
+$('#hs').onclick = () => { const v = $('#hm').value.trim(); if (!v) return; $('#hm').value = ''; sendHost({kind: 'text', text: v}); };
+$('#hm').onkeydown = e => { if (e.key === 'Enter') $('#hs').click(); };
+$('#hr').onclick = e => toggleRecord(e.currentTarget, (b64, mime) => sendHost({kind: 'voice', audio: b64, mime}), toast);
+$('#bcs').onclick = () => { const v = $('#bc').value.trim(); if (!v) return; $('#bc').value = ''; sendAll({kind: 'text', text: v}); };
+$('#bc').onkeydown = e => { if (e.key === 'Enter') $('#bcs').click(); };
+$('#bcr').onclick = e => toggleRecord(e.currentTarget, (b64, mime) => sendAll({kind: 'voice', audio: b64, mime}), toast);
+
+/* ---------- 🆘 ---------- */
+function drawSOS() {
+  const open = []; teams.forEach(t => ((T[t.id] || {}).sos || []).filter(s => !s.handled).forEach(s => open.push({s, t})));
+  $('#sosBox').innerHTML = open.map(({s, t}) => `<div class="sos"><b>🆘 אות מצוקה · ${esc(t.name)}</b> · ${esc(s.sender || '')} · ${hhmm(s.ts)}<br>
+    ${s.lat != null ? `<a class="btn sec" target="_blank" rel="noopener" href="https://maps.google.com/?q=${s.lat},${s.lon}">📍 מיקום (דיוק ${Math.round(s.acc || 0)} מ׳)</a>` : 'בלי מיקום GPS'}
+    <button class="btn sec" data-chat="${esc(t.id)}">💬 צ'אט</button> <button class="btn" data-h="${esc(t.id)}|${esc(s.id)}">✅ טופל</button></div>`).join('');
+  $('#sosBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const [tid, id] = b.dataset.h.split('|'); S.fire(S.update(P.sub(qid, runId, tid, 'sos') + '/' + id, {handled: true, handledBy: S.email || '', handledAt: now()})); });
+  $('#sosBox').querySelectorAll('[data-chat]').forEach(b => b.onclick = () => { selTeam = b.dataset.chat; drawTeams(); drawFeed(); $('#feed').scrollIntoView({behavior: 'smooth'}); });
+  clearInterval(beepTimer);
+  if (open.length) { beep(3); beepTimer = setInterval(() => beep(3), 4000); if (navigator.vibrate) navigator.vibrate([400, 100, 400]); document.title = '🆘 אות מצוקה!'; } else document.title = 'המשחק · מסך המפעיל';
+}
+let AC = null;
+function beep(n) { if (!soundOn) return; try { AC = AC || new AudioContext(); for (let i = 0; i < n; i++) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 880; o.connect(g); g.connect(AC.destination); const t0 = AC.currentTime + i * 0.35; g.gain.setValueAtTime(0.3, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3); o.start(t0); o.stop(t0 + 0.3); } } catch (e) {} }
+$('#soundBtn').onclick = e => { soundOn = true; beep(1); e.target.textContent = '🔊 הצליל פעיל'; };
+
+/* ---------- מפה חיה ---------- */
+let map = null, marks = [];
+const TEAMC = ['#f2b632', '#3ccf8e', '#4aa3ff', '#ff5a5f', '#c77dff', '#ff9f43', '#00d2d3', '#f368e0'];
+function initMap() {
+  if (map || !window.maplibregl) return;
+  try {
+    map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [Q.gate ? Q.gate.lon : Q.stations[0].lon, Q.gate ? Q.gate.lat : Q.stations[0].lat], zoom: 16.5, attributionControl: {compact: true}});
+    map.on('load', drawMap);
+  } catch (e) { map = null; }
+}
+function drawMap() {
+  const rows = [];
+  teams.forEach((t, i) => ((T[t.id] || {}).locs || []).forEach(l => rows.push({t, l, c: TEAMC[i % TEAMC.length]})));
+  $('#locList').innerHTML = rows.length ? rows.map(({t, l, c}) => `<span style="color:${c}">●</span> ${esc(t.name)} · ${esc(l.name || '')} · לפני ${Math.max(0, Math.round((now() - l.t) / 60000))} דק' · <a href="https://maps.google.com/?q=${l.lat},${l.lon}" target="_blank" rel="noopener" style="color:#9ecbff">מפה</a>`).join('<br>') : 'עוד אין מיקומים.';
+  if (!map || !window.maplibregl || !Q) return;
+  marks.forEach(m => m.remove()); marks = [];
+  Q.stations.forEach((s, i) => { const el = document.createElement('div'); el.className = 'pin'; el.textContent = i + 1; el.title = s.name; marks.push(new maplibregl.Marker({element: el}).setLngLat([s.lon, s.lat]).addTo(map)); });
+  rows.forEach(({t, l, c}) => { const el = document.createElement('div'); el.className = 'dot'; el.style.background = c; el.title = t.name + ' · ' + (l.name || ''); marks.push(new maplibregl.Marker({element: el}).setLngLat([l.lon, l.lat]).setPopup(new maplibregl.Popup({offset: 10}).setText(t.name + ' · ' + (l.name || ''))).addTo(map)); });
+}
+
+boot().catch(e => { console.error(e); $('#ttl').textContent = 'שגיאה בטעינה: ' + (e.message || e); });
+</script>
+</body>
+</html>

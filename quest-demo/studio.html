@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>המשחק · הסטודיו</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--line:#352a4d;--ok:#3ccf8e;--bad:#ff5a5f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,Arial,sans-serif}
+h1,h2,h3{font-family:"Secular One";font-weight:400;margin:0}
+.wrap{max-width:860px;margin:auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.btn{font:inherit;font-weight:700;min-height:42px;padding:8px 14px;border:0;border-radius:12px;background:var(--gold);color:#2a1a00;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+.btn.sec{background:#2b2140;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea{font:inherit;padding:9px;border-radius:10px;border:2px solid var(--line);background:#130e1f;color:var(--ink)}
+textarea{width:100%;min-height:420px;direction:ltr;text-align:left;font:13px/1.45 ui-monospace,Consolas,monospace}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:start}th{color:var(--mute)}
+.mute{color:var(--mute)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+code{background:#130e1f;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>🛠️ הסטודיו · בניית משחקים</h1>
+ <div class="card hidden" id="login"><p>הסטודיו פתוח למארגנים.</p><button class="btn" id="gbtn">כניסה עם Google</button><p class="mute" id="lmsg"></p></div>
+ <div id="main" class="hidden">
+  <div class="card"><div class="row"><h3 style="flex:1">המשחקים שלי</h3><button class="btn" id="newMasada">+ משחק חדש מתבנית "מסע במצדה"</button><button class="btn sec" id="newBlank">+ משחק ריק</button></div>
+   <table id="list" style="margin-top:8px"></table></div>
+  <div class="card hidden" id="ed">
+   <div class="row"><h3 style="flex:1" id="edTitle"></h3><label class="row" style="gap:6px"><input type="checkbox" id="pub"> מפורסם (שחקנים יכולים להיכנס)</label></div>
+   <p class="mute" style="font-size:14px">קישורים: <a id="lPlay" target="_blank" style="color:#9ecbff">מסך השחקן</a> · <a id="lHost" target="_blank" style="color:#9ecbff">מסך המפעיל</a></p>
+   <h3 style="margin-top:12px">👥 צוות המשחק</h3>
+   <p class="mute" style="font-size:14px">מנהל: הכל. מפעיל: מריץ משחקים, צ'אט, ניקוד ו-SOS. צופה: רואה בלבד. הכניסה עם חשבון Google.</p>
+   <table id="staff"></table>
+   <div class="row" style="margin-top:6px"><input id="sEmail" placeholder="מייל" style="direction:ltr;flex:1"><select id="sRole"><option value="editor">מפעיל</option><option value="viewer">צופה</option><option value="admin">מנהל</option></select><button class="btn sec" id="sAdd">הוספה</button></div>
+   <h3 style="margin-top:14px">🧭 התחנות והמשימות</h3>
+   <p class="mute" style="font-size:14px">עריכה כ-JSON. סוגי משימות: choice (שאלה עם opts ו-ans = מספר התשובה הנכונה), text (ans: תשובות נכונות מופרדות ב-|), compass (target, tol), photo, count, statue. אפשר להוסיף alt: משימה חלופית כשהמקום לא נגיש. התשובות לא נשלחות לשחקנים.</p>
+   <textarea id="json" spellcheck="false"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn" id="save">שמירה ופרסום</button><span id="msg"></span></div>
+   <p class="mute" style="font-size:13px">שינוי משימות באמצע משחק פעיל משנה את המשימות של הקבוצות. עדיף לשנות בין משחקים.</p>
+  </div>
+ </div>
+</div>
+<script type="module">
+import {esc, P} from './quest-core.js';
+import {openStore} from './store.js';
+import {publishQuest, newRun} from './quest-setup.js';
+
+const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), DEMO = qs.has('demo');
+let S, cur = null, curQ = null, staff = {};
+const ROLE_HE = {admin: 'מנהל', editor: 'מפעיל', viewer: 'צופה'};
+
+async function boot() {
+  S = await openStore({demo: DEMO});
+  if (DEMO && !S.email) await S.signInGoogle();
+  S.onUser(u => { if (!u || u.anon) { $('#login').classList.remove('hidden'); $('#main').classList.add('hidden'); return; } $('#login').classList.add('hidden'); $('#main').classList.remove('hidden'); loadList(); });
+}
+$('#gbtn').onclick = () => S.signInGoogle().catch(e => ($('#lmsg').textContent = 'הכניסה נכשלה: ' + (e.code || e.message)));
+
+async function loadList() {
+  let list = [];
+  try { list = await S.list('quests', ['staff', 'array-contains', S.email]); } catch (e) { $('#list').innerHTML = '<tr><td class="bad">לא הצלחנו לטעון את הרשימה: ' + esc(e.code || e.message) + '</td></tr>'; return; }
+  $('#list').innerHTML = '<tr><th>משחק</th><th>התפקיד שלי</th><th>תחנות</th><th></th></tr>' + list.map(q => `<tr><td>${esc(q.name)}<div class="mute" style="font-size:12px;direction:ltr;text-align:right">${esc(q.id)}</div></td><td>${ROLE_HE[(q.roles || {})[S.email]] || ''}</td><td>${(q.stations || []).length}</td><td><button class="btn sec" data-q="${esc(q.id)}">עריכה</button></td></tr>`).join('') || '<tr><td class="mute">עוד אין משחקים</td></tr>';
+  $('#list').querySelectorAll('[data-q]').forEach(b => b.onclick = () => openQuest(b.dataset.q));
+}
+function toTemplate(q, ans) {
+  const A = (ans && ans.answers) || {};
+  return {name: q.name, place: q.place || '', gate: q.gate || null, durationMin: q.durationMin, maxTeams: q.maxTeams, order: q.order, safety: q.safety || '', scoring: q.scoring || undefined,
+    stations: q.stations.map(s => ({id: s.id, name: s.name, lat: s.lat, lon: s.lon, r: s.r, guide: s.guide, riddle: s.riddle,
+      tasks: s.tasks.map((t, i) => { const o = {type: t.type, q: t.q}; if (t.opts) o.opts = t.opts; if (t.type === 'compass') { o.target = t.target; o.tol = t.tol; } if (A[s.id] && A[s.id][i] != null) o.ans = A[s.id][i]; if (t.alt) o.alt = t.alt; return o; })}))};
+}
+async function openQuest(id) {
+  cur = id; curQ = await S.get(P.quest(id)); const ans = await S.get(P.answers(id)).catch(() => null);
+  staff = Object.assign({}, curQ.roles || {});
+  $('#ed').classList.remove('hidden'); $('#edTitle').textContent = curQ.name; $('#pub').checked = !!curQ.published;
+  $('#json').value = JSON.stringify(toTemplate(curQ, ans), null, 1);
+  const base = new URL('.', location.href).href, d = DEMO ? '&demo=1' : '';
+  $('#lPlay').href = base + 'play.html?q=' + encodeURIComponent(id) + d; $('#lHost').href = base + 'host.html?q=' + encodeURIComponent(id) + d;
+  drawStaff(); $('#msg').textContent = ''; $('#ed').scrollIntoView({behavior: 'smooth'});
+}
+function drawStaff() {
+  $('#staff').innerHTML = Object.entries(staff).map(([e, r]) => `<tr><td style="direction:ltr;text-align:right">${esc(e)}</td><td>${ROLE_HE[r] || r}</td><td>${e === S.email ? '' : `<button class="btn sec" data-del="${esc(e)}">הסרה</button>`}</td></tr>`).join('');
+  $('#staff').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { delete staff[b.dataset.del]; drawStaff(); });
+}
+$('#sAdd').onclick = () => { const e = $('#sEmail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return ($('#msg').textContent = 'מייל לא תקין'); staff[e] = $('#sRole').value; $('#sEmail').value = ''; drawStaff(); };
+function validate(t) {
+  if (!t.name) return 'חסר name';
+  if (!Array.isArray(t.stations) || !t.stations.length) return 'חסרות תחנות';
+  const ids = new Set();
+  for (const s of t.stations) {
+    if (s.id == null || ids.has(s.id)) return 'מזהה תחנה חסר או כפול: ' + s.id; ids.add(s.id);
+    if (!(+s.lat) || !(+s.lon)) return 'חסר מיקום בתחנה ' + s.id;
+    if (!Array.isArray(s.tasks) || !s.tasks.length) return 'אין משימות בתחנה ' + s.id;
+    for (const k of s.tasks) {
+      if (!['choice', 'text', 'compass', 'photo', 'count', 'statue'].includes(k.type)) return 'סוג משימה לא מוכר בתחנה ' + s.id + ': ' + k.type;
+      if (k.type === 'choice' && (!Array.isArray(k.opts) || !(k.ans >= 1 && k.ans <= k.opts.length))) return 'בשאלת בחירה בתחנה ' + s.id + ' צריך opts ו-ans בטווח';
+      if (k.type === 'text' && !k.ans) return 'בתשובה חופשית בתחנה ' + s.id + ' חסר ans';
+    }
+  }
+  if (t.order && (t.order.length !== t.stations.length || !t.order.every(id => ids.has(id)))) return 'order צריך לכלול כל תחנה פעם אחת';
+  return '';
+}
+$('#save').onclick = async () => {
+  let t; try { t = JSON.parse($('#json').value); } catch (e) { return ($('#msg').innerHTML = '<span class="bad">JSON לא תקין: ' + esc(e.message) + '</span>'); }
+  const err = validate(t); if (err) return ($('#msg').innerHTML = '<span class="bad">' + esc(err) + '</span>');
+  if (!Object.values(staff).includes('admin')) return ($('#msg').innerHTML = '<span class="bad">צריך לפחות מנהל אחד</span>');
+  $('#msg').textContent = 'שומר…';
+  try { await publishQuest(S, cur, t, {staff, published: $('#pub').checked, keepRun: curQ.activeRun || null}); $('#msg').innerHTML = '<span class="ok">✅ נשמר</span>'; curQ = await S.get(P.quest(cur)); loadList(); }
+  catch (e) { $('#msg').innerHTML = '<span class="bad">השמירה נכשלה: ' + esc(e.code || e.message) + '</span>'; }
+};
+async function create(tpl) {
+  const id = 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const q = await publishQuest(S, id, tpl, {staff: {[S.email]: 'admin'}, published: false});
+  await newRun(S, id, q); await loadList(); openQuest(id);
+}
+$('#newMasada').onclick = async () => create(Object.assign({}, (await import('./masada.js')).default));
+$('#newBlank').onclick = () => create({name: 'משחק חדש', durationMin: 30, gate: {lat: 32.0, lon: 35.0}, stations: [{id: 1, name: 'תחנה ראשונה', lat: 32.0005, lon: 35.0005, r: 30, guide: 'הסבר על המקום', riddle: 'חידה שמובילה לתחנה', tasks: [{type: 'choice', q: 'שאלה', opts: ['נכון', 'לא נכון'], ans: 1}, {type: 'photo', q: 'צלמו את המקום'}]}]});
+boot().catch(e => { console.error(e); document.querySelector('h1').textContent = 'שגיאה: ' + (e.message || e); });
+</script>
+</body>
+</html>

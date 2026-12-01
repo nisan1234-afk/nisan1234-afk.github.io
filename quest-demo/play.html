@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d1c">
+<meta name="robots" content="noindex">
+<title>המשחק · מסך השחקן</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1c;--card:#1e1630;--ink:#f6efe2;--mute:#b9aecb;--gold:#f2b632;--ok:#3ccf8e;--bad:#ff5a5f;--line:#352a4d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#4a2a1a 0%,var(--bg) 55%) fixed;color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;min-height:100%}
+h1,h2,h3{font-family:"Secular One",Assistant,sans-serif;font-weight:400;margin:0;line-height:1.15}
+.wrap{max-width:520px;margin:auto;padding:12px 16px 90px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;position:sticky;top:0;background:rgba(18,13,28,.95);z-index:5;border-bottom:1px solid var(--line)}
+.top .t{font:700 20px Assistant,Arial;color:var(--gold);font-variant-numeric:tabular-nums}
+.tb{display:flex;align-items:center;gap:6px}
+.ib{position:relative;font-size:20px;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#2b2140;color:var(--ink)}
+.ib.sos{background:#7a1020;border-color:#ff5a5f}
+.ib sup{position:absolute;top:-6px;left:-6px;background:var(--bad);color:#fff;border-radius:99px;font:700 12px Assistant;padding:1px 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0}
+.kicker{color:var(--gold);font-weight:700;font-size:14px}
+.big{font-size:clamp(26px,7vw,36px)}
+p{margin:.55em 0}.mute{color:var(--mute)}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#130e1f;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}.chk input{width:22px;height:22px;flex:none;margin-top:3px}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:19px;min-height:54px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffc94d,#f2a51f);color:#2a1a00;cursor:pointer;box-shadow:0 5px 0 #a96d07}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a96d07}
+.btn.sec{background:#2b2140;color:var(--ink);box-shadow:0 4px 0 #0c0814;font-size:16px;min-height:46px}
+.btn.danger{background:linear-gradient(180deg,#ff6b6b,#d63031);color:#fff;box-shadow:0 5px 0 #7a1020}
+.btn:disabled{opacity:.45}
+.msg{min-height:24px;margin-top:10px;font-weight:700;text-align:center}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.code{font:700 54px/1 Assistant,Arial;letter-spacing:10px;text-align:center;color:var(--gold);direction:ltr;margin:10px 0}
+.list{display:grid;gap:8px}
+.st{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:#160f24;font:inherit;color:var(--ink);text-align:start;width:100%}
+.st b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2b2140;color:var(--mute);font-family:"Secular One"}
+.st.next{border-color:var(--gold)}.st.next b{background:var(--gold);color:#2a1a00}
+.st.done{opacity:.7}.st.done b{background:var(--ok);color:#06281a}
+.st .d{margin-inline-start:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+.nav{display:flex;align-items:center;gap:16px}
+.arrow{width:110px;height:110px;flex:none;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;background:#130e1f}
+.arrow i{display:block;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:60px solid var(--gold);transition:transform .2s;transform-origin:50% 60%}
+.dist{font:700 40px/1 Assistant,Arial}
+.cards{display:grid;gap:8px;margin-top:10px}
+.cards button{font:inherit;text-align:start;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#160f24;color:var(--ink);display:flex;gap:10px;align-items:center;min-height:52px}
+.cards button b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2b2140;color:var(--mute)}
+.cards button.on{border-color:var(--gold)}.cards button.on b{background:var(--gold);color:#2a1a00}
+.dial{width:190px;height:190px;margin:12px auto;border-radius:50%;border:3px solid var(--line);position:relative;background:#130e1f}
+.dial .tg{position:absolute;top:4px;left:50%;transform:translateX(-50%);color:var(--gold);font-weight:700}
+.dial .needle{position:absolute;left:50%;top:50%;width:6px;height:80px;margin:-80px 0 0 -3px;background:#ffd27a;border-radius:3px;transform-origin:50% 100%;transition:transform .15s}
+.meter{height:20px;border-radius:99px;background:#130e1f;border:2px solid var(--line);overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2a51f,#3ccf8e);transition:width .15s}
+.prev{width:100%;border-radius:12px;margin-top:10px;display:block}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#2b2140;color:var(--mute);margin-inline-start:6px}
+.warn{background:#3a1420;border:1px solid #7a2a3a;border-radius:14px;padding:10px 12px;font-size:15px}
+.bars{display:grid;gap:7px;margin-top:10px}
+.bar{display:grid;grid-template-columns:1fr 46px;gap:8px;align-items:center;font-size:15px}
+.bar .tr{position:relative;height:26px;border-radius:8px;background:#130e1f;border:1px solid var(--line);overflow:hidden}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:#3b2f57}
+.bar.me .tr i{background:linear-gradient(90deg,#f2a51f,#ffc94d)}
+.bar .tr span{position:relative;padding:0 8px;line-height:26px;white-space:nowrap}
+.bar em{font-style:normal;color:var(--mute);text-align:center}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;font:inherit;font-weight:700;padding:10px;border-radius:12px;border:2px solid var(--line);background:#160f24;color:var(--ink)}
+.tabs button.on{border-color:var(--gold);color:var(--gold)}
+.feed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px}
+.bub{max-width:85%;padding:8px 12px;border-radius:14px;background:#2b2140;align-self:flex-start;font-size:16px}
+.bub.mine{background:#3d2a12;align-self:flex-end}.bub.host{background:#13324a;border:1px solid #2d6fa3}.bub.sos{background:#5a1020;border:1px solid var(--bad)}
+.bub small{display:block;color:var(--mute);font-size:12px}
+.say{display:flex;gap:6px;margin-top:10px}.say input{flex:1}.say button{flex:none;width:52px;font-size:20px;border-radius:12px;border:0;background:var(--gold);color:#2a1a00}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
+.modal .card{max-width:460px;width:100%;text-align:center}
+.hidden{display:none!important}
+.demo{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#5b1d8a;color:#fff;font:600 13px Assistant;text-align:center;padding:5px}
+.demofab{position:fixed;bottom:34px;left:10px;z-index:51;width:52px;height:52px;border-radius:50%;border:0;background:#8e44ff;color:#fff;font-size:24px}
+.demopanel{position:fixed;left:8px;right:8px;bottom:94px;z-index:51;max-width:500px;margin:auto;background:#1e1630;border:2px solid #8e44ff;border-radius:16px;padding:10px;max-height:60vh;overflow:auto}
+.demopanel button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:8px 10px;margin:3px;background:#2b2140;color:#f6efe2}
+</style>
+</head>
+<body>
+<div class="top hidden" id="top">
+  <div><b id="tName"></b> <span class="mute" id="net" style="font-size:13px"></span></div>
+  <div class="tb"><button class="ib" id="chatBtn" aria-label="צ'אט">💬<sup id="unr" class="hidden"></sup></button><button class="ib sos" id="sosBtn" aria-label="אות מצוקה">🆘</button><div class="t" id="clock">--:--</div></div>
+</div>
+<main class="wrap" id="app"><div class="card"><p class="mute">טוען…</p></div></main>
+<script type="module">
+import {cfg, TASKS, esc, fmt, tstr, hhmm, uid, newCode, dist, bearing, answerHash, plan, score, shrink, toggleRecord, playAudio, toast, P} from './quest-core.js';
+import {openStore} from './store.js';
+import {ensureDemo} from './quest-setup.js';
+
+const $ = s => document.querySelector(s), app = $('#app');
+const qs = new URLSearchParams(location.search), DEMO = qs.has('demo');
+const ls = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+let S, qid, Q = null, C = cfg(), runId = null, R = null, teamId = null, T = null;
+let logs = [], teams = [], chat = [], hostMsgs = [], sos = [], bcast = [];
+let pos = null, heading = null, view = 'nav', openId = null, chatTab = 'team', unsub = [], welcome = false;
+const now = () => Date.now();
+const isLeader = () => !!(T && S && T.leaderUid === S.uid);
+const U = k => k + '_' + (S && S.uid);   // מפתחות לפי משתמש: כמה שחקנים באותו דפדפן (הדגמה) לא מתערבבים
+const myName = () => ls.get(U('quest_name')) || '';
+const st = id => Q.stations.find(s => s.id === id);
+const P_ = () => plan(Q, T ? T.routeIdx || 0 : 0);
+const startAt = () => R && R.startAt || 0;
+const endAt = () => startAt() ? startAt() + (R.durationMin || C.durationMin) * 60000 : 0;
+const playing = () => startAt() && now() >= startAt() && now() < endAt();
+const arrived = id => logs.some(l => l.station === id && l.kind === 'arrive');
+const done = id => logs.some(l => l.station === id && l.kind === 'task');
+const hinted = id => logs.some(l => l.station === id && l.kind === 'hint');
+const nextId = () => T && P_().order.find(id => !done(id));
+const seen = (k, v) => v === undefined ? (ls.get(U('quest_seen_' + k)) || 0) : ls.set(U('quest_seen_' + k), v);
+
+/* ---------- כתיבה: נשמרת בטלפון ועולה לבד כשיש קליטה ---------- */
+function writeLog(item) {
+  const id = uid(), doc = Object.assign({uid: S.uid, clientTs: now(), review: null}, item);
+  logs.push(Object.assign({id}, doc)); // מוצג מיד, גם בלי קליטה
+  S.fire(S.add(P.sub(qid, runId, teamId, 'log'), doc, id));
+  return id;
+}
+function updateProgress() {
+  if (!isLeader()) return;
+  const sc = score(Q, T, logs, R), pr = T.progress || {};
+  if (pr.done !== sc.done || pr.arrived !== sc.arrived) S.fire(S.update(P.team(qid, runId, teamId), {progress: {done: sc.done, arrived: sc.arrived}}));
+}
+
+/* ---------- חיישנים ---------- */
+let geoOn = false;
+function startGeo() {
+  if (geoOn || DEMO || !navigator.geolocation) return; geoOn = true;
+  navigator.geolocation.watchPosition(p => { pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy}; onPos(); },
+    e => { const g = $('#gpsMsg'); if (g) g.textContent = 'אין GPS: ' + (e.code === 1 ? 'צריך לאשר מיקום בדפדפן' : 'מחפש…'); }, {enableHighAccuracy: true, maximumAge: 3000, timeout: 20000});
+}
+let oriOn = false;
+async function startOri() {
+  if (oriOn) return true;
+  // באייפון חייבים אישור. בכרום החדש הפונקציה קיימת אבל עלולה להחזיר "prompt" גם כשהחיישן עובד, ולכן מחוץ לאייפון מאזינים בכל מקרה
+  const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted' && iOS) return false; } } catch (e) { if (iOS) return false; }
+  const h = e => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? (360 - e.alpha) % 360 : null; if (v != null) heading = v; };
+  addEventListener('deviceorientationabsolute', h); addEventListener('deviceorientation', h); oriOn = true; return true;
+}
+function onPos() {
+  if (!T || !pos) return;
+  if (playing() && isLeader()) Q.stations.forEach(s => {
+    if (arrived(s.id)) return;
+    const d = dist(pos.lat, pos.lon, s.lat, s.lon);
+    if (d <= (s.r || C.arriveRadius) + Math.min(pos.acc || 0, 40)) {
+      writeLog({station: s.id, kind: 'arrive', gps: true, lat: pos.lat, lon: pos.lon, acc: pos.acc || 0, value: Math.round(d)});
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+      updateProgress();
+      if (view === 'nav') { openId = s.id; view = 'station'; render(); }
+    }
+  });
+  if (view === 'nav') navTick();
+}
+// מיקום חי למפעיל, כל דקה, רק בזמן המשחק (נמחק בסופו)
+setInterval(() => { if (T && pos && playing()) S.fire(S.set(P.sub(qid, runId, teamId, 'locs') + '/' + S.uid, {lat: pos.lat, lon: pos.lon, acc: Math.round(pos.acc || 0), t: now(), name: myName() || (isLeader() ? 'ראש הקבוצה' : 'חבר קבוצה'), leader: isLeader(), team: T.name})); }, C.locEverySec * 1000);
+setInterval(() => { if (view === 'nav') navTick(); }, 400);
+addEventListener('online', () => netInfo()); addEventListener('offline', () => netInfo());
+function netInfo() { const n = $('#net'); if (n) n.textContent = navigator.onLine ? '' : '📴 אין קליטה · הכל נשמר בטלפון'; }
+
+/* ---------- שעון ---------- */
+let phase = '';
+setInterval(() => {
+  const c = $('#clock'); if (!T || !R) return;
+  const ph = !startAt() || now() < startAt() ? 'pre' : now() < endAt() ? 'play' : 'end';
+  if (ph !== phase) { const was = phase; phase = ph; if (was && view !== 'chat') { if (ph === 'play' && navigator.vibrate) navigator.vibrate([200, 100, 200]); render(); onPos(); } }
+  if (!startAt()) c.textContent = '--:--';
+  else if (now() < startAt()) c.textContent = 'בעוד ' + fmt(startAt() - now());
+  else if (now() < endAt()) {
+    const d = endAt() - now(); c.textContent = fmt(d); c.style.color = d < C.warnLastMin * 60000 ? 'var(--bad)' : 'var(--gold)';
+    const wk = 'quest_w5_' + runId + '_' + endAt();
+    if (d < C.warnLastMin * 60000 && !ls.get(wk)) { ls.set(wk, 1); if (navigator.vibrate) navigator.vibrate([300, 100, 300]); toast('⏰ נשארו ' + C.warnLastMin + ' דקות! מתחילים לחזור לנקודת הסיום.', 9000); }
+  } else c.textContent = 'נגמר';
+}, 500);
+
+/* ---------- מסכים ---------- */
+function render() {
+  if (!Q || welcome) return;
+  if (!T) return regScreen();
+  $('#top').classList.remove('hidden'); $('#tName').textContent = T.name; netInfo(); badge();
+  if (view === 'chat') return chatScreen();
+  if (endAt() && now() >= endAt()) return endScreen();
+  if (view === 'station' && openId) return stationScreen(openId);
+  navScreen();
+}
+
+function regScreen() {
+  $('#top').classList.add('hidden');
+  if (!runId) { app.innerHTML = `<div class="card" style="text-align:center"><h2>${esc(Q.name)}</h2><p class="mute">המשחק עוד לא נפתח להרשמה.</p></div>`; return; }
+  app.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:56px">🧭</div><h1 class="big">${esc(Q.name)}</h1>
+  <p class="mute">משחק ניווט בקבוצות · ${C.durationMin} דקות · טלפון של ראש הקבוצה מגיש את המשימות</p>
+  <p style="font-size:15px">כל תחנה מוסתרת מאחורי חידה. פותרים, מנווטים, ובתחנה מחכה משימה.</p></div>
+  <div class="card"><h3>ראש קבוצה: פותחים קבוצה</h3><form id="rf"><label for="tn">שם הקבוצה</label><input id="tn" maxlength="30" required autocomplete="off">
+  <label for="tm">מי בקבוצה? (3–4 שמות)</label><textarea id="tm" rows="2" maxlength="200" required></textarea>
+  <label for="me">השם שלך</label><input id="me" maxlength="30" value="${esc(myName())}" autocomplete="off">
+  <label class="chk"><input type="checkbox" id="cs" required> <span>אנחנו מאשרים שהמיקום של הטלפון יישלח למפעיל המשחק בזמן המשחק בלבד. המיקומים נמחקים בסוף המשחק.</span></label>
+  <button class="btn" id="rb">פותחים קבוצה</button><div class="msg bad" id="rm"></div></form></div>
+  <div class="card"><h3>חבר קבוצה: נכנסים עם קוד</h3><form id="lf"><label for="cd">קוד הקבוצה</label><input id="cd" maxlength="4" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;direction:ltr;text-align:center">
+  <label for="me2">השם שלך</label><input id="me2" maxlength="30" value="${esc(myName())}" autocomplete="off">
+  <button class="btn sec" id="lb">כניסה לקבוצה</button><div class="msg bad" id="lm"></div></form></div>`;
+  $('#rf').onsubmit = async e => {
+    e.preventDefault(); const b = $('#rb'); b.disabled = true; $('#rm').textContent = '';
+    try {
+      ls.set(U('quest_name'), $('#me').value.trim());
+      const list = await S.list(P.teams(qid, runId));
+      if (list.length >= (Q.maxTeams || C.maxTeams)) throw new Error('ההרשמה מלאה');
+      const name = $('#tn').value.trim();
+      if (list.some(t => t.name === name)) throw new Error('השם הזה כבר תפוס');
+      let code; for (let i = 0; i < 8; i++) { code = newCode(); if (!(await S.get(P.code(qid, runId, code)))) break; }
+      const id = uid();
+      const team = {name, members: $('#tm').value.trim().slice(0, 200), code, routeIdx: list.length, leaderUid: S.uid, uids: [S.uid], consentAt: now(), progress: {done: 0, arrived: 0}, createdAt: now()};
+      await S.batch([{op: 'set', path: P.team(qid, runId, id), data: team}, {op: 'set', path: P.code(qid, runId, code), data: {teamId: id}}]);
+      ls.set(U('quest_team_' + qid + '_' + runId), {teamId: id, code});
+      await attachTeam(id, true);
+    } catch (err) { $('#rm').textContent = err.message || 'שגיאה, נסו שוב'; b.disabled = false; }
+  };
+  $('#lf').onsubmit = async e => { e.preventDefault(); ls.set(U('quest_name'), $('#me2').value.trim()); $('#lb').disabled = true; const r = await joinCode($('#cd').value); if (r) { $('#lm').textContent = r; $('#lb').disabled = false; } };
+}
+async function joinCode(code) {
+  code = String(code || '').trim().toUpperCase();
+  const c = code && await S.get(P.code(qid, runId, code)).catch(() => null);
+  if (!c) return 'קוד לא נמצא';
+  try { await S.arrayAdd(P.team(qid, runId, c.teamId), 'uids', S.uid); } catch (e) { return 'לא הצלחנו להיכנס. נסו שוב'; }
+  ls.set(U('quest_team_' + qid + '_' + runId), {teamId: c.teamId, code});
+  await attachTeam(c.teamId, false); return '';
+}
+
+function boardHtml() {
+  if (!startAt() || now() < startAt()) return '';
+  if (endAt() - now() < C.hideBoardLastMin * 60000) return `<div class="card"><h3>📊 איפה כולם?</h3><p class="mute">🌫️ ב-${C.hideBoardLastMin} הדקות האחרונות הדירוג מוסתר. נתראה בסיכום!</p></div>`;
+  const n = Q.stations.length, list = teams.slice().sort((a, b) => ((b.progress || {}).done || 0) - ((a.progress || {}).done || 0) || ((b.progress || {}).arrived || 0) - ((a.progress || {}).arrived || 0));
+  return `<div class="card"><h3>📊 איפה כולם?</h3><div class="bars">${list.map(t => { const d = (t.progress || {}).done || 0;
+    return `<div class="bar ${t.id === teamId ? 'me' : ''}"><div class="tr"><i style="width:${Math.round(d / n * 100)}%"></i><span>${esc(t.name)}</span></div><em>${d}/${n}</em></div>`; }).join('')}</div>
+    <p class="mute" style="font-size:13px">לפי תחנות שהושלמו. הניקוד הסופי נקבע אחרי בדיקת התמונות.</p></div>`;
+}
+const label = id => { const s = st(id); if (!startAt() || now() < startAt()) return '🔒 נחשף בזינוק'; return arrived(id) || done(id) ? s.name : '🔎 ' + (s.riddle || s.name); };
+function stationRow(id, i) {
+  const s = st(id), n = nextId() === id, dn = done(id), ar = arrived(id);
+  let d = ''; if (pos && (hinted(id) || ar)) d = Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) + ' מ׳';
+  return `<button class="st ${dn ? 'done' : n ? 'next' : ''}" data-id="${id}"><b>${dn ? '✓' : i + 1}</b><span>${esc(label(id))}${ar && !dn ? '<span class="pill">הגעתם</span>' : ''}</span><span class="d" data-d="${id}">${d}</span></button>`;
+}
+function navScreen() {
+  view = 'nav'; startGeo();
+  const before = !startAt() || now() < startAt(), nid = nextId(), sc = score(Q, T, logs, R), L = isLeader();
+  app.innerHTML = `${before ? `<div class="card"><div class="kicker">לפני הזינוק</div><h2 style="margin:6px 0">מחכים לאות של המפעיל</h2>
+    <p>${L ? 'הקוד של הקבוצה: <b style="color:var(--gold);letter-spacing:3px">' + esc(T.code) + '</b>. חברי הקבוצה נכנסים איתו לצ\'אט ולמסלול.' : 'אתם מחוברים כחברי קבוצה. ראש הקבוצה מגיש את המשימות.'}</p>
+    ${Q.safety ? `<p class="warn">⚠️ ${esc(Q.safety)}</p>` : ''}
+    <button class="btn sec" id="perm">בדיקת GPS ומצפן (חובה לפני הזינוק)</button><div class="msg" id="gpsMsg"></div></div>` : ''}
+  ${!before && nid ? `<div class="card"><div class="kicker">🔎 החידה לתחנה הבאה</div>
+    <h2 style="margin:8px 0;font-size:24px">${esc(st(nid).riddle || st(nid).name)}</h2>
+    ${hinted(nid) ? `<div class="nav" style="margin-top:8px"><div class="arrow"><i id="arr"></i></div><div><div class="dist" id="nDist">…</div><div class="mute" id="gpsMsg" style="font-size:14px"></div></div></div>`
+      : L ? `<button class="btn sec" id="hint">🧭 רמז: חץ ומרחק (${C.scoring.hint} נקודות)</button>` : ''}
+    <p class="mute" style="font-size:14px">פתרתם? לכו לשם. כשמגיעים, התחנה נפתחת לבד${L ? '' : ' אצל ראש הקבוצה'}.</p></div>` : ''}
+  ${!before && !nid ? `<div class="card" style="text-align:center"><div style="font-size:48px">🏁</div><h2>סיימתם את כל התחנות!</h2><p>חוזרים לנקודת הסיום.</p></div>` : ''}
+  ${boardHtml()}
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>המסלול שלכם</h3>${!before ? `<span class="pill">ניקוד עד עכשיו: ${sc.total}</span>` : ''}</div>
+  <div class="list" style="margin-top:10px">${P_().order.map(stationRow).join('')}</div>
+  <p class="mute" style="font-size:14px">אפשר לעשות תחנות גם שלא לפי הסדר. הסדר רק עוזר לא להיתקע עם כולם באותה תחנה.</p></div>
+  <button class="btn sec" id="out" style="margin-top:20px">יציאה מהקבוצה בטלפון הזה</button>`;
+  const pm = $('#perm'); if (pm) pm.onclick = async () => { startGeo(); const ok = await startOri(); $('#gpsMsg').textContent = (pos ? '✅ GPS עובד' : '⏳ מחפש GPS…') + (ok ? ' · ✅ מצפן' : ' · ❌ מצפן לא אושר'); };
+  const hb = $('#hint'); if (hb) hb.onclick = () => { writeLog({station: nid, kind: 'hint'}); render(); };
+  app.querySelectorAll('.st').forEach(b => b.onclick = () => { if (before) return; openId = +b.dataset.id || b.dataset.id; view = 'station'; render(); });
+  $('#out').onclick = () => { if (!confirm('לצאת מהקבוצה בטלפון הזה? (אפשר להיכנס שוב עם הקוד)')) return; ls.del(U('quest_team_' + qid + '_' + runId)); detachTeam(); render(); };
+  navTick();
+}
+function navTick() {
+  if (!T || !pos) return;
+  app.querySelectorAll('[data-d]').forEach(e => { const s = st(+e.dataset.d || e.dataset.d); if (!s || !(hinted(s.id) || arrived(s.id))) return; e.textContent = Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) + ' מ׳'; });
+  const nid = nextId(), a = $('#arr'); if (!nid || !a) return;
+  const s = st(nid), d = dist(pos.lat, pos.lon, s.lat, s.lon), b = bearing(pos.lat, pos.lon, s.lat, s.lon);
+  $('#nDist').textContent = Math.round(d) + ' מ׳';
+  a.style.transform = `rotate(${heading != null ? b - heading : b}deg)`;
+  $('#gpsMsg').textContent = heading == null ? 'החץ מכוון לפי צפון' : (pos.acc > 30 ? 'דיוק GPS נמוך: ' + Math.round(pos.acc) + ' מ׳' : '');
+}
+function stationScreen(id) {
+  view = 'station'; const s = st(id), ti = P_().tasks[id], task = s.tasks[ti], ar = arrived(id), dn = done(id), L = isLeader();
+  if (!ar) {
+    const k = 'quest_try_' + runId + '_' + id, since = ls.get(k) || now(); ls.set(k, since);
+    app.innerHTML = `<div class="card"><div class="kicker">🔎 תחנה נעולה</div><h2 style="margin:6px 0;font-size:24px">${esc(s.riddle || s.name)}</h2>
+    <p>התחנה נפתחת כש${L ? 'אתם' : 'ראש הקבוצה'} עומדים בה.</p>
+    ${L ? '<button class="btn sec hidden" id="man">ה-GPS לא מזהה ואנחנו כאן – פתיחה ידנית (בלי נקודות הגעה)</button>' : ''}
+    <button class="btn sec" id="back">חזרה למסלול</button></div>`;
+    if (L) { setTimeout(() => { const m = $('#man'); if (m) m.classList.remove('hidden'); }, Math.max(0, C.manualOpenSec * 1000 - (now() - since)));
+      $('#man').onclick = () => { writeLog({station: id, kind: 'arrive', gps: false, lat: pos && pos.lat || null, lon: pos && pos.lon || null, acc: pos && pos.acc || null}); updateProgress(); render(); }; }
+    $('#back').onclick = () => { view = 'nav'; render(); }; return;
+  }
+  const TT = TASKS[task.type] || {ic: '', he: ''};
+  app.innerHTML = `<div class="card"><div class="kicker">📍 ${esc(s.name)}</div><p style="margin-top:8px">${esc(s.guide)}</p></div>
+  <div class="card"><div class="kicker">${TT.ic} ${TT.he}</div><p style="font-weight:700;margin-top:6px">${esc(task.q)}</p>${task.alt ? `<p class="mute" style="font-size:14px">המקום לא נגיש? ${esc(task.alt)}</p>` : ''}<div id="tb"></div><div class="msg" id="tm"></div></div>
+  <button class="btn sec" id="back">חזרה למסלול</button>`;
+  $('#back').onclick = () => { view = 'nav'; render(); };
+  const tb = $('#tb'), tm = $('#tm');
+  if (dn) { const l = logs.find(x => x.station === id && x.kind === 'task'); tb.innerHTML = `<p class="msg ok">✓ המשימה נשלחה${l && l.note ? ' · ' + esc(l.note) : ''}</p>`; return; }
+  if (!L) { tb.innerHTML = '<p class="mute">📱 את המשימה מגישים מהטלפון של ראש הקבוצה.</p>'; return; }
+  if (!playing()) { tb.innerHTML = '<p class="msg bad">הזמן נגמר</p>'; return; }
+  const finish = (item, note) => { writeLog(Object.assign({station: id, kind: 'task', task: ti, type: task.type, note}, item)); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); updateProgress(); stationScreen(id); };
+  if (task.type === 'choice') {
+    tb.innerHTML = `<div class="cards">${task.opts.map((o, i) => [i + 1, o]).sort(() => Math.random() - .5).map(([k, o], i) => `<button data-k="${k}"><b>${'אבגדהו'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div><button class="btn" id="sub" disabled>שולחים תשובה (ניסיון אחד!)</button>`;
+    let pick = 0; tb.querySelectorAll('.cards button').forEach(b => b.onclick = () => { pick = +b.dataset.k; tb.querySelectorAll('.cards button').forEach(x => x.classList.toggle('on', x === b)); $('#sub').disabled = false; });
+    $('#sub').onclick = async () => { if (!pick) return; const h = await answerHash(qid, id, ti, String(pick)); const ok = (task.h || []).includes(h); finish({value: pick, ok}, ok ? 'נכון! +' + C.scoring.correct : 'לא נכון'); };
+  }
+  if (task.type === 'text') {
+    tb.innerHTML = `<label for="ans">התשובה שלכם</label><input id="ans" autocomplete="off"><button class="btn" id="sub">שולחים (ניסיון אחד!)</button>`;
+    $('#sub').onclick = async () => { const v = $('#ans').value.trim(); if (!v) return; const h = await answerHash(qid, id, ti, v); const ok = (task.h || []).includes(h); finish({value: v, ok}, ok ? 'נכון! +' + C.scoring.correct : 'לא נכון'); };
+  }
+  if (task.type === 'compass') {
+    tb.innerHTML = `<div class="dial"><span class="tg">🎯</span><div class="needle" id="nd"></div></div><div class="meter"><i id="mt"></i></div><button class="btn" id="en">הפעלת מצפן</button><button class="btn sec hidden" id="sk">המצפן לא עובד – מוותרים על המשימה</button>`;
+    let hold = 0, last = Date.now(), timer;
+    $('#en').onclick = async () => { const ok = await startOri(); $('#en').classList.add('hidden'); setTimeout(() => { const k = $('#sk'); if (k) k.classList.remove('hidden'); }, 20000);
+      if (!ok) { tm.textContent = 'המצפן לא אושר'; $('#sk').classList.remove('hidden'); }
+      timer = setInterval(() => { if (!$('#nd')) return clearInterval(timer); if (heading == null) { tm.textContent = 'מחכה למצפן… סובבו את הטלפון בצורת 8'; return; }
+        tm.textContent = ''; const diff = ((heading - task.target + 540) % 360) - 180; $('#nd').style.transform = `rotate(${-diff}deg)`;
+        const t = Date.now(), dt = t - last; last = t; hold = Math.abs(diff) <= task.tol ? hold + dt : Math.max(0, hold - dt * 2);
+        $('#mt').style.width = Math.min(100, hold / 30) + '%';
+        if (hold >= 3000) { clearInterval(timer); finish({value: 'ok', ok: true}, 'מצוין! +' + C.scoring.correct); } }, 100); };
+    $('#sk').onclick = () => { clearInterval(timer); finish({value: 'skip', ok: false}, 'דילגתם'); };
+  }
+  if (task.type === 'photo' || task.type === 'statue' || task.type === 'count') {
+    tb.innerHTML = `${task.type === 'count' ? '<label for="cn">כמה ספרתם?</label><input id="cn" inputmode="numeric" pattern="[0-9]*">' : ''}
+    <label class="btn sec" style="display:grid;place-items:center;cursor:pointer">📷 צילום<input id="ph" type="file" accept="image/*" capture="environment" class="hidden"></label>
+    <img id="pv" class="prev hidden" alt="תצוגה מקדימה"><button class="btn" id="sub" disabled>שולחים</button>`;
+    let data = null;
+    $('#ph').onchange = async e => { const f = e.target.files[0]; if (!f) return; tm.textContent = 'מכין תמונה…';
+      const dd = pos ? Math.round(dist(pos.lat, pos.lon, s.lat, s.lon)) + ' מ׳ מהתחנה' : 'ללא GPS';
+      data = await shrink(f, [`${T.name} · ${s.name}`, `${tstr(now())} · ${dd} · ${Q.name}`]); $('#pv').src = 'data:image/jpeg;base64,' + data; $('#pv').classList.remove('hidden'); tm.textContent = ''; $('#sub').disabled = !data; };
+    $('#sub').onclick = () => { if (!data) return; if (task.type === 'count' && !$('#cn').value) { tm.className = 'msg bad'; tm.textContent = 'הקלידו מספר'; return; }
+      const photoId = uid(); S.fire(S.set(P.sub(qid, runId, teamId, 'photos') + '/' + photoId, {data, clientTs: now(), station: id}));
+      finish({value: task.type === 'count' ? $('#cn').value : '', photoId, lat: pos && pos.lat || null, lon: pos && pos.lon || null}, 'נשלח · ייבדק אחרי המשחק'); };
+  }
+}
+function endScreen() {
+  const sc = score(Q, T, logs, R);
+  app.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:56px">⏱️</div><h2 class="big">הזמן נגמר!</h2>
+  <p>חוזרים לנקודת הסיום. ${navigator.onLine ? '' : '<b>אין קליטה כרגע: אל תסגרו את הדף עד שתחזור, כדי שהכל יישלח.</b>'}</p>
+  <p>הגעתם ל-${sc.arrived} תחנות · ניקוד עד עכשיו: <b>${sc.total}</b>${sc.pending ? ' · ' + sc.pending + ' תמונות ממתינות לבדיקה' : ''}</p>
+  <p class="mute">התוצאות הסופיות יוכרזו בסיכום.</p></div>`;
+}
+
+/* ---------- צ'אט ---------- */
+function unread() { const s1 = seen('chat_' + runId), s2 = seen('host_' + runId); return chat.filter(m => m.uid !== S.uid && m.ts > s1).length + hostMsgs.filter(m => m.from === 'host' && m.ts > s2).length + bcast.filter(m => m.ts > s1).length; }
+function badge() { const n = view === 'chat' ? 0 : unread(), b = $('#unr'); if (!b) return; b.textContent = n; b.classList.toggle('hidden', !n); }
+const bubble = m => `<div class="bub ${m.uid === S.uid ? 'mine' : ''} ${m.from === 'host' ? 'host' : ''} ${m.kind === 'sos' ? 'sos' : ''}"><small>${esc(m.from === 'host' ? '📢 המפעיל' : m.sender || '')} · ${hhmm(m.ts)}</small>${
+  m.kind === 'sos' ? '🆘 נשלח אות מצוקה' : m.kind === 'voice' ? `<button class="btn sec" data-play="${esc(m.id)}" style="min-height:38px;margin:4px 0 0">▶️ הודעה קולית</button>` : esc(m.text)}</div>`;
+function feedItems() {
+  if (chatTab === 'host') return hostMsgs.slice().sort((a, b) => a.ts - b.ts);
+  return chat.concat(bcast.map(b => Object.assign({from: 'host'}, b)), sos.map(x => Object.assign({kind: 'sos'}, x))).sort((a, b) => a.ts - b.ts);
+}
+function renderFeed() {
+  const f = $('#feed'); if (!f) return;
+  const items = feedItems(); f.innerHTML = items.map(bubble).join('') || '<p class="mute">עוד אין הודעות</p>'; f.scrollTop = f.scrollHeight;
+  f.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { const m = items.find(x => x.id === b.dataset.play); if (m) playAudio(m.audio, m.mime); });
+  seen(chatTab === 'host' ? 'host_' + runId : 'chat_' + runId, now()); if (chatTab !== 'host') seen('chat_' + runId, now()); badge();
+}
+function chatScreen() {
+  view = 'chat'; if (!isLeader()) chatTab = 'team';
+  app.innerHTML = `<div class="card">${isLeader() ? `<div class="tabs"><button data-tab="team" class="${chatTab === 'team' ? 'on' : ''}">👥 הקבוצה</button><button data-tab="host" class="${chatTab === 'host' ? 'on' : ''}">🎧 המפעיל</button></div>` : '<h3 style="margin-bottom:8px">👥 צ\'אט הקבוצה</h3>'}
+    <div class="feed" id="feed"></div>
+    ${myName() ? '' : '<label for="nm">איך קוראים לך?</label><input id="nm" maxlength="30">'}
+    <div class="say"><input id="txt" maxlength="500" placeholder="${chatTab === 'host' ? 'הודעה למפעיל…' : 'הודעה לקבוצה…'}" autocomplete="off"><button id="snd" aria-label="שליחה">➤</button><button id="rec" aria-label="הקלטה">🎤</button></div>
+    <div class="msg" id="cm"></div>
+    ${!isLeader() ? '<p class="mute" style="font-size:14px">רק ראש הקבוצה כותב למפעיל. במצב חירום לוחצים 🆘 למעלה.</p>' : ''}</div>
+  <button class="btn sec" id="back">חזרה למשחק</button>`;
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { chatTab = b.dataset.tab; chatScreen(); });
+  $('#back').onclick = () => { view = 'nav'; render(); };
+  const box = () => chatTab === 'host' ? 'host' : 'chat';
+  const send = (extra) => { const nm = $('#nm'); if (nm && nm.value.trim()) ls.set(U('quest_name'), nm.value.trim());
+    const m = Object.assign({uid: S.uid, sender: myName() || (isLeader() ? 'ראש הקבוצה' : 'חבר קבוצה'), from: isLeader() ? 'leader' : 'member', ts: now()}, extra);
+    const id = uid(); (box() === 'host' ? hostMsgs : chat).push(Object.assign({id}, m)); S.fire(S.add(P.sub(qid, runId, teamId, box()), m, id)); renderFeed(); };
+  $('#snd').onclick = () => { const v = $('#txt').value.trim(); if (!v) return; $('#txt').value = ''; send({kind: 'text', text: v}); };
+  $('#txt').onkeydown = e => { if (e.key === 'Enter') $('#snd').click(); };
+  $('#rec').onclick = e => toggleRecord(e.currentTarget, (b64, mime) => { if (b64.length > 250000) return ($('#cm').textContent = 'ההקלטה ארוכה מדי'); send({kind: 'voice', audio: b64, mime}); }, m => ($('#cm').textContent = m));
+  renderFeed();
+}
+$('#chatBtn').onclick = () => { view = view === 'chat' ? 'nav' : 'chat'; render(); };
+
+/* ---------- 🆘 אות מצוקה ---------- */
+$('#sosBtn').onclick = () => {
+  const d = document.createElement('div'); d.className = 'modal';
+  d.innerHTML = `<div class="card"><div style="font-size:54px">🆘</div><h2>אתה בטוח שאתה רוצה לשלוח אות מצוקה?</h2>
+    <p>המפעיל יקבל מיד את המיקום שלכם. רק למצב חירום אמיתי: פציעה, מישהו הלך לאיבוד, סכנה.</p>
+    <button class="btn danger" id="sy">כן, לשלוח אות מצוקה</button><button class="btn sec" id="sn">ביטול</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#sn').onclick = () => d.remove();
+  d.querySelector('#sy').onclick = () => {
+    const ts = now(), sender = myName() || (isLeader() ? 'ראש הקבוצה' : 'חבר קבוצה'), p = pos || {};
+    const m = {uid: S.uid, sender, lat: p.lat ?? null, lon: p.lon ?? null, acc: p.acc ?? null, ts, handled: false};
+    const id = uid(); sos.push(Object.assign({id}, m));
+    S.fire(S.add(P.sub(qid, runId, teamId, 'sos'), m, id));
+    S.fire(S.add('questAlerts', {qid, runId, teamId, sosId: id, team: T.name, sender, lat: m.lat, lon: m.lon, acc: m.acc, t: ts, sent: false}, id));
+    if (S.alertsUrl) fetch(S.alertsUrl, {method: 'POST', mode: 'no-cors'}).catch(() => {});
+    if (navigator.vibrate) navigator.vibrate([400, 100, 400]);
+    d.querySelector('.card').innerHTML = `<div style="font-size:54px">🆘</div><h2>אות המצוקה נשלח</h2>
+      <p>${navigator.onLine ? 'המפעיל קיבל את המיקום שלכם.' : '<b>אין קליטה כרגע.</b> האות יישלח לבד כשתחזור קליטה. אם אפשר, התקשרו למדריך.'} הישארו במקום, ביחד.</p>
+      ${p.lat ? '' : '<p class="warn">אין מיקום GPS בטלפון הזה. תארו למפעיל בצ\'אט איפה אתם.</p>'}
+      <button class="btn sec" id="sc">סגירה</button>`;
+    d.querySelector('#sc').onclick = () => d.remove();
+  };
+};
+
+/* ---------- חיבור לנתונים ---------- */
+function detachTeam() { unsub.forEach(u => u()); unsub = []; T = null; teamId = null; logs = []; chat = []; hostMsgs = []; sos = []; }
+async function attachTeam(id, fresh) {
+  detachTeam(); teamId = id;
+  T = await S.get(P.team(qid, runId, id));
+  if (!T) { ls.del(U('quest_team_' + qid + '_' + runId)); teamId = null; return render(); }
+  const sub = n => P.sub(qid, runId, id, n);
+  let firstLogs = true;
+  unsub.push(S.watchDoc(P.team(qid, runId, id), d => { if (d) { T = d; if (view !== 'chat') render(); } }));
+  unsub.push(S.watchColl(sub('log'), l => { logs = l; if (firstLogs) { firstLogs = false; updateProgress(); } if (view === 'nav') render(); }));
+  unsub.push(S.watchColl(sub('chat'), l => { const n = l.length > chat.length; chat = l; afterMsgs(n && l.some(m => m.uid !== S.uid && m.ts > seen('chat_' + runId)), false); }));
+  unsub.push(S.watchColl(sub('sos'), l => { sos = l; if (view === 'chat') renderFeed(); }));
+  if (T.leaderUid === S.uid) unsub.push(S.watchColl(sub('host'), l => { const n = l.some(m => m.from === 'host' && m.ts > seen('host_' + runId) && !hostMsgs.some(x => x.id === m.id)); hostMsgs = l; afterMsgs(n, true); }));
+  if (fresh) {
+    welcome = true;
+    app.innerHTML = `<div class="card" style="text-align:center"><div class="kicker">נרשמתם! 🎉</div><h2 class="big" style="margin:8px 0">${esc(T.name)}</h2>
+      <p>הקוד של הקבוצה:</p><div class="code">${esc(T.code)}</div><p class="mute">שתפו את הקוד עם חברי הקבוצה: הם נכנסים איתו לצ'אט, לחידות ולהתקדמות. הטלפון הזה הוא של ראש הקבוצה, וממנו מגישים את המשימות.</p>
+      <button class="btn" id="ok">המשך</button></div>`;
+    $('#top').classList.add('hidden'); $('#ok').onclick = () => { welcome = false; render(); };
+  } else render();
+}
+function afterMsgs(isNew, fromHost) {
+  if (view === 'chat') renderFeed(); else badge();
+  if (isNew) { if (navigator.vibrate) navigator.vibrate(fromHost ? [200, 80, 200] : 60); if (fromHost) toast('🎧 הודעה חדשה מהמפעיל'); }
+}
+let runUnsub = [];
+function attachRun(id) {
+  runUnsub.forEach(u => u()); runUnsub = []; detachTeam(); view = 'nav'; runId = id; R = null; teams = []; bcast = [];
+  if (!id) return render();
+  runUnsub.push(S.watchDoc(P.run(qid, id), d => { R = d; render(); }));
+  runUnsub.push(S.watchColl(P.teams(qid, id), l => { teams = l; if (view === 'nav' && T) render(); }));
+  let firstB = true;
+  runUnsub.push(S.watchColl(P.broadcast(qid, id), l => {
+    const fresh = l.filter(m => !bcast.some(x => x.id === m.id)); bcast = l;
+    if (!firstB) fresh.forEach(m => { toast('📢 ' + (m.kind === 'voice' ? 'הודעה קולית מהמפעיל' : m.text), 10000); if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 300]); });
+    firstB = false; if (view === 'chat') renderFeed(); else badge();
+  }));
+  const saved = ls.get(U('quest_team_' + qid + '_' + id)), code = qs.get('t');
+  if (saved) attachTeam(saved.teamId, false);
+  else if (code) joinCode(code).then(r => { if (r) { render(); setTimeout(() => { const m = $('#lm'); if (m) m.textContent = r; }, 50); } });
+  else render();
+}
+
+/* ---------- כלי הדגמה ---------- */
+function demoTools() {
+  const bar = document.createElement('div'); bar.className = 'demo'; bar.textContent = '🎮 מצב הדגמה · הכל נשמר רק בדפדפן הזה';
+  const fab = document.createElement('button'); fab.className = 'demofab'; fab.textContent = '🛠️';
+  const p = document.createElement('div'); p.className = 'demopanel hidden';
+  document.body.append(bar, fab, p);
+  const draw = () => {
+    p.innerHTML = `<b>🛠️ כלי הדגמה</b><div><button data-a="start">🚀 זינוק עכשיו</button><button data-a="5">⏩ 5 דק' לסוף</button><button data-a="end">⏹️ סוף</button></div>
+      <div>📍 ללכת ל: <button data-g="gate">נקודת הזינוק</button>${Q.stations.map(s => `<button data-g="${s.id}">${esc(s.name)}</button>`).join('')}</div>
+      <div>🧭 מצפן: <input type="range" min="0" max="359" value="0" id="dh" style="width:60%"> <span id="dhv"></span></div>
+      <div><a href="host.html?demo=1&q=${encodeURIComponent(qid)}" target="_blank" style="color:#c9a2ff">פתיחת מסך המפעיל בלשונית אחרת</a></div>
+      <div><button data-a="reset">🔄 התחלה מחדש</button></div>`;
+  };
+  fab.onclick = () => { draw(); p.classList.toggle('hidden'); };
+  p.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.g) { const s = b.dataset.g === 'gate' ? Q.gate : st(+b.dataset.g); pos = {lat: s.lat, lon: s.lon, acc: 5}; onPos(); p.classList.add('hidden'); }
+    const a = b.dataset.a, dur = (R && R.durationMin) || C.durationMin;
+    if (a === 'start') await S.merge(P.run(qid, runId), {startAt: now() - 1000});
+    if (a === '5') await S.merge(P.run(qid, runId), {startAt: now() - (dur - 5) * 60000 + 2000});
+    if (a === 'end') await S.merge(P.run(qid, runId), {startAt: now() - dur * 60000 - 1000});
+    if (a === 'reset') { if (!confirm('למחוק את כל נתוני ההדגמה?')) return; S.demoReset(); Object.keys(localStorage).filter(k => k.startsWith('quest_')).forEach(k => localStorage.removeItem(k)); location.reload(); }
+  });
+  p.addEventListener('input', e => { if (e.target.id !== 'dh') return; const v = +e.target.value; $('#dhv').textContent = v + '°'; heading = v; });
+}
+
+/* ---------- הפעלה ---------- */
+(async () => {
+  try {
+    S = await openStore({demo: DEMO});
+    qid = qs.get('q') || (DEMO ? await ensureDemo(S) : null);
+    if (!qid) { app.innerHTML = '<div class="card">חסר קישור למשחק.</div>'; return; }
+    await S.signInAnon();
+    S.watchDoc(P.quest(qid), d => {
+      if (!d) { app.innerHTML = '<div class="card">המשחק לא נמצא או שעוד לא פורסם.</div>'; return; }
+      const first = !Q; Q = d; C = cfg(d);
+      if (first || d.activeRun !== runId) attachRun(d.activeRun || null);
+    });
+    if (DEMO) setTimeout(demoTools, 300);
+  } catch (e) { console.error(e); app.innerHTML = '<div class="card">לא הצלחנו לטעון את המשחק. בדקו קליטה ונסו שוב.</div>'; }
+})();
+</script>
+</body>
+</html>
