@@ -117,8 +117,11 @@ function startGeo() {
 let oriOn = false;
 async function startOri() {
   if (oriOn) return true;
-  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; } } catch (e) {}
-  const h = e => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? (360 - e.alpha) % 360 : null; if (v != null) heading = v; };
+  // באייפון חייבים אישור. בכרום החדש קיימת אותה פונקציה אבל היא עלולה להחזיר "prompt" גם כשהחיישן עובד,
+  // ולכן מחוץ לאייפון מאזינים בכל מקרה, ומסך המצפן מחכה לנתון אמיתי.
+  const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted' && iOS) return false; } } catch (e) { if (iOS) return false; }
+  const h =e => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null ? (360 - e.alpha) % 360 : null; if (v != null) heading = v; };
   window.addEventListener('deviceorientationabsolute', h); window.addEventListener('deviceorientation', h); oriOn = true; return true;
 }
 setInterval(() => { if (view === 'nav') navTick(); }, 400);
