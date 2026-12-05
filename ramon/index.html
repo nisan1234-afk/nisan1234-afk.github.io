@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>טיול חנוכה · מכתש רמון</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: חם ומזמין, לחברים ומשפחות
+   IDEA: מפת טיולים מקופלת של המדבר
+   PICTURE: המפה עצמה, גדולה, עם שלושת הימים בצבעים
+   COLOUR: חול #f4ead9, סלע כהה #2b2118, אדום מכתש #c2410c, סגול ערב #6d28d9, ירוק־טורקיז #0f766e
+   TYPE: Heebo · LAYOUT: כותרת, מפה, לשוניות ימים, כרטיס יום עם פרופיל גובה */
+:root{--bg:#f4ead9;--card:#fffaf1;--ink:#2b2118;--mute:#6b5a48;--line:#e3d4bb;--d1:#c2410c;--d2:#6d28d9;--d3:#0f766e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+</style>
+<header>
+  <div>
+    <h1>טיול חנוכה במכתש רמון</h1>
+    <div class="sub">שלישי עד חמישי · 8–10 בדצמבר · נר חמישי ושישי במדבר</div>
+  </div>
+  <div class="chips"><span class="chip">לינה: חאן הגבס</span><span class="chip">3 ימים · 205 ק"מ שטח</span></div>
+</header>
+
+<style>
+#map{height:min(62vh,560px);min-height:340px;margin:0 max(4vw,16px);border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 30px -18px #2b211880;background:#e9dcc4}
+.tabs{display:flex;gap:8px;padding:16px max(4vw,16px) 0;overflow-x:auto}
+.tab{flex:none;font:600 16px Heebo,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tab .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px;vertical-align:middle}
+.tab[aria-selected=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.tab:focus-visible{outline:3px solid var(--d1);outline-offset:2px}
+.leaflet-container{font-family:Heebo,sans-serif}
+</style>
+<div id="map" role="region" aria-label="מפת המסלולים"></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+
+<style>
+.day{margin:14px max(4vw,16px) 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(16px,3vw,28px)}
+.day h2{margin:0 0 4px;font-size:clamp(22px,4vw,30px);line-height:1.1}
+.day .when{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{border-top:3px solid var(--c);padding-top:6px}
+.stat b{display:block;font-size:clamp(20px,4vw,28px);line-height:1.1;white-space:nowrap}
+.stat span{font-size:14px;color:var(--mute)}
+.cap{font-size:14px;color:var(--mute);margin-bottom:4px}
+.fig{position:relative;height:170px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:15px;color:var(--mute);margin:10px 0 0}
+.dl{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--c);color:#fff;text-decoration:none;font-weight:600}
+footer{padding:22px max(4vw,16px) 30px;color:var(--mute);font-size:14px}
+</style>
+<section class="day" id="day" aria-live="polite"></section>
+<footer>הדף מתעדכן לקראת הטיול. בהמשך יתווספו לו לינה, אוכל, ציוד ולוח זמנים.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const DAYS=[
+ {key:'day1',c:'var(--d1)',hex:'#c2410c',name:'יום ראשון',date:'שלישי 8.12',title:'מעבדת אל תוך המכתש',note:'יורדים מהצפון דרך רמת עבדת, חוצים את רכס רמון ומסיימים במכתש, ליד הלינה. בערב: נר חמישי.'},
+ {key:'day2',c:'var(--d2)',hex:'#6d28d9',name:'יום שני',date:'רביעי 9.12',title:'מהמכתש מזרחה ויורדים לערבה',note:'יוצאים משפת המכתש, חוצים אותו מזרחה ויורדים לערבה באזור פארן. מי שממשיך לאילת נפרד כאן. בערב: נר שישי.'},
+ {key:'day3',c:'var(--d3)',hex:'#0f766e',name:'יום שלישי',date:'חמישי 10.12',title:'מחצבה צפונה לאורך ים המלח',note:'מחצבה צפונה, כולו מתחת לפני הים, עד דרום ים המלח. משם הביתה.'}
+];
+const map=L.map('map',{zoomControl:true,scrollWheelZoom:false});
+const ihm=L.tileLayer('https://israelhiking.osm.org.il/Hebrew/Tiles/{z}/{x}/{y}.png',{maxZoom:16,attribution:'© Israel Hiking Map · OpenStreetMap'});
+const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'});
+ihm.addTo(map);
+L.control.layers({'מפת טיולים':ihm,'מפת דרכים':osm},null,{position:'topleft'}).addTo(map);
+let data=null,layers={},cur=0;
+const tabs=document.getElementById('tabs'),day=document.getElementById('day');
+tabs.innerHTML=DAYS.map((d,i)=>`<button class="tab" role="tab" id="t${i}" aria-selected="false"><span class="dot" style="background:${d.hex}"></span>${d.name} · ${d.date}</button>`).join('');
+const fmt=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('he-IL');
+function profile(svg,prof,hex){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+    const p=22,b=24,km=prof[prof.length-1][0];let lo=Math.min(...prof.map(x=>x[1])),hi=Math.max(...prof.map(x=>x[1]));const pad=(hi-lo)*.1||10;lo-=pad;hi+=pad;
+    const X=k=>p+(W-2*p)*(1-k/km),Y=e=>8+(H-b-8)*(1-(e-lo)/(hi-lo));
+    const pts=prof.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ');
+    let ticks='';const step=km>70?20:10;for(let k=0;k<=km;k+=step){ticks+=`<line x1="${X(k)}" x2="${X(k)}" y1="${H-b}" y2="${H-b+4}" stroke="#6b5a48"/><text x="${X(k)}" y="${H-6}" font-size="12" fill="#6b5a48" text-anchor="middle">${k}</text>`}
+    const sea=lo<0&&hi>0?`<line x1="${p}" x2="${W-p}" y1="${Y(0)}" y2="${Y(0)}" stroke="#0e7490" stroke-dasharray="4 4"/><text x="${p}" y="${Y(0)-4}" font-size="12" fill="#0e7490">פני הים</text>`:'';
+    svg.innerHTML=`<polygon points="${X(0)},${H-b} ${pts} ${X(km)},${H-b}" fill="${hex}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${hex}" stroke-width="2.2"/>${sea}<line x1="${p}" x2="${W-p}" y1="${H-b}" y2="${H-b}" stroke="#c9b797"/>${ticks}`;};
+  draw();new ResizeObserver(draw).observe(svg);
+}
+function show(i){
+  cur=i;const d=DAYS[i],r=data[d.key];
+  [...tabs.children].forEach((t,j)=>t.setAttribute('aria-selected',j===i));
+  Object.entries(layers).forEach(([k,l])=>l.setStyle({opacity:k===d.key?1:.35,weight:k===d.key?5:3}));
+  layers[d.key].bringToFront();map.fitBounds(layers[d.key].getBounds(),{padding:[24,24]});
+  day.style.setProperty('--c',d.c);
+  day.innerHTML=`<h2>${d.name}: ${d.title}</h2><div class="when">${d.date}</div>
+   <div class="stats"><div class="stat" style="--c:${d.hex}"><b>${r.km} ק"מ</b><span>אורך המסלול</span></div><div class="stat" style="--c:${d.hex}"><b>${fmt(r.max)} מ'</b><span>הנקודה הגבוהה</span></div><div class="stat" style="--c:${d.hex}"><b>${fmt(r.min)} מ'</b><span>הנקודה הנמוכה</span></div></div>
+   <div class="cap">גובה במטרים לאורך הדרך, לפי ק"מ מההתחלה</div><div class="fig"><svg role="img" aria-label="פרופיל גובה לאורך המסלול"></svg></div>
+   <p class="note">${d.note}</p>
+   <a class="dl" href="${d.key}.gpx" download="${d.name} ${d.date}.gpx">הורדת המסלול (GPX)</a>`;
+  profile(day.querySelector('svg'),r.prof,d.hex);
+}
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)show(+b.id.slice(1))});
+tabs.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=(cur+(e.key==='ArrowLeft'?1:2))%3;show(n);tabs.children[n].focus()}});
+fetch('routes.json').then(r=>r.json()).then(j=>{
+  data=j;const all=L.featureGroup().addTo(map);
+  DAYS.forEach((d,i)=>{const r=j[d.key];
+    const pl=L.polyline(r.lines,{color:d.hex,weight:4,opacity:.9}).addTo(all).on('click',()=>show(i));
+    pl.bindTooltip(`${d.name} · ${d.date}`,{sticky:true});layers[d.key]=pl;
+    L.circleMarker(r.start,{radius:7,color:'#fff',weight:2,fillColor:d.hex,fillOpacity:1}).addTo(all).bindTooltip(`${d.name}: התחלה`);
+    L.circleMarker(r.end,{radius:7,color:d.hex,weight:3,fillColor:'#fff',fillOpacity:1}).addTo(all).bindTooltip(`${d.name}: סיום`);
+  });
+  map.fitBounds(all.getBounds(),{padding:[20,20]});
+  show(0);map.fitBounds(all.getBounds(),{padding:[20,20]});
+}).catch(()=>{day.textContent='לא הצלחתי לטעון את המסלולים. נסו לרענן את הדף.'});
+}
+</script>
+</body>
+</html>
