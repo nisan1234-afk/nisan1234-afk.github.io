@@ -111,7 +111,7 @@ function show(i,useAlt){
 day.addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)show(cur,b.dataset.a==='1')});
 tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)show(+b.id.slice(1))});
 tabs.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=(cur+(e.key==='ArrowLeft'?1:2))%3;show(n);tabs.children[n].focus()}});
-fetch('routes.json').then(r=>r.json()).then(j=>{
+fetch('routes.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{
   data=j;const all=L.featureGroup().addTo(map);
   DAYS.forEach((d,i)=>{const r=j[d.key];
     const pl=L.polyline(r.lines,{color:d.hex,weight:4,opacity:.9}).addTo(all).on('click',()=>show(i));
