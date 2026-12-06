@@ -23,7 +23,8 @@ window.TripPhotos = (() => {
   async function list() {
     await cfgP;
     if (!cfg || !cfg.apiUrl) return [];
-    const r = await fetch(`${cfg.apiUrl}?action=list&tripId=${encodeURIComponent(cfg.tripId)}`);
+    const u = user();
+    const r = await fetch(`${cfg.apiUrl}?action=list&tripId=${encodeURIComponent(cfg.tripId)}${u ? '&userId=' + encodeURIComponent(u.id) : ''}`);
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'list failed');
     return j.photos;
@@ -47,15 +48,20 @@ window.TripPhotos = (() => {
   }
 
   async function shrink(file, max = 1920, q = 0.82) {
-    const url = URL.createObjectURL(file);
+    let src = null, w = 0, h = 0;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; } catch (e) { src = null; }
+    const url = src ? null : URL.createObjectURL(file);
     try {
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      if (!src) {
+        src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('לא הצלחתי לפתוח את הקובץ כתמונה')); i.src = url; });
+        w = src.naturalWidth; h = src.naturalHeight;
+      }
+      const s = Math.min(1, max / Math.max(w, h));
       const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.width = Math.round(w * s); c.height = Math.round(h * s);
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
       return c.toDataURL('image/jpeg', q).split(',')[1];
-    } finally { URL.revokeObjectURL(url); }
+    } finally { if (url) URL.revokeObjectURL(url); }
   }
 
   /* fresh = צולמה עכשיו במצלמה. אז המיקום הנוכחי הוא מיקום התמונה. */
@@ -71,11 +77,27 @@ window.TripPhotos = (() => {
     if (!taken) taken = fresh ? new Date() : new Date(file.lastModified || Date.now());
     const data = await shrink(file);
     const body = JSON.stringify({ action: 'upload', tripId: cfg.tripId, userId: u.id, userName: u.name, day, lat: lat ?? '', lon: lon ?? '', takenAt: taken.toISOString(), mime: 'image/jpeg', data, caption });
-    const r = await fetch(cfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'upload failed');
-    return j.photo;
+    let last;
+    for (let k = 0; k < 2; k++) {
+      try {
+        const r = await fetch(cfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+        const t = await r.text();
+        let j; try { j = JSON.parse(t); } catch (e) { throw new Error('תשובה לא תקינה מהשרת (' + r.status + ')'); }
+        if (!j.ok) throw new Error('השרת: ' + (j.error || 'שגיאה'));
+        return j.photo;
+      } catch (e) { last = e; if (String(e.message).startsWith('השרת:')) break; await new Promise(r => setTimeout(r, 1500)); }
+    }
+    throw last;
   }
 
-  return { ready, user, setUser, list, upload, thumb, config: () => cfg };
+  async function remove(id) {
+    await cfgP;
+    const u = user();
+    if (!u) throw new Error('no user');
+    const r = await fetch(cfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', tripId: cfg.tripId, userId: u.id, id }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'delete failed');
+  }
+
+  return { ready, user, setUser, list, upload, remove, thumb, config: () => cfg };
 })();

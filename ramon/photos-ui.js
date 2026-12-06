@@ -28,7 +28,9 @@ window.TripPhotoUI = (() => {
   .ph-lb .cap{margin-top:10px;text-align:center}
   .ph-lb .x{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;font-size:28px;background:none;border:0;color:#fff;min-width:44px;min-height:44px;cursor:pointer}
   .ph-lb .nav{position:absolute;top:50%;font-size:34px;background:#0006;border:0;color:#fff;width:48px;height:64px;border-radius:12px;cursor:pointer}
-  .ph-lb .prev{right:8px}.ph-lb .next{left:8px}`;
+  .ph-lb .prev{right:8px}.ph-lb .next{left:8px}
+  .ph-lb .del{margin-top:10px;font:600 15px Heebo,sans-serif;border:2px solid #fff6;background:none;color:#fff;border-radius:12px;padding:8px 16px;min-height:44px;cursor:pointer}
+  .ph-lb .del.sure{background:#b91c1c;border-color:#b91c1c}`;
   let shared = null;
   function base() {
     if (shared) return shared;
@@ -46,16 +48,26 @@ window.TripPhotoUI = (() => {
       <input type="file" id="phCamIn" accept="image/*" capture="environment" hidden>
       <input type="file" id="phGalIn" accept="image/*" multiple hidden>
       <div class="ph-toast" id="phToast" role="status"></div>
-      <div class="ph-lb" id="phLb" role="dialog" aria-modal="true" aria-label="תמונה"><button class="x" id="phX" aria-label="סגירה">✕</button><button class="nav prev" id="phPrev" aria-label="הקודמת">›</button><img id="phImg" alt=""><button class="nav next" id="phNext" aria-label="הבאה">‹</button><div class="cap" id="phCap"></div></div>`;
+      <div class="ph-lb" id="phLb" role="dialog" aria-modal="true" aria-label="תמונה"><button class="x" id="phX" aria-label="סגירה">✕</button><button class="nav prev" id="phPrev" aria-label="הקודמת">›</button><img id="phImg" alt=""><button class="nav next" id="phNext" aria-label="הבאה">‹</button><div class="cap" id="phCap"></div><button class="del" id="phDel" hidden>🗑 למחוק את התמונה</button></div>`;
     document.body.appendChild(wrap);
     const $ = id => document.getElementById(id);
     const toast = (t, ms) => { const e = $('phToast'); e.textContent = t; e.classList.toggle('show', !!t); clearTimeout(e._t); if (ms) e._t = setTimeout(() => e.classList.remove('show'), ms); };
     let lbList = [], lbI = 0;
-    const lbShow = i => { lbI = (i + lbList.length) % lbList.length; const p = lbList[lbI]; $('phImg').src = P.thumb(p.fileId, 1600); $('phImg').alt = `תמונה של ${p.userName}`; $('phCap').textContent = `${p.userName} · ${DAYNAME[p.day] || ''} · ${when(p.takenAt)}`; };
+    const delBtn = () => $('phDel');
+    const lbShow = i => { lbI = (i + lbList.length) % lbList.length; const p = lbList[lbI];
+      delBtn().hidden = !p.mine; delBtn().classList.remove('sure'); delBtn().textContent = '🗑 למחוק את התמונה'; $('phImg').src = P.thumb(p.fileId, 1600); $('phImg').alt = `תמונה של ${p.userName}`; $('phCap').textContent = `${p.userName} · ${DAYNAME[p.day] || ''} · ${when(p.takenAt)}`; };
     const openLb = (list, i) => { lbList = list; lbShow(i); $('phLb').classList.add('show'); $('phX').focus(); };
     const closeLb = () => { $('phLb').classList.remove('show'); $('phImg').src = ''; };
     $('phX').onclick = closeLb; $('phPrev').onclick = () => lbShow(lbI - 1); $('phNext').onclick = () => lbShow(lbI + 1);
     $('phLb').addEventListener('click', e => { if (e.target.id === 'phLb') closeLb(); });
+    $('phDel').onclick = async () => {
+      const b = delBtn(), p = lbList[lbI];
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'בטוח? לחיצה נוספת מוחקת'; return; }
+      b.disabled = true; b.textContent = 'מוחק…';
+      try { await P.remove(p.id); closeLb(); toast('התמונה נמחקה', 3000); refresh(); }
+      catch (e) { toast('לא הצלחתי למחוק. נסו שוב.', 3000); }
+      finally { b.disabled = false; }
+    };
     document.addEventListener('keydown', e => { if (!$('phLb').classList.contains('show')) return; if (e.key === 'Escape') closeLb(); if (e.key === 'ArrowLeft') lbShow(lbI + 1); if (e.key === 'ArrowRight') lbShow(lbI - 1); });
     shared = { $, toast, openLb, subs: [], photos: [] };
     return shared;
@@ -95,12 +107,12 @@ window.TripPhotoUI = (() => {
 
     async function send(files, fresh) {
       const day = o.getDay();
-      let ok = 0, bad = 0;
+      let ok = 0, bad = 0, why = '';
       for (let i = 0; i < files.length; i++) {
         s.toast(files.length > 1 ? `מעלה תמונה ${i + 1} מתוך ${files.length}…` : 'מעלה את התמונה…');
-        try { await P.upload(files[i], { day, fresh }); ok++; } catch (e) { bad++; }
+        try { await P.upload(files[i], { day, fresh }); ok++; } catch (e) { bad++; why = (e && e.message) || String(e); console.error('upload', e); }
       }
-      s.toast(bad ? `הועלו ${ok}, ${bad} לא הצליחו. בלי קליטה? נסו שוב אחר כך.` : (ok > 1 ? `הועלו ${ok} תמונות ✓` : 'התמונה הועלתה ✓'), 4000);
+      s.toast(bad ? `הועלו ${ok}, ${bad} לא הצליחו. ${why === 'Failed to fetch' ? 'אין חיבור. נסו שוב כשיש קליטה.' : 'סיבה: ' + why}` : (ok > 1 ? `הועלו ${ok} תמונות ✓` : 'התמונה הועלתה ✓'), 4000);
       refresh();
     }
 
