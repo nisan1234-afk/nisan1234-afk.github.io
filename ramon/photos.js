@@ -75,8 +75,18 @@ window.TripPhotos = (() => {
     const recent = Date.now() - (file.lastModified || 0) < 15 * 60 * 1000;
     if ((lat == null || lon == null) && (fresh || recent)) { const h = await here(); if (h) [lat, lon] = h; }
     if (!taken) taken = fresh ? new Date() : new Date(file.lastModified || Date.now());
-    const data = await shrink(file);
-    const body = JSON.stringify({ action: 'upload', tripId: cfg.tripId, userId: u.id, userName: u.name, day, lat: lat ?? '', lon: lon ?? '', takenAt: taken.toISOString(), mime: 'image/jpeg', data, caption });
+    if (!file.size) throw new Error('המצלמה לא החזירה קובץ. נסו שוב, או צלמו במצלמה הרגילה והעלו מהגלריה');
+    let data, mime = 'image/jpeg';
+    try { data = await shrink(file); }
+    catch (e) {
+      /* הדפדפן לא יודע לפתוח את הפורמט (למשל HEIC): שולחים את הקובץ המקורי כמו שהוא */
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      mime = /^image\/(jpeg|png|webp|heic|heif|gif)$/.test(file.type) ? file.type : ({ heic: 'image/heic', heif: 'image/heif', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' }[ext] || '');
+      if (!mime) throw new Error(`סוג קובץ לא נתמך (${file.type || ext || 'לא ידוע'})`);
+      if (file.size > 8 * 1024 * 1024) throw new Error('הקובץ גדול מדי (יותר מ־8MB)');
+      data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('לא הצלחתי לקרוא את הקובץ')); r.readAsDataURL(file); });
+    }
+    const body = JSON.stringify({ action: 'upload', tripId: cfg.tripId, userId: u.id, userName: u.name, day, lat: lat ?? '', lon: lon ?? '', takenAt: taken.toISOString(), mime, data, caption });
     let last;
     for (let k = 0; k < 2; k++) {
       try {
