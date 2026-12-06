@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07141d">
+<title>תסריט למציג · חודש טוב</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: כלי עבודה שקט ביד, מסך אחד שמחזיק את כל ההרצאה
+   IDEA: כרטיס הנחיה של מדריך טיולים: תחנות, זמנים ומה אומרים בכל אחת
+   PICTURE: פס זמן עליון שמתמלא, ומד תכנון שמראה אם הסכום יוצא 45
+   COLOUR and TYPE: לילה כחול עמוק כמו המצגת, ירוק לתקין, ענבר לאיחור. Rubik למספרים, Heebo לטקסט
+   LAYOUT: עמודה אחת לטלפון, כותרת דביקה עם שעון, תחנות נפתחות */
+:root{color-scheme:dark;--bg:#07141d;--bg2:#0c2230;--card:#0f2939;--ink:#eef6f9;--soft:#a3bcc8;--green:#8cc63f;--blue:#29b6f6;--amber:#ffb53d;--red:#ff7043;--line:#1f3d50}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Heebo,system-ui,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Rubik,Heebo,sans-serif;margin:0;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{position:sticky;top:0;z-index:5;background:#07141df5;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
+.row{display:flex;align-items:center;gap:10px}
+.clk{font:900 44px/1 Rubik;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.clk.late{color:var(--red)}
+.sub{color:var(--soft);font-size:14px}
+.sp{flex:1}
+.bt{min-height:46px;min-width:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font:700 15px Rubik}
+.bt.go{background:var(--green);color:#07141d;border-color:var(--green)}
+.prog{position:relative;height:10px;border-radius:9px;background:#1b3647;margin-top:10px;overflow:hidden}
+.prog i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--green);width:0;transition:width .5s}
+.prog b{position:absolute;inset-block:-2px;width:3px;background:#fff;border-radius:2px;inset-inline-start:0;transition:inset-inline-start .5s}
+.now{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:15px}
+.now b{font-family:Rubik}
+.now .st{font:700 14px Rubik;padding:2px 8px;border-radius:99px;margin-inline-start:6px;white-space:nowrap}
+.ok{background:#8cc63f33;color:var(--green)}.lt{background:#ff704333;color:var(--red)}.er{background:#29b6f633;color:var(--blue)}
+</style>
+<header class="hd">
+ <div class="row">
+  <div><div class="clk" id="clk">00:00</div><div class="sub">מתוך 45:00 · <span id="plan"></span></div></div>
+  <div class="sp"></div>
+  <button class="bt go" id="play" type="button">התחל</button>
+  <button class="bt" id="rst" type="button" aria-label="איפוס השעון">↺</button>
+ </div>
+ <div class="prog" aria-hidden="true"><i id="pf"></i><b id="pm"></b></div>
+ <div class="now" id="now">לחצו "התחל" כשהמפגש מתחיל. סמנו "אני כאן" ליד כל שקף שמגיעים אליו.</div>
+</header>
+
+<style>
+main{padding:14px 14px 0}
+.budget{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);margin-bottom:14px}
+.budget .n{font:900 34px Rubik;font-variant-numeric:tabular-nums}
+.budget .n.over{color:var(--red)}.budget .n.under{color:var(--amber)}.budget .n.even{color:var(--green)}
+.budget p{margin:0;color:var(--soft);font-size:14.5px}
+.stn{border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:12px;overflow:hidden}
+.stn>button{width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;background:none;border:0;text-align:start}
+.stn .k{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#07141d;font:900 18px Rubik}
+.stn.amber .k{background:var(--amber)}
+.stn h2{font-size:19px}
+.stn .t{font:800 18px Rubik;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stn .t small{font-size:12px;color:var(--soft);font-weight:500;display:block;text-align:end}
+.stn .bd{display:none;border-top:1px solid var(--line)}
+.stn.open .bd{display:block}
+.sl{padding:14px 16px;border-bottom:1px solid #17344a}
+.sl:last-child{border-bottom:0}
+.sl.here{background:#12384d;box-shadow:inset 4px 0 0 var(--blue)}
+.sl.done{opacity:.62}
+.sl .top{display:flex;align-items:center;gap:8px}
+.sl h3{font-size:17px;flex:1}
+.sl .no{font:700 13px Rubik;color:var(--soft);white-space:nowrap}
+.mn{display:flex;align-items:center;gap:4px}
+.mn button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font:800 18px Rubik}
+.mn span{min-width:48px;text-align:center;font:800 17px Rubik;font-variant-numeric:tabular-nums}
+.sl ul{margin:8px 0 0;padding-inline-start:20px;color:#d7e6ec}
+.sl li{margin-bottom:4px}
+.sl li b{color:var(--ink)}
+.act{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.act button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font:700 14px Rubik}
+.act .me{border-color:var(--blue);color:var(--blue)}
+.sl textarea{width:100%;margin-top:8px;min-height:64px;border-radius:10px;border:1px solid var(--line);background:#061019;color:var(--ink);font:16px/1.5 Heebo;padding:8px 10px;display:none}
+.sl.note textarea{display:block}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
+.tools button,.tools a{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font:700 15px Rubik;display:grid;place-items:center;text-decoration:none;color:var(--ink)}
+.toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:12px 16px;border-radius:12px;background:var(--green);color:#07141d;font:700 15px Rubik;text-align:center;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.foot{color:#7f9cab;font-size:13px;text-align:center;margin:10px 0 20px}
+</style>
+<main>
+ <div class="budget"><div class="n" id="sum">45</div><p id="sumtx">דקות בתכנון. שנו דקות עם + ו־− ליד כל שקף, והמספר כאן יראה אם יוצאים 45.</p></div>
+ <div id="list"></div>
+ <div class="tools">
+  <button type="button" id="wake">השאר מסך דולק</button>
+  <a href="./" target="_blank" rel="noopener">פתיחת המצגת</a>
+  <button type="button" id="copy">העתקת התכנון</button>
+  <button type="button" id="reset">חזרה לתכנון המקורי</button>
+ </div>
+ <p class="foot">השינויים נשמרים בטלפון הזה בלבד.</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ST=[
+ {n:'מה בניתי, ובכמה זמן',c:'green',s:[
+  {t:'פתיחה',m:1,p:['מי אני בשתי שורות: מורה לתיירות באלוני הבשן.','<b>המטרה:</b> כלים לשבוע הקרוב, לא הרצאה על בינה מלאכותית.']},
+  {t:'המסלול',m:.5,p:['חמש תחנות, 45 דקות.','שאלות הבהרה תוך כדי, שאלות גדולות לסוף.']},
+  {t:'י׳ · התוצר של תשפ״ו',m:1,p:['כל זוג בחר אתר תיירות אמיתי וניתח את הנוכחות הדיגיטלית שלו.','להראות עבודה אחת (Magic Kass), לא את כולן.','5 עבודות, 7 תלמידים.']},
+  {t:'י׳ · איך זה נראה השנה',m:1.5,p:['כל שיעור הוא צעד אחד בבניית האתר. הכול נשמר ומצטבר.','צ׳אטבוט בחלון צד: עוזר רק כשתקועים.','<b>הדשבורד:</b> מי תקוע, מה ההתקדמות, ממצאים שמחכים לאישור.','אם המספרים בדשבורד הם נתוני בדיקה, להגיד את זה.']},
+  {t:'י״א · חבלי הארץ',m:1,p:['7 חבלים, 29 נושאים, 31 סרטוני פתיחה, 106 מושגים.','<b>פתוח לכל מורה במגמה.</b> להזמין להשתמש.']},
+  {t:'י״א · האתר מבפנים',m:.5,p:['שבעה סוגי חומר לכל נושא. הסרטון רץ לבד, לא לעצור.']},
+  {t:'י״ב · טרבל בוסטר',m:1,p:['הטלפון ליד המחשב: רואים מה לעשות, עושים בטרבל בוסטר.','11 שלבים ליום הבחינה, עם המלכודות.']},
+  {t:'כמה זמן זה לקח',m:1,p:['<b>127 שעות</b> ב־54 ימים, מאמצע מאי.','<b>52 שעות</b> הלכו על גרסאות שנזרקו. זה חלק מהדרך, לא כישלון.','הגרסה הסופית של אתר הבגרות: 11 ימים.']},
+  {t:'הגישה',m:.5,p:['הכלי מכין טיוטה, המורה מחליט.','לא צריך לתכנת. צריך להסביר מה רוצים.']}
+ ]},
+ {n:'בדיקת מבחן',c:'green',s:[
+  {t:'שאלת הבגרות והמחוון',m:2,p:['שאלה 4א, אביב תשפ״ד: מסלול טבע ברמת הגולן.','<b>להקריא את המחוון:</b> 30, 15, 15, 40. זה מה שנותנים לכלי.']},
+  {t:'ההדגמה',m:7,p:['<b>אפשרות א:</b> להריץ חי ב־Claude (כפתור בשקף).','<b>אפשרות ב:</b> לתת לסרטון לרוץ ולהסביר כל שלב.','להכין מראש קובץ PDF מוכן למקרה של תקלה.','שלוש תשובות לדוגמה: חזקה, בינונית, חלשה.']},
+  {t:'הכלי שואל',m:3,p:['הכלי לא היה בטוח לגבי חמת גדר והחרמון, ושאל.','<b>לשאול את הקהל:</b> אתם הייתם מורידים נקודות?','הציונים: 7, 3.85, 2.45, ושלוש טעויות נפוצות לשיעור חזרה.']},
+  {t:'לפני שמאשרים',m:2,p:['מספרים במקום שמות.','בודקים מדגם של שלושה מבחנים.','ביטחון זה לא נכונות.']}
+ ]},
+ {n:'מבחן ממתכונת',c:'green',s:[
+  {t:'אותו מבנה, חבל אחר',m:5,p:['שאלה 4 מהגולן הופכת לשאלה חדשה על הגליל.','אותם סעיפים, אותו ניקוד, מחוון באחוזים.']},
+  {t:'איפה הוא טעה',m:2,p:['ראש הנקרה הוצג כגליל, ואצלנו הוא במישור החוף.','המחוון לא שמר על החלוקה המקורית.','<b>המסר:</b> את הבדיקה האחרונה עושה מי שמכיר את החומר.']},
+  {t:'לסטודיו של מט״ח',m:3,p:['כל סעיף נכנס לשאלה פתוחה: שאלה, תשובה לדוגמה, מחוון.','עמוד זכויות יוצרים בסוף כל יחידה, כולל הכלים.']}
+ ]},
+ {n:'צעד ראשון',c:'amber',s:[
+  {t:'חמישה טיפים',m:3,p:['משימה אחת שחוזרת כל שבוע.','נותנים דוגמה. מתקנים בשיחה. שומרים בקשה שעבדה.','<b>אף פעם</b> לא פרטים מזהים.']}
+ ]},
+ {n:'שאלות וערכה',c:'green',s:[
+  {t:'ערכת הבקשות',m:2,p:['ארבע בקשות עם כפתור העתקה.','הקישור לאתר נשלח אחרי המפגש.']},
+  {t:'שאלות',m:8,p:['אם השקט ארוך: "איזו משימה חוזרת הייתם רוצים שכלי כזה יעשה בשבילכם?"','לשמוע מה המורים צריכים. אפשר לפנות אליי דרך שחר.']}
+ ]}
+];
+const KEY='hodesh-tov-notes-v1';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let S={mins:{},done:{},here:null,notes:{},open:{0:true},t0:null,acc:0};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S=Object.assign(S,v)}catch(_){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+const flat=[];ST.forEach((st,i)=>st.s.forEach((sl,j)=>flat.push({id:i+'-'+j,i,j,sl})));
+const mOf=id=>{const f=flat.find(x=>x.id===id);return S.mins[id]??f.sl.m};
+const fmtM=m=>(m%1?m.toFixed(1):String(m)).replace('.0','');
+const total=()=>flat.reduce((a,f)=>a+mOf(f.id),0);
+const stTotal=i=>ST[i].s.reduce((a,_,j)=>a+mOf(i+'-'+j),0);
+const L=document.getElementById('list');
+const render=()=>{
+ L.innerHTML=ST.map((st,i)=>`<section class="stn ${st.c==='amber'?'amber':''} ${S.open[i]?'open':''}" data-i="${i}">
+  <button type="button" class="hdr" aria-expanded="${!!S.open[i]}"><span class="k">${i+1}</span><h2>${esc(st.n)}</h2><span class="t">${fmtM(stTotal(i))}<small>דקות</small></span></button>
+  <div class="bd">${st.s.map((sl,j)=>{const id=i+'-'+j,n=flat.findIndex(f=>f.id===id)+1;return `<div class="sl ${S.here===id?'here':''} ${S.done[id]?'done':''} ${S.notes[id]?'note':''}" data-id="${id}">
+   <div class="top"><span class="no">${n}</span><h3>${esc(sl.t)}</h3><div class="mn"><button type="button" data-d="-0.5" aria-label="פחות זמן">−</button><span>${fmtM(mOf(id))}′</span><button type="button" data-d="0.5" aria-label="יותר זמן">+</button></div></div>
+   <ul>${sl.p.map(p=>`<li>${p}</li>`).join('')}</ul>
+   <div class="act"><button type="button" class="me" data-a="here">אני כאן</button><button type="button" data-a="done">${S.done[id]?'בטל סימון':'דיברתי על זה'}</button><button type="button" data-a="note">הערה</button></div>
+   <textarea placeholder="הערה לעצמי" aria-label="הערה לשקף ${esc(sl.t)}">${esc(S.notes[id]||'')}</textarea>
+  </div>`}).join('')}</div></section>`).join('');
+ const t=total(),el=document.getElementById('sum'),tx=document.getElementById('sumtx');
+ el.textContent=fmtM(t);el.className='n '+(t>45?'over':t<45?'under':'even');
+ tx.textContent=t>45?`חריגה של ${fmtM(t-45)} דקות. כדאי להוריד ממשהו.`:t<45?`נשארו ${fmtM(45-t)} דקות פנויות. אפשר להוסיף לשאלות או להדגמה.`:'בדיוק 45 דקות. מושלם.';
+ document.getElementById('plan').textContent='תכנון '+fmtM(t)+' דק׳';
+ tick();
+};
+L.addEventListener('click',e=>{
+ const h=e.target.closest('.hdr');if(h){const i=h.closest('.stn').dataset.i;S.open[i]=!S.open[i];save();render();return}
+ const sl=e.target.closest('.sl');if(!sl)return;const id=sl.dataset.id;
+ const d=e.target.closest('[data-d]');if(d){S.mins[id]=Math.max(0,mOf(id)+ +d.dataset.d);save();render();return}
+ const a=e.target.closest('[data-a]');if(!a)return;
+ if(a.dataset.a==='here'){S.here=id;S.done[id]=false;const k=flat.findIndex(f=>f.id===id);flat.slice(0,k).forEach(f=>S.done[f.id]=true)}
+ if(a.dataset.a==='done')S.done[id]=!S.done[id];
+ if(a.dataset.a==='note'){sl.classList.toggle('note');sl.querySelector('textarea').focus();return}
+ save();render();
+});
+L.addEventListener('input',e=>{const ta=e.target.closest('textarea');if(!ta)return;S.notes[ta.closest('.sl').dataset.id]=ta.value;save()});
+
+/* שעון והשוואה לתכנון */
+const clk=document.getElementById('clk'),play=document.getElementById('play'),now=document.getElementById('now');
+const elapsed=()=>S.acc+(S.t0?Date.now()-S.t0:0);
+const startOf=id=>{let a=0;for(const f of flat){if(f.id===id)return a;a+=mOf(f.id)}return a};
+function tick(){
+ const ms=elapsed(),min=ms/60000,m=Math.floor(min),s=Math.floor(ms/1000)%60;
+ clk.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');clk.classList.toggle('late',min>45);
+ const t=total()||45;document.getElementById('pf').style.width=Math.min(100,min/45*100)+'%';
+ play.textContent=S.t0?'עצור':(S.acc?'המשך':'התחל');
+ let a=0,cur=flat[flat.length-1];for(const f of flat){if(min<a+mOf(f.id)){cur=f;break}a+=mOf(f.id)}
+ if(!S.t0&&!S.acc)return;
+ let html=`<b>לפי התכנון:</b> ${esc(cur.sl.t)}`;
+ if(S.here){const h=flat.find(f=>f.id===S.here),st0=startOf(S.here),diff=min-st0;
+  const cls=diff>mOf(S.here)+.5?'lt':diff<-.5?'er':'ok',lab=cls==='lt'?`מאחר ${fmtM(Math.round((diff-mOf(S.here))*2)/2)} דק׳`:cls==='er'?`מקדים ${fmtM(Math.round(-diff*2)/2)} דק׳`:'בזמן';
+  html+=`<br><b>אתה ב:</b> ${esc(h.sl.t)}<span class="st ${cls}">${lab}</span>`}
+ now.innerHTML=html;
+}
+setInterval(tick,1000);
+play.onclick=()=>{if(S.t0){S.acc+=Date.now()-S.t0;S.t0=null}else S.t0=Date.now();save();tick()};
+document.getElementById('rst').onclick=()=>{S.t0=null;S.acc=0;S.here=null;S.done={};save();render();now.textContent='השעון אופס.'};
+
+/* כלים */
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
+let lock=null;document.getElementById('wake').onclick=async e=>{try{if(lock){await lock.release();lock=null;e.target.textContent='השאר מסך דולק';return}lock=await navigator.wakeLock.request('screen');e.target.textContent='המסך יישאר דולק';lock.addEventListener('release',()=>{lock=null;e.target.textContent='השאר מסך דולק'})}catch(_){toast('הטלפון לא מאפשר את זה כאן')}};
+document.getElementById('copy').onclick=async()=>{const txt=ST.map((st,i)=>`${i+1}. ${st.n} (${fmtM(stTotal(i))} דק׳)\n`+st.s.map((sl,j)=>{const id=i+'-'+j;return `   - ${sl.t}: ${fmtM(mOf(id))} דק׳`+(S.notes[id]?` | הערה: ${S.notes[id]}`:'')}).join('\n')).join('\n')+`\nסה״כ: ${fmtM(total())} דק׳`;try{await navigator.clipboard.writeText(txt);toast('התכנון הועתק')}catch(_){toast('לא הצלחתי להעתיק')}};
+document.getElementById('reset').onclick=()=>{S.mins={};save();render();toast('חזרנו לתכנון המקורי')};
+render();
+}
+</script>
+</body>
+</html>
