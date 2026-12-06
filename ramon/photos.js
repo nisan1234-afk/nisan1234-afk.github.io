@@ -64,6 +64,55 @@ window.TripPhotos = (() => {
     } finally { if (url) URL.revokeObjectURL(url); }
   }
 
+  async function post(obj) {
+    const r = await fetch(cfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) });
+    const j = await r.json();
+    if (!j.ok) throw new Error('השרת: ' + (j.error || 'שגיאה'));
+    return j;
+  }
+
+  /* וידאו: נשלח ישירות לדרייב בחלקים של 8MB. אם הקליטה נופלת, ממשיכים מאיפה שנעצרו. בלי הגבלת גודל. */
+  async function uploadVideo(file, { day, fresh = false, onProgress } = {}) {
+    await cfgP;
+    const u = user();
+    if (!cfg || !cfg.apiUrl) throw new Error('no server');
+    if (!u) throw new Error('no user');
+    if (!file.size) throw new Error('המצלמה לא החזירה קובץ. נסו שוב');
+    let lat = null, lon = null;
+    const recent = Date.now() - (file.lastModified || 0) < 15 * 60 * 1000;
+    if (fresh || recent) { const h = await here(); if (h) [lat, lon] = h; }
+    const taken = fresh ? new Date() : new Date(file.lastModified || Date.now());
+    const mime = /^video\//.test(file.type) ? file.type : 'video/mp4';
+    const meta = { tripId: cfg.tripId, userId: u.id, userName: u.name, day, lat: lat ?? '', lon: lon ?? '', takenAt: taken.toISOString() };
+    const { uploadUrl } = await post({ action: 'startUpload', ...meta, mime, size: file.size, name: file.name, origin: location.origin });
+    const CH = 8 * 1024 * 1024, total = file.size;
+    let off = 0, fails = 0, done = null;
+    while (!done) {
+      const end = Math.min(off + CH, total);
+      try {
+        const r = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${off}-${end - 1}/${total}` }, body: file.slice(off, end) });
+        if (r.status === 200 || r.status === 201) { done = await r.json(); break; }
+        if (r.status !== 308) throw new Error('drive ' + r.status);
+        const rg = r.headers.get('Range');
+        off = rg ? Number(rg.split('-')[1]) + 1 : end;
+        fails = 0;
+        if (onProgress) onProgress(off / total);
+      } catch (e) {
+        if (++fails > 8) throw new Error('ההעלאה נעצרה. בדקו קליטה ונסו שוב');
+        await new Promise(r => setTimeout(r, Math.min(30000, 1500 * 2 ** fails)));
+        try {
+          const q = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes */${total}` } });
+          if (q.status === 200 || q.status === 201) { done = await q.json(); break; }
+          const rg = q.headers.get('Range');
+          if (q.status === 308) off = rg ? Number(rg.split('-')[1]) + 1 : (rg === null && off === 0 ? 0 : off);
+        } catch (e2) {}
+      }
+    }
+    if (onProgress) onProgress(1);
+    const j = await post({ action: 'finishUpload', ...meta, fileId: done.id });
+    return j.photo;
+  }
+
   /* fresh = צולמה עכשיו במצלמה. אז המיקום הנוכחי הוא מיקום התמונה. */
   async function upload(file, { day, fresh = false, caption = '' } = {}) {
     await cfgP;
@@ -109,5 +158,5 @@ window.TripPhotos = (() => {
     if (!j.ok) throw new Error(j.error || 'delete failed');
   }
 
-  return { ready, user, setUser, list, upload, remove, thumb, config: () => cfg };
+  return { ready, user, setUser, list, upload, uploadVideo, remove, thumb, config: () => cfg };
 })();

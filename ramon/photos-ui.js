@@ -25,6 +25,10 @@ window.TripPhotoUI = (() => {
   .ph-lb{position:fixed;inset:0;z-index:4000;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px;color:#fff;font:15px Heebo,sans-serif}
   .ph-lb.show{display:flex}
   .ph-lb img{max-width:100%;max-height:78vh;border-radius:10px;object-fit:contain}
+  .ph-lb iframe{width:min(96vw,900px);height:min(70vh,520px);border:0;border-radius:10px;background:#000}
+  .ph-strip button.vid,.ph-pin.vid{position:relative}
+  .ph-strip button.vid::after,.ph-pin.vid::after{content:'▶';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 1px 6px #000a;background:#0003;border-radius:inherit}
+  .ph-pin.vid::after{font-size:14px}
   .ph-lb .cap{margin-top:10px;text-align:center}
   .ph-lb .x{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;font-size:28px;background:none;border:0;color:#fff;min-width:44px;min-height:44px;cursor:pointer}
   .ph-lb .nav{position:absolute;top:50%;font-size:34px;background:#0006;border:0;color:#fff;width:48px;height:64px;border-radius:12px;cursor:pointer}
@@ -41,23 +45,25 @@ window.TripPhotoUI = (() => {
       <dialog class="ph-dlg" id="phDlg" aria-labelledby="phT">
         <h2 id="phT">תמונה מהטיול</h2>
         <div id="phName"><label for="phNameIn">איך קוראים לך? (פעם אחת)</label><input type="text" id="phNameIn" autocomplete="name" maxlength="40"></div>
-        <div class="ph-row"><button id="phCam">📷 לצלם עכשיו</button><button class="sec" id="phGal">🖼️ מהגלריה</button></div>
-        <div class="ph-small">התמונות נשמרות בתיקייה משותפת לכל המשתתפים, עם המקום שבו צולמו.</div>
+        <div class="ph-row"><button id="phCam">📷 לצלם תמונה</button><button id="phVid">🎥 לצלם וידאו</button></div>
+        <div class="ph-row"><button class="sec" id="phGal">🖼️ מהגלריה (תמונות וסרטונים)</button></div>
+        <div class="ph-small">התמונות והסרטונים נשמרים בתיקייה משותפת לכל המשתתפים, עם המקום שבו צולמו. סרטון ארוך עולה לאט בלי קליטה טובה, אפשר להעלות בערב בחאן.</div>
         <div class="ph-row"><button class="sec" id="phClose">סגירה</button></div>
       </dialog>
       <input type="file" id="phCamIn" accept="image/*" capture="environment" hidden>
-      <input type="file" id="phGalIn" accept="image/*" multiple hidden>
+      <input type="file" id="phVidIn" accept="video/*" capture="environment" hidden>
+      <input type="file" id="phGalIn" accept="image/*,video/*" multiple hidden>
       <div class="ph-toast" id="phToast" role="status"></div>
-      <div class="ph-lb" id="phLb" role="dialog" aria-modal="true" aria-label="תמונה"><button class="x" id="phX" aria-label="סגירה">✕</button><button class="nav prev" id="phPrev" aria-label="הקודמת">›</button><img id="phImg" alt=""><button class="nav next" id="phNext" aria-label="הבאה">‹</button><div class="cap" id="phCap"></div><button class="del" id="phDel" hidden>🗑 למחוק את התמונה</button></div>`;
+      <div class="ph-lb" id="phLb" role="dialog" aria-modal="true" aria-label="תמונה"><button class="x" id="phX" aria-label="סגירה">✕</button><button class="nav prev" id="phPrev" aria-label="הקודמת">›</button><img id="phImg" alt=""><iframe id="phVidF" hidden allow="autoplay; fullscreen" allowfullscreen title="סרטון"></iframe><button class="nav next" id="phNext" aria-label="הבאה">‹</button><div class="cap" id="phCap"></div><button class="del" id="phDel" hidden>🗑 למחוק את התמונה</button></div>`;
     document.body.appendChild(wrap);
     const $ = id => document.getElementById(id);
     const toast = (t, ms) => { const e = $('phToast'); e.textContent = t; e.classList.toggle('show', !!t); clearTimeout(e._t); if (ms) e._t = setTimeout(() => e.classList.remove('show'), ms); };
     let lbList = [], lbI = 0;
     const delBtn = () => $('phDel');
     const lbShow = i => { lbI = (i + lbList.length) % lbList.length; const p = lbList[lbI];
-      delBtn().hidden = !p.mine; delBtn().classList.remove('sure'); delBtn().textContent = '🗑 למחוק את התמונה'; $('phImg').src = P.thumb(p.fileId, 1600); $('phImg').alt = `תמונה של ${p.userName}`; $('phCap').textContent = `${p.userName} · ${DAYNAME[p.day] || ''} · ${when(p.takenAt)}`; };
+      delBtn().hidden = !p.mine; delBtn().classList.remove('sure'); delBtn().textContent = '🗑 למחוק את התמונה'; const v = p.kind === 'video'; $('phImg').hidden = v; $('phVidF').hidden = !v; $('phVidF').src = v ? `https://drive.google.com/file/d/${encodeURIComponent(p.fileId)}/preview` : 'about:blank'; if (!v) $('phImg').src = P.thumb(p.fileId, 1600); $('phImg').alt = `תמונה של ${p.userName}`; $('phCap').textContent = `${p.userName} · ${DAYNAME[p.day] || ''} · ${when(p.takenAt)}`; };
     const openLb = (list, i) => { lbList = list; lbShow(i); $('phLb').classList.add('show'); $('phX').focus(); };
-    const closeLb = () => { $('phLb').classList.remove('show'); $('phImg').src = ''; };
+    const closeLb = () => { $('phLb').classList.remove('show'); $('phImg').src = ''; $('phVidF').src = 'about:blank'; };
     $('phX').onclick = closeLb; $('phPrev').onclick = () => lbShow(lbI - 1); $('phNext').onclick = () => lbShow(lbI + 1);
     $('phLb').addEventListener('click', e => { if (e.target.id === 'phLb') closeLb(); });
     $('phDel').onclick = async () => {
@@ -91,14 +97,14 @@ window.TripPhotoUI = (() => {
         layer.clearLayers();
         sorted.forEach((p, i) => {
           if (p.lat === '' || p.lon === '' || p.lat == null) return;
-          L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="ph-pin" style="border-color:${colors[p.day] || '#fff'};background-image:url('${P.thumb(p.fileId, 120)}')"></div>`, iconSize: [38, 38], iconAnchor: [19, 19] }), zIndexOffset: 500 })
+          L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="ph-pin${p.kind === 'video' ? ' vid' : ''}" style="border-color:${colors[p.day] || '#fff'};background-image:url('${P.thumb(p.fileId, 120)}')"></div>`, iconSize: [38, 38], iconAnchor: [19, 19] }), zIndexOffset: 500 })
             .addTo(layer).bindTooltip(`${esc(p.userName)} · ${when(p.takenAt)}`).on('click', () => s.openLb(sorted, i));
         });
       }
       if (o.strip) {
         const n = sorted.length;
         if (o.count) o.count.textContent = n ? `(${n})` : '';
-        o.strip.innerHTML = n ? [...sorted].reverse().map((p, k) => `<button data-i="${n - 1 - k}" aria-label="תמונה של ${esc(p.userName)}" style="background-image:url('${P.thumb(p.fileId, 240)}')"></button>`).join('')
+        o.strip.innerHTML = n ? [...sorted].reverse().map((p, k) => `<button data-i="${n - 1 - k}" class="${p.kind === 'video' ? 'vid' : ''}" aria-label="תמונה של ${esc(p.userName)}" style="background-image:url('${P.thumb(p.fileId, 240)}')"></button>`).join('')
           : '<div class="empty">עוד אין תמונות. אפשר להיות הראשונים 📷</div>';
         o.strip.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) s.openLb(sorted, +b.dataset.i); };
       }
@@ -109,10 +115,15 @@ window.TripPhotoUI = (() => {
       const day = o.getDay();
       let ok = 0, bad = 0, why = '';
       for (let i = 0; i < files.length; i++) {
-        s.toast(files.length > 1 ? `מעלה תמונה ${i + 1} מתוך ${files.length}…` : 'מעלה את התמונה…');
-        try { await P.upload(files[i], { day, fresh }); ok++; } catch (e) { bad++; why = (e && e.message) || String(e); console.error('upload', e); }
+        const f = files[i], isV = /^video\//.test(f.type) || /\.(mp4|mov|3gp|webm|mkv)$/i.test(f.name);
+        const lbl = (isV ? 'סרטון' : 'תמונה') + (files.length > 1 ? ` ${i + 1} מתוך ${files.length}` : '');
+        s.toast(`מעלה ${lbl}…`);
+        try {
+          if (isV) await P.uploadVideo(f, { day, fresh, onProgress: x => s.toast(`מעלה ${lbl}… ${Math.round(x * 100)}% (${Math.round(f.size / 1048576)}MB)`) });
+          else await P.upload(f, { day, fresh });
+          ok++; } catch (e) { bad++; why = (e && e.message) || String(e); console.error('upload', e); }
       }
-      s.toast(bad ? `הועלו ${ok}, ${bad} לא הצליחו. ${why === 'Failed to fetch' ? 'אין חיבור. נסו שוב כשיש קליטה.' : 'סיבה: ' + why}` : (ok > 1 ? `הועלו ${ok} תמונות ✓` : 'התמונה הועלתה ✓'), 4000);
+      s.toast(bad ? `הועלו ${ok}, ${bad} לא הצליחו. ${why === 'Failed to fetch' ? 'אין חיבור. נסו שוב כשיש קליטה.' : 'סיבה: ' + why}` : (ok > 1 ? `הועלו ${ok} קבצים ✓` : 'הועלה ✓'), 4000);
       refresh();
     }
 
@@ -132,6 +143,8 @@ window.TripPhotoUI = (() => {
     if (!s.wired) {
       s.wired = true;
       $('phCam').onclick = () => { if (!needName()) return; $('phDlg').close(); $('phCamIn').value = ''; $('phCamIn').click(); };
+      $('phVid').onclick = () => { if (!needName()) return; $('phDlg').close(); $('phVidIn').value = ''; $('phVidIn').click(); };
+      $('phVidIn').onchange = e => { const f = [...e.target.files]; if (f.length) s.active(f, true); };
       $('phGal').onclick = () => { if (!needName()) return; $('phDlg').close(); $('phGalIn').value = ''; $('phGalIn').click(); };
       $('phClose').onclick = () => $('phDlg').close();
       $('phCamIn').onchange = e => { const f = [...e.target.files]; if (f.length) s.active(f, true); };
