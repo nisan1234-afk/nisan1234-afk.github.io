@@ -44,6 +44,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-u
 .go{display:none;margin-top:6px;font:600 14px Heebo,sans-serif;color:var(--c);text-decoration:none}
 .poi.on .go{display:inline-block}
 .area{display:block;padding:12px 10px;margin:8px 0;border-radius:12px;background:color-mix(in srgb,var(--c) 10%,#fff);border-inline-start:5px solid var(--c);cursor:pointer}.area h3{margin:0;font-size:16px}.area .meta{margin-top:2px}.area p{margin:4px 0 0;font-size:15px;display:none}.area.on p{display:block}.area .src{display:none}.area.on .src{display:block}
+.phs h2{margin:4px 2px 0;font-size:16px}.phs{border-bottom:1px solid var(--line)}
+.fab .ph-btn{background:#2b2118;color:#fff}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-inline-end:6px;background:#fff}
 </style>
 </head>
@@ -54,12 +56,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-u
 </div>
 <div id="map" role="region" aria-label="מפת המסלול"></div>
 <div class="status" id="status" role="status"></div>
-<div class="fab"><button id="loc" aria-pressed="false">📍 איפה אני</button><button id="fit">כל המסלול</button></div>
+<div class="fab"><button id="phBtn" class="ph-btn">📷 תמונה</button><button id="loc" aria-pressed="false">📍 איפה אני</button><button id="fit">כל המסלול</button></div>
 <section class="sheet" aria-label="נקודות עניין">
   <button class="grab" id="grab" aria-label="הגדלה או הקטנה של הרשימה"><span></span></button>
-  <div class="list" id="list"></div>
+  <div class="list"><div class="phs"><h2>📷 תמונות מהיום <span id="phCount"></span></h2><div class="ph-strip" id="phStrip"></div></div><div id="list"></div></div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="photos.js"></script>
+<script src="photos-ui.js"></script>
 <script>
 {
 const COL={day1:'#c2410c',day2:'#6d28d9',day3:'#0f766e'};
@@ -73,6 +77,7 @@ L.control.zoom({position:'topleft'}).addTo(map);
 L.tileLayer('https://israelhiking.osm.org.il/Hebrew/Tiles/{z}/{x}/{y}.png',{maxZoom:16,attribution:'© Israel Hiking Map · OpenStreetMap'}).addTo(map);
 let TOT=0,pts=[],cum=[],pois=[],areas=[],seg=null,marks=[],line,meM=null,meC=null,watch=null,follow=false,sel=-1;
 const st=document.getElementById('status');
+TripPhotoUI.mount({map,getDay:()=>key,onlyDay:key,button:document.getElementById('phBtn'),strip:document.getElementById('phStrip'),count:document.getElementById('phCount'),colors:COL});
 const say=t=>{st.textContent=t;st.classList.toggle('show',!!t)};
 function nearestKm(ll){let bi=0,bd=1e9;for(let i=0;i<pts.length;i+=2){const d=hav(ll,pts[i]);if(d<bd){bd=d;bi=i}}return{km:cum[bi],off:bd}}
 function pickA(i){document.querySelectorAll('.poi').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.area').forEach((e,j)=>e.classList.toggle('on',j===i));const a=areas[i];if(seg)map.removeLayer(seg);const ix=cum.map((k,j)=>j).filter(j=>cum[j]*TOT/cum[cum.length-1]>=a.fromKm&&cum[j]*TOT/cum[cum.length-1]<=a.toKm);if(ix.length>1){seg=L.polyline(ix.map(j=>pts[j]),{color:'#facc15',weight:10,opacity:.55}).addTo(map);seg.bringToBack();follow=false;map.flyToBounds(seg.getBounds(),{padding:[30,30],duration:.6})}}

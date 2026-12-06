@@ -1,0 +1,81 @@
+/* תמונות הטיול: העלאה מהמצלמה או מהגלריה, רשימה, וכתובות תצוגה.
+   ההגדרות (כתובת השרת ומזהה הטיול) נטענות מ-config.json, לא קבועות בקוד. */
+window.TripPhotos = (() => {
+  let cfg = null;
+  const cfgP = fetch('config.json', { cache: 'no-store' }).then(r => r.json()).then(c => (cfg = c));
+  const LS = 'tripUser';
+
+  function user() {
+    let u = null;
+    try { u = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
+    return u && u.name ? u : null;
+  }
+  function setUser(name) {
+    const old = user();
+    const u = { id: (old && old.id) || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()), name: String(name).trim().slice(0, 40) };
+    try { localStorage.setItem(LS, JSON.stringify(u)); } catch (e) {}
+    return u;
+  }
+  async function ready() { await cfgP; return !!(cfg && cfg.apiUrl); }
+
+  const thumb = (id, w = 400) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`;
+
+  async function list() {
+    await cfgP;
+    if (!cfg || !cfg.apiUrl) return [];
+    const r = await fetch(`${cfg.apiUrl}?action=list&tripId=${encodeURIComponent(cfg.tripId)}`);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'list failed');
+    return j.photos;
+  }
+
+  function here(timeout = 8000) {
+    return new Promise(res => {
+      if (!('geolocation' in navigator)) return res(null);
+      navigator.geolocation.getCurrentPosition(p => res([p.coords.latitude, p.coords.longitude]), () => res(null),
+        { enableHighAccuracy: true, timeout, maximumAge: 60000 });
+    });
+  }
+
+  async function exifInfo(file) {
+    try {
+      if (!window.exifr) return {};
+      const t = await window.exifr.parse(file, ['DateTimeOriginal', 'GPSLatitude', 'GPSLongitude', 'GPSLatitudeRef', 'GPSLongitudeRef']);
+      const g = await window.exifr.gps(file).catch(() => null);
+      return { lat: g && g.latitude, lon: g && g.longitude, taken: t && t.DateTimeOriginal ? new Date(t.DateTimeOriginal) : null };
+    } catch (e) { return {}; }
+  }
+
+  async function shrink(file, max = 1920, q = 0.82) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', q).split(',')[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* fresh = צולמה עכשיו במצלמה. אז המיקום הנוכחי הוא מיקום התמונה. */
+  async function upload(file, { day, fresh = false, caption = '' } = {}) {
+    await cfgP;
+    const u = user();
+    if (!cfg || !cfg.apiUrl) throw new Error('no server');
+    if (!u) throw new Error('no user');
+    const ex = await exifInfo(file);
+    let lat = ex.lat, lon = ex.lon, taken = ex.taken;
+    const recent = Date.now() - (file.lastModified || 0) < 15 * 60 * 1000;
+    if ((lat == null || lon == null) && (fresh || recent)) { const h = await here(); if (h) [lat, lon] = h; }
+    if (!taken) taken = fresh ? new Date() : new Date(file.lastModified || Date.now());
+    const data = await shrink(file);
+    const body = JSON.stringify({ action: 'upload', tripId: cfg.tripId, userId: u.id, userName: u.name, day, lat: lat ?? '', lon: lon ?? '', takenAt: taken.toISOString(), mime: 'image/jpeg', data, caption });
+    const r = await fetch(cfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'upload failed');
+    return j.photo;
+  }
+
+  return { ready, user, setUser, list, upload, thumb, config: () => cfg };
+})();

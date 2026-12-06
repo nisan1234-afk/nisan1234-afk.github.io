@@ -65,9 +65,13 @@ h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:800;text
 footer{padding:22px max(4vw,16px) 30px;color:var(--mute);font-size:14px}
 </style>
 <section class="day" id="day" aria-live="polite"></section>
-<footer>הדף מתעדכן לקראת הטיול. בהמשך יתווספו לו לינה, אוכל, ציוד ולוח זמנים.</footer>
+<style>.phot{margin:14px max(4vw,16px) 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px clamp(16px,3vw,28px)}.phot .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.phot h2{margin:0;font-size:clamp(20px,4vw,26px)}</style>
+<section class="phot" aria-labelledby="phH"><div class="hd"><h2 id="phH">📷 תמונות מהטיול <span id="phCount"></span></h2><button class="ph-btn" id="phBtn">📷 לצלם או להעלות</button></div><div class="ph-strip" id="phStrip"></div></section>
+<footer>הדף מתעדכן לקראת הטיול. תמונות שמעלים כאן נשמרות בתיקייה משותפת ומופיעות על המפה במקום שבו צולמו.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="photos.js"></script>
+<script src="photos-ui.js"></script>
 <script>
 {
 const DAYS=[
@@ -81,6 +85,8 @@ const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZ
 ihm.addTo(map);
 L.control.layers({'מפת טיולים':ihm,'מפת דרכים':osm},null,{position:'topleft'}).addTo(map);
 let data=null,layers={},cur=0,alt=false;
+const byDate={'2026-12-08':'day1','2026-12-09':'day2','2026-12-10':'day3'};
+TripPhotoUI.mount({map,getDay:()=>byDate[new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})]||DAYS[cur].key,button:document.getElementById('phBtn'),strip:document.getElementById('phStrip'),count:document.getElementById('phCount'),colors:{day1:'#c2410c',day2:'#6d28d9',day3:'#0f766e'}});
 const tabs=document.getElementById('tabs'),day=document.getElementById('day');
 tabs.innerHTML=DAYS.map((d,i)=>`<button class="tab" role="tab" id="t${i}" aria-selected="false"><span class="dot" style="background:${d.hex}"></span>${d.name} · ${d.date}</button>`).join('');
 const fmt=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('he-IL');
