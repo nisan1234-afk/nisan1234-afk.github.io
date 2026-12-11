@@ -1,0 +1,60 @@
+/* Scroll motion layer for the tayarut catalogs ("Apple-style").
+   Everything here applies only under html.mo, which is set when the visitor
+   has not asked for reduced motion. Without it the page is the plain static catalog. */
+
+/* reading-progress line */
+.mo-progress{position:fixed;top:0;inset-inline:0;height:3px;z-index:50;pointer-events:none;
+  background:linear-gradient(to left,var(--olive,#3e4d34),var(--rust,#9e4225));
+  transform-origin:right center;transform:scaleX(0)}
+
+/* sticky bar gains a shadow once it is stuck */
+.bar{transition:box-shadow .3s ease}
+.bar.stuck{box-shadow:0 6px 18px rgba(40,54,31,.10)}
+.rchip.cur{background:var(--olive-d,#28361f);color:#fff;border-color:var(--olive-d,#28361f)}
+.rchip.cur span{background:rgba(255,255,255,.2)}
+.rchip{transition:background .25s ease,color .25s ease,border-color .25s ease}
+
+html.mo .hero .wrap>div:first-child{will-change:transform,opacity}
+
+/* ---- intro of the hero (on load) ---- */
+html.mo .hero .pill,
+html.mo .hero .sub,
+html.mo .hero .lead,
+html.mo .hero .btns,
+html.mo .hero .stat{opacity:0;transform:translateY(22px);filter:blur(6px)}
+html.mo .hero h1 .w{display:inline-block;opacity:0;transform:translateY(.55em);filter:blur(8px)}
+html.mo.mo-in .hero .pill,
+html.mo.mo-in .hero .sub,
+html.mo.mo-in .hero .lead,
+html.mo.mo-in .hero .btns,
+html.mo.mo-in .hero .stat,
+html.mo.mo-in .hero h1 .w{opacity:1;transform:none;filter:none;
+  transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0s),filter .9s ease var(--d,0s)}
+
+html.mo .himg{clip-path:inset(8% 8% 8% 8% round 28px);transform:scale(1.12);opacity:0}
+html.mo.mo-in .himg{clip-path:inset(0 0 0 0 round 18px);transform:scale(1);opacity:1;
+  transition:clip-path 1.4s cubic-bezier(.2,.7,.2,1) .25s,transform 1.6s cubic-bezier(.2,.7,.2,1) .25s,opacity .8s ease .25s}
+html.mo .himg.par{transition:none}
+
+/* ---- reveal on scroll ---- */
+html.mo .rv{opacity:0;transform:translateY(36px);
+  transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+html.mo .rv.rv-s{transform:translateY(18px) translateX(-14px)}
+html.mo .rv.rv-z{transform:translateY(16px) scale(.94)}
+html.mo .rv.on{opacity:1;transform:none}
+
+/* region card: image zooms out while scrolling, title wipes up */
+.rimg{position:relative;overflow:hidden}
+.rimg-in{position:absolute;inset:-2px;background-size:cover;background-position:center;will-change:transform}
+html.mo .rcard .rtext h2{clip-path:inset(0 0 100% 0);transform:translateY(.4em)}
+html.mo .rcard.on .rtext h2{clip-path:inset(0 0 -10% 0);transform:none;
+  transition:clip-path 1s cubic-bezier(.2,.7,.2,1) .15s,transform 1s cubic-bezier(.2,.7,.2,1) .15s}
+
+/* topic rows lift a little on hover */
+html.mo .topic{transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0s),box-shadow .25s ease,border-color .25s ease}
+html.mo .topic.on:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(40,54,31,.08)}
+
+@media (prefers-reduced-motion:reduce){.mo-progress{display:none}}
+
+/* keep the drifting hero image inside the hero */
+html.mo .hero{overflow:hidden}

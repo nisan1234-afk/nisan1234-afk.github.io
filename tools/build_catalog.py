@@ -240,6 +240,9 @@ page = f"""<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>{CSS}</style>
+<link rel="stylesheet" href="/tayarut/assets/motion.css">
+<script>if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){{document.documentElement.classList.add('mo');setTimeout(function(){{if(!window.__mo)document.documentElement.classList.remove('mo')}},3000)}}</script>
+<script src="/tayarut/assets/motion.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
