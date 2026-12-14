@@ -104,6 +104,8 @@
   var state = { bank:null, part:null, topic:'all', q:null, mode:'text', image:null, history:[] };
 
   // מזהה מכשיר אנונימי (בלי שמות) – רק לספירה כמה תלמידים תרגלו
+  var student = '';
+  try { student = localStorage.getItem('civ_student') || ''; } catch(e){}
   var device = 'd-' + Math.random().toString(36).slice(2,10);
   try { device = localStorage.getItem('civ_device') || device; localStorage.setItem('civ_device', device); } catch(e){}
 
@@ -147,9 +149,23 @@
     var b = e.target.closest && e.target.closest('[data-say]'); if(!b) return; say(b.dataset.say, b);
   });
 
+  /* ---------- כניסה ---------- */
+  function login(){
+    app.innerHTML = '<div class="card"><h2>ברוכים הבאים 👋</h2><p class="muted small">כתבו שם פרטי ושם משפחה. המורה תראה כמה תרגלתם ובמה כדאי להתחזק.</p>'+
+      '<input id="sname" autocomplete="name" placeholder="שם מלא" value="'+esc(student)+'" style="width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;font-size:18px">'+
+      '<div class="row" style="margin-top:12px"><button class="btn" id="sgo">כניסה</button></div><div id="smsg"></div></div>';
+    var inp = document.getElementById('sname');
+    function go2(){ var v = inp.value.trim().replace(/\s+/g,' ');
+      if(v.split(' ').length < 2 || v.length < 4){ document.getElementById('smsg').innerHTML = errBox('כתבו שם פרטי ושם משפחה.'); return; }
+      student = v; try{ localStorage.setItem('civ_student', v); }catch(e){} state.history=[]; go(home); }
+    document.getElementById('sgo').onclick = go2;
+    inp.onkeydown = function(e){ if(e.key==='Enter') go2(); };
+  }
+
   /* ---------- בית ---------- */
   function home(){
-    var h = '<div class="card"><h2>מה מתרגלים היום?</h2><p class="muted small">בוחרים סוג שאלה כמו בבחינה. אפשר לענות בהקלדה או לכתוב על דף ולצלם.</p><div class="parts">';
+    var h = '<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px"><span>שלום <b>'+esc(student)+'</b></span><button class="say" id="chg">החלפת שם</button></div>';
+    h += '<div class="card"><h2>מה מתרגלים היום?</h2><p class="muted small">בוחרים סוג שאלה כמו בבחינה. אפשר לענות בהקלדה או לכתוב על דף ולצלם.</p><div class="parts">';
     state.bank.parts.forEach(function(p){
       var n = state.bank.questions.filter(function(q){return q.part===p.id;}).length;
       h += '<button class="part" data-part="'+p.id+'"><div class="pts">'+p.points+'<small>נק׳</small></div><div><b>'+esc(p.name)+'</b><span>'+n+' שאלות מבגרות · אפשר גם שאלה חדשה</span></div></button>';
@@ -160,6 +176,7 @@
     h += '<p class="muted">השנה אין שאלת אשכול.</p></div></details>';
     app.innerHTML = h;
     app.querySelectorAll('.part').forEach(function(b){ b.onclick = function(){ state.part = b.dataset.part; go(partMenu); }; });
+    document.getElementById('chg').onclick = function(){ go(login); };
   }
 
   /* ---------- תפריט סוג שאלה ---------- */
@@ -244,7 +261,7 @@
 
   function send(){
     var btn = document.getElementById('send'), res = document.getElementById('res');
-    var body = { action:'grade', questionId: state.q.id, device: device };
+    var body = { action:'grade', questionId: state.q.id, device: device, student: student };
     if(state.mode==='text'){
       var a = document.getElementById('ans').value.trim();
       if(a.length<15){ res.innerHTML = errBox('כתבו תשובה מלאה יותר לפני הבדיקה.'); return; }
@@ -290,7 +307,7 @@
 
   /* ---------- מורה ---------- */
   function teacher(){
-    app.innerHTML = '<div class="card"><h2>דף המורה</h2><p class="muted small">רואים כמה תרגלו, באילו סוגי שאלות, ומה הרכיב החלש. בלי שמות תלמידים.</p>'+
+    app.innerHTML = '<div class="card"><h2>דף המורה</h2><p class="muted small">רואים כמה תרגלו, באילו סוגי שאלות, ולכל תלמיד: כמה שאלות עשה, ממוצע, ובאילו מיומנויות הוא חזק או חלש.</p>'+
       '<input id="tk" type="password" placeholder="סיסמת מורה" style="width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px"><div class="row" style="margin-top:10px"><button class="btn" id="tgo">כניסה</button></div><div id="tres"></div></div>';
     document.getElementById('tgo').onclick = function(){
       var out = document.getElementById('tres'); out.innerHTML = loading('טוען…');
@@ -302,24 +319,30 @@
         Object.keys(s.weakest).sort(function(a,b){return s.weakest[b]-s.weakest[a];}).forEach(function(k){ h += '<div class="stat"><span>'+esc(k)+'</span><b>'+s.weakest[k]+'</b></div>'; });
         h += '<h3 style="margin-top:14px">לפי יום</h3>';
         Object.keys(s.byDay).forEach(function(k){ h += '<div class="stat"><span>'+esc(k)+'</span><b>'+s.byDay[k]+'</b></div>'; });
-        h += '<h3 style="margin-top:18px">הקראת שאלות (התאמה)</h3><p class="muted small">ההקראה פתוחה רק לתלמידים שמקבלים ממך קישור אישי. אפשר לבטל קישור בכל רגע.</p>';
-        h += '<div class="row"><input id="clabel" placeholder="למי (לא חובה, נשמר רק אצלך בגיליון)" style="flex:1 1 200px;padding:12px;border:1.5px solid var(--line);border-radius:12px"><button class="btn" id="cadd">קישור חדש</button></div><div id="clist"></div>';
+        h += '<h3 style="margin-top:18px">לפי תלמיד</h3>';
+        if(!(s.byStudent||[]).length) h += '<p class="muted small">עוד אין תרגולים עם שם.</p>';
+        (s.byStudent||[]).forEach(function(st){
+          var sk = Object.keys(st.skills).map(function(k){ return k+' '+st.skills[k]+'%'; }).join(' · ');
+          h += '<details style="margin-top:8px"><summary>'+esc(st.name)+' · '+st.n+' שאלות · ממוצע '+st.avg+'%</summary><div class="small" style="margin-top:6px">'+
+            '<p><b>חזק ב:</b> '+esc(st.strong||'—')+' · <b>לחזק:</b> '+esc(st.weak||'—')+'</p>'+
+            '<p><b>מיומנויות:</b> '+esc(sk||'—')+'</p>'+
+            '<p><b>לפי פרק:</b> '+state.bank.parts.filter(function(p){return st.parts[p.id];}).map(function(p){ return esc(p.name)+' '+st.parts[p.id].avg+'% ('+st.parts[p.id].n+')'; }).join(' · ')+'</p>'+
+            '<p class="muted">עדכון אחרון: '+esc(st.last)+(st.photos? ' · '+st.photos+' בצילום':'')+'</p></div></details>';
+        });
+        if((s.byStudent||[]).length) h += '<div class="row" style="margin-top:10px"><button class="btn alt" id="csv">הורדת הדוח לאקסל</button></div>';
         out.innerHTML = h;
         var key = document.getElementById('tk').value;
-        function draw(list){
-          var base = location.origin + location.pathname;
-          document.getElementById('clist').innerHTML = list.length ? list.map(function(c){
-            var link = base + '?code=' + c.code;
-            return '<div class="stat" style="align-items:center;gap:8px"><span>'+(esc(c.label)||'ללא שם')+'<br><a class="small" href="'+esc(link)+'" target="_blank">'+esc(link)+'</a></span><span><button class="say" data-copy="'+esc(link)+'">העתקה</button><button class="say" data-rev="'+esc(c.code)+'">ביטול</button></span></div>';
-          }).join('') : '<p class="muted small">עוד אין קישורים.</p>';
-        }
-        function codes(op, extra){ var b={action:'codes', key:key, op:op}; for(var k in extra) b[k]=extra[k]; return api(b).then(draw).catch(function(e){ document.getElementById('clist').innerHTML = errBox(e); }); }
-        codes('list', {});
-        document.getElementById('cadd').onclick = function(){ codes('add', {label: document.getElementById('clabel').value}); document.getElementById('clabel').value=''; };
-        document.getElementById('clist').onclick = function(e){
-          var c = e.target.closest('[data-copy]'), r = e.target.closest('[data-rev]');
-          if(c){ navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy); c.textContent='הועתק ✓'; }
-          if(r){ codes('revoke', {target:r.dataset.rev}); }
+        var csvBtn = document.getElementById('csv');
+        if(csvBtn) csvBtn.onclick = function(){
+          var skills = ['ציין','הצג','צטט','הסבר','טענה','נימוק'];
+          var head = ['שם','שאלות','ממוצע %','חזק ב','לחזק','עדכון אחרון'].concat(state.bank.parts.map(function(p){return p.name;})).concat(skills);
+          var lines = [head].concat(s.byStudent.map(function(st){
+            return [st.name, st.n, st.avg, st.strong, st.weak, st.last]
+              .concat(state.bank.parts.map(function(p){ return st.parts[p.id] ? st.parts[p.id].avg+'% ('+st.parts[p.id].n+')' : ''; }))
+              .concat(skills.map(function(k){ return st.skills[k]!==undefined ? st.skills[k]+'%' : ''; }));
+          })).map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff'+lines], {type:'text/csv;charset=utf-8'}));
+          a.download = 'דוח אזרחות.csv'; document.body.appendChild(a); a.click(); a.remove();
         };
       }).catch(function(e){ out.innerHTML = errBox(e); });
     };
@@ -330,7 +353,7 @@
   if(!C.API_URL || C.API_URL.indexOf('http')!==0){ app.innerHTML = errBox('האתר עוד לא מחובר לשרת.'); return; }
   app.innerHTML = loading('טוען את מאגר השאלות…');
   Promise.all([api({action:'bank'}), api({action:'me', code:code}).catch(function(){return {tts:false};})])
-    .then(function(res){ state.bank=res[0]; state.tts=!!res[1].tts;  go(isTeacher?teacher:home); })
+    .then(function(res){ state.bank=res[0]; state.tts=!!res[1].tts;  go(isTeacher?teacher:(student?home:login)); })
     .catch(function(e){ app.innerHTML = errBox(e); });
 })();
 </script>

@@ -51,7 +51,7 @@ function setup() {
   var log = ss.getSheetByName(SHEETS.LOG);
   if (!log) {
     log = ss.insertSheet(SHEETS.LOG);
-    log.appendRow(['ts', 'orgId', 'device', 'questionId', 'part', 'mode', 'score', 'max', 'weakest']);
+    log.appendRow(['ts', 'orgId', 'device', 'questionId', 'part', 'mode', 'score', 'max', 'weakest', 'student', 'components']);
   }
   var sh1 = ss.getSheetByName('Sheet1') || ss.getSheetByName('גיליון1');
   if (sh1 && ss.getSheets().length > 1) ss.deleteSheet(sh1);
@@ -204,7 +204,7 @@ function grade_(org, p) {
   (res.components || []).forEach(function (c) {
     if (!weakest || (c.max && c.got / c.max < weakest.r)) weakest = { n: c.name, r: c.max ? c.got / c.max : 1 };
   });
-  logRow_(org, p.device, q.id, q.part, p.image ? 'image' : 'text', score, part.points, weakest ? weakest.n : '');
+  logRow_(org, p.device, q.id, q.part, p.image ? 'image' : 'text', score, part.points, weakest ? weakest.n : '', p.student, res.components);
   return res;
 }
 
@@ -258,12 +258,69 @@ function stats_(org, p) {
     byDay[d] = (byDay[d] || 0) + 1;
   });
   Object.keys(byPart).forEach(function (k) { byPart[k].avg = Math.round(100 * byPart[k].pct / byPart[k].n); delete byPart[k].pct; });
-  return { total: rows.length, students: Object.keys(devices).length, byPart: byPart, weakest: weak, byDay: byDay };
+  var students = studentReport_(rows);
+  try { writeReport_(students); } catch (e) { /* הדוח בגיליון לא אמור להפיל את הדף */ }
+  return { total: rows.length, students: Object.keys(devices).length, byPart: byPart, weakest: weak, byDay: byDay, byStudent: students };
 }
 
-function logRow_(org, device, qid, part, mode, score, max, weakest) {
+var SKILLS = ['ציין', 'הצג', 'צטט', 'הסבר', 'טענה', 'נימוק'];
+
+/** מאחד שמות רכיבים שהבודק מחזיר לשש מיומנויות קבועות. */
+function skill_(name) {
+  name = String(name || '');
+  if (/צ[יי]?ט|ציטוט/.test(name)) return 'צטט';
+  if (/ציין|זיהוי/.test(name)) return 'ציין';
+  if (/הסבר|קישור/.test(name)) return 'הסבר';
+  if (/טענה|עמדה/.test(name) && !/נימוק/.test(name)) return 'טענה';
+  if (/נימוק/.test(name)) return 'נימוק';
+  if (/הצג|הגדרה|הצגה/.test(name)) return 'הצג';
+  return name.slice(0, 12) || 'אחר';
+}
+
+/** סיכום לכל תלמיד: כמה שאלות, ממוצע, לפי פרק ולפי מיומנות. */
+function studentReport_(rows) {
+  var by = {};
+  rows.forEach(function (r) {
+    var name = String(r[9] || '').trim(); if (!name) return;
+    var st = by[name] = by[name] || { name: name, n: 0, pct: 0, parts: {}, skills: {}, last: null, photos: 0 };
+    var pct = r[7] ? r[6] / r[7] : 0;
+    st.n++; st.pct += pct; if (r[5] === 'image') st.photos++;
+    var pp = st.parts[r[4]] = st.parts[r[4]] || { n: 0, pct: 0 }; pp.n++; pp.pct += pct;
+    var t = new Date(r[0]); if (!st.last || t > st.last) st.last = t;
+    try { JSON.parse(r[10] || '[]').forEach(function (c) { var k = st.skills[c.s] = st.skills[c.s] || { g: 0, m: 0 }; k.g += c.g; k.m += c.m; }); } catch (e) {}
+  });
+  return Object.keys(by).sort().map(function (k) {
+    var st = by[k];
+    var parts = {}; Object.keys(st.parts).forEach(function (p) { parts[p] = { n: st.parts[p].n, avg: Math.round(100 * st.parts[p].pct / st.parts[p].n) }; });
+    var skills = {}; Object.keys(st.skills).forEach(function (s) { if (st.skills[s].m) skills[s] = Math.round(100 * st.skills[s].g / st.skills[s].m); });
+    var order = Object.keys(skills).sort(function (a, b) { return skills[b] - skills[a]; });
+    return { name: st.name, n: st.n, avg: Math.round(100 * st.pct / st.n), photos: st.photos, parts: parts, skills: skills,
+      strong: order[0] || '', weak: order.length > 1 ? order[order.length - 1] : '',
+      last: st.last ? Utilities.formatDate(st.last, 'Asia/Jerusalem', 'dd.MM HH:mm') : '' };
+  });
+}
+
+/** כותב את הדוח ללשונית "דוח תלמידים" בגיליון הנתונים. */
+function writeReport_(students) {
+  var partNames = { p1: 'פרק 1 אירוע', p2: 'פרק 2 ידע', p3: 'פרק 3 אנסין', p4e: 'פרק 4 אירוע קצר', p4s: 'פרק 4 עמדה' };
+  var head = ['שם', 'שאלות', 'ממוצע %', 'מתוכן בצילום', 'עדכון אחרון', 'חזק ב', 'לחזק']
+    .concat(Object.keys(partNames).map(function (k) { return partNames[k]; }))
+    .concat(SKILLS.map(function (s) { return 'מיומנות: ' + s; }));
+  var rows = students.map(function (st) {
+    return [st.name, st.n, st.avg, st.photos, st.last, st.strong, st.weak]
+      .concat(Object.keys(partNames).map(function (k) { return st.parts[k] ? st.parts[k].avg + '% (' + st.parts[k].n + ')' : ''; }))
+      .concat(SKILLS.map(function (s) { return st.skills[s] !== undefined ? st.skills[s] + '%' : ''; }));
+  });
+  writeSheet_(ss_(), 'דוח תלמידים', head, rows);
+}
+
+function logRow_(org, device, qid, part, mode, score, max, weakest, student, comps) {
   try {
-    ss_().getSheetByName(SHEETS.LOG).appendRow([new Date(), org, String(device || '').slice(0, 40), qid, part, mode, score, max, weakest]);
+    var compact = (comps || []).map(function (c) { return { s: skill_(c.name), g: Number(c.got) || 0, m: Number(c.max) || 0 }; });
+    var lg = ss_().getSheetByName(SHEETS.LOG);
+    if (!lg.getRange(1, 10).getValue()) lg.getRange(1, 10, 1, 2).setValues([['student', 'components']]);
+    lg.appendRow([new Date(), org, String(device || '').slice(0, 40), qid, part, mode, score, max, weakest,
+      String(student || '').trim().slice(0, 60), JSON.stringify(compact)]);
   } catch (e) { /* יומן לא אמור להפיל בדיקה */ }
 }
 
