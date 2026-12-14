@@ -20,6 +20,7 @@
     .pulse span { display: block; color: var(--muted); font-size: 0.9rem; }
     .pulse b { font-size: 1.7rem; color: var(--forest); }
     .pulse .alert { background: #fde2df; } .pulse .alert b { color: var(--bad); }
+    .access { margin-bottom: 16px; border: 2px solid #c2410c; } .access h2 { font-size: 1.05rem; margin: 10px 12px; }
     .wrap { background: var(--white); border-radius: 16px; box-shadow: var(--shadow); overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 720px; }
     th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -140,6 +141,13 @@
         '<article class="' + (stuck ? 'alert' : '') + '"><span>תקועים (' + STUCK_MIN + '+ דק׳ באותו שלב)</span><b>' + stuck + '</b></article>' +
         '<article><span>יחידות שהושלמו</span><b>' + doneAll + '</b></article>' +
         '<article><span>תלמידים</span><b>' + list.length + '</b></article></div>';
+      var waiting = (data.access || []).filter(function (a) { return a.status === 'ממתין'; });
+      if (waiting.length) {
+        html += '<div class="wrap access"><h2>⏳ מחכים לאישור כניסה (' + waiting.length + ')</h2><table><tbody>' + waiting.map(function (a) {
+          return '<tr><td><b>' + esc(a.name) + '</b><small>' + esc(a.email) + '</small></td><td>' + (a.requested ? new Date(a.requested).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') + '</td>' +
+            '<td><button class="btn mini" data-acc="approve" data-em="' + esc(a.email) + '">✓ לאשר</button> <button class="btn mini" data-acc="deny" data-em="' + esc(a.email) + '">לא לאשר</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      }
       html += '<div class="wrap"><table><thead><tr><th>תלמיד/ה</th><th>עכשיו</th><th>פעילות אחרונה</th><th>יחידות שהושלמו</th><th>דוקט אחרון</th><th></th></tr></thead><tbody>';
       html += list.length ? list.map(function (r) {
         var s = r.s, x = r.x, l = x.latest;
@@ -154,6 +162,16 @@
       html += '</tbody></table></div><div id="detail"></div>';
       app.innerHTML = html;
       document.getElementById('refresh').onclick = load;
+      app.querySelectorAll('[data-acc]').forEach(function (b) {
+        b.onclick = function () {
+          if (!valid()) return login('הכניסה פגה. נכנסים שוב.');
+          b.disabled = true;
+          fetch(API, { method: 'POST', body: JSON.stringify({ action: 'approve', token: auth.token, email: b.getAttribute('data-em'), status: b.getAttribute('data-acc') }) })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (!d.ok) throw new Error(d.error); return load(); })
+            .catch(function (e) { b.disabled = false; var st = document.getElementById('state'); if (st) { st.textContent = 'שגיאה: ' + e.message; st.className = 'err'; } });
+        };
+      });
       app.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { openEmail = b.getAttribute('data-st'); detail(); document.getElementById('detail').scrollIntoView({ behavior: 'smooth' }); }; });
       detail();
     }

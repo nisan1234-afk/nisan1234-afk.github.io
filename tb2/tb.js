@@ -24,6 +24,7 @@
   var pendingStep = null; // שמירת שלב שנכשלה, לניסיון חוזר
   var guest = true; // כניסה חופשית: בלי גוגל, שמירה בטלפון בלבד
   var loginBtn = document.getElementById('tbLogin');
+  var pendingAccess = ''; // נכנס/ה עם גוגל אבל המורה עוד לא אישר/ה: 'ממתין' או 'נדחה'
 
   // ---------- עזרים ----------
   function esc(s) {
@@ -177,6 +178,12 @@
       '<p>הטלפון ליד המחשב: כאן רואים מה לעשות בכל שלב, ובמחשב עושים את זה בטרוול בוסטר. לוחצים על צילום כדי להגדיל אותו. ההתקדמות נשמרת ' + where() + '.' +
       (guest ? ' עובדים תמיד מאותו טלפון ובאותו דפדפן, כדי לא לאבד אותה.' : '') + '</p></section>';
     if (loadError) html += '<p class="tb-error">' + esc(loadError) + '</p>';
+    if (pendingAccess) {
+      html += '<section class="tb-card tb-pending"><p><b>' + (pendingAccess === 'נדחה' ? 'הכניסה לא אושרה.' : '⏳ בקשת הכניסה נשלחה למורה.') + '</b></p>' +
+        '<p>' + (pendingAccess === 'נדחה' ? 'ממשיכים כאורח: ' : 'עד האישור עובדים כאורח: ') +
+        'ההתקדמות נשמרת בטלפון הזה, והבוט מוגבל לכמה שאלות ביום. אחרי האישור, מה שעשיתם בטלפון עולה לגיליון שלכם.</p>' +
+        (pendingAccess === 'נדחה' ? '' : '<button type="button" class="btn" id="tbRecheck">בדיקה אם אושרתי</button>') + '</section>';
+    }
 
     var last = store('tbLast');
     var lastUnit = last && unitById(last.unit);
@@ -203,6 +210,8 @@
       html += '</ul>';
     });
     app.innerHTML = html;
+    var rc = document.getElementById('tbRecheck');
+    if (rc) rc.addEventListener('click', function () { rc.disabled = true; rc.textContent = 'בודק…'; start(); });
     app.querySelectorAll('[data-open]').forEach(function (b) {
       b.addEventListener('click', function () {
         var u = unitById(b.getAttribute('data-open'));
@@ -569,8 +578,17 @@
     route();
     api('hello', {})
       .then(function (d) {
-        progress = d.units || {};
         loadError = '';
+        if (d.pending) {
+          // ממתין לאישור המורה: עובדים כאורח (שמירה בטלפון), עם כפתור בדיקה
+          pendingAccess = d.status || 'ממתין';
+          guest = true;
+          progress = store('tbProgress') || {};
+          document.getElementById('tbUser').textContent = (auth.name || auth.email) + ' · ממתין לאישור';
+          return;
+        }
+        pendingAccess = '';
+        progress = d.units || {};
         if (d.sheet_url) { sheetLink.href = d.sheet_url; sheetLink.hidden = false; }
         flushStep();
         uploadLocal();
@@ -585,6 +603,7 @@
   window.TB = {
     api: api,
     isGuest: function () { return guest || !tokenValid(); },
+    pending: function () { return pendingAccess; },
     login: function () { try { sessionStorage.removeItem('tbGuest'); } catch (_) {} showLogin('כדי לשאול את הבוט נכנסים עם גוגל. ההתקדמות שלכם נשמרת.'); },
     unitById: unitById,
     rich: rich,

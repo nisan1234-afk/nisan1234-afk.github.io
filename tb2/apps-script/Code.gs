@@ -20,7 +20,7 @@
  */
 
 const CLIENT_ID = '988232727899-pajp4mhs43tet1phcu3rc8c8mutsgpme.apps.googleusercontent.com';
-const GUIDE_URL = 'https://nisan1234-afk.github.io/tb/';
+const GUIDE_URL = 'https://nisan1234-afk.github.io/tb2/';
 const FOLDER_NAME = 'טרוול בוסטר — גיליונות תלמידים';
 const REGISTRY_NAME = 'טרוול בוסטר — כל התלמידים';
 const UNIT_ID_RE = /^(base|fit|grp|mid|ex)-[a-z0-9-]{2,40}$/;
@@ -42,23 +42,145 @@ const P = { email: 1, name: 2, id: 3, title: 4, track: 5, status: 6, step: 7, to
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
+    // אורח (בלי כניסה): רק בוט מוגבל
+    if (body.action === 'guest_ask') return json_({ ok: true, data: askBot_(guestUser_(body), body, true) });
     const user = verifyGoogleToken_(body.token);
+    if (body.action === 'hello') {
+      const acc = accessOf_(user);
+      if (acc !== 'ok') return json_({ ok: true, data: { name: user.name, email: user.email, pending: true, status: acc } });
+      return json_({ ok: true, data: hello_(user) });
+    }
     const handlers = {
-      hello: () => hello_(user),
       step: () => withLock_(() => saveStep_(user, body)),
       complete: () => withLock_(() => complete_(user, body)),
       teacher: () => teacherSummary_(user),
-      ask: () => askBot_(user, body)
+      approve: () => approveFromTeacher_(user, body),
+      ask: () => askBot_(user, body, false)
     };
     if (!handlers[body.action]) return json_({ ok: false, error: 'פעולה לא מוכרת' });
+    if (body.action !== 'teacher' && body.action !== 'approve' && accessOf_(user) !== 'ok') {
+      throw new Error('החשבון ממתין לאישור המורה. בינתיים עובדים כאורח.');
+    }
     return json_({ ok: true, data: handlers[body.action]() });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   }
 }
 
-function doGet() {
+/** GET רגיל = בדיקת חיים. GET עם approve = קישור האישור מהמייל למורה. */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.approve) {
+    const email = String(p.approve).toLowerCase();
+    const status = p.deny === '1' ? 'נדחה' : 'מאושר';
+    let msg;
+    if (p.sig !== approvalSig_(email + '|' + status)) msg = 'הקישור לא תקין.';
+    else { withLock_(() => setAccess_(email, status)); msg = status === 'מאושר' ? '✓ ' + email + ' אושר/ה. מהכניסה הבאה למדריך נפתחות לו/ה כל האפשרויות.' : email + ' סומן/ה כלא מאושר/ת. ימשיך/תמשיך לעבוד כאורח/ת.'; }
+    return HtmlService.createHtmlOutput('<div dir="rtl" style="font:20px sans-serif;padding:40px;text-align:center">' +
+      msg.replace(/</g, '&lt;') + '</div>').setTitle('טרוול בוסטר צעד-צעד').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   return json_({ ok: true, message: 'טרוול בוסטר צעד-צעד — השרת פעיל' });
+}
+
+// ========== אישור כניסה ==========
+// כל חשבון גוגל חדש נרשם בלשונית "בקשות כניסה" בגיליון המרכזי כ"ממתין", והמורה מקבל/ת מייל עם קישור אישור.
+// עד האישור התלמיד/ה עובד/ת כאורח/ת. אפשר גם לשנות את הסטטוס ידנית בגיליון (מאושר / ממתין / נדחה),
+// או לאשר מעמוד המורה. תלמידים שכבר היה להם גיליון לפני השינוי מאושרים אוטומטית.
+// Script Properties: approval_off = 1 מבטל את הצורך באישור. notify_email = לאן נשלח המייל (ברירת מחדל: בעל/ת הסקריפט).
+
+const ACCESS_TAB = 'בקשות כניסה';
+const ACCESS_HEADERS = ['זמן בקשה', 'שם', 'מייל', 'סטטוס', 'עודכן'];
+
+function accessSheet_() {
+  const ss = getRegistry_();
+  let sh = ss.getSheetByName(ACCESS_TAB);
+  if (sh) return sh;
+  sh = ss.insertSheet(ACCESS_TAB, 0);
+  sh.setRightToLeft(true);
+  sh.getRange(1, 1, 1, ACCESS_HEADERS.length).setValues([ACCESS_HEADERS]).setFontWeight('bold').setBackground('#173d37').setFontColor('#ffffff');
+  sh.setFrozenRows(1);
+  sh.getRange(2, 4, 1000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ממתין', 'מאושר', 'נדחה'], true).build());
+  return sh;
+}
+
+function accessRows_() {
+  const sh = accessSheet_();
+  const last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, ACCESS_HEADERS.length).getValues();
+}
+
+/** 'ok' = מאושר, אחרת הסטטוס (ממתין / נדחה). */
+function accessOf_(user) {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('approval_off') === '1' || isTeacher_(user.email)) return 'ok';
+  const cache = CacheService.getScriptCache();
+  const ck = 'acc:' + user.email;
+  const hit = cache.get(ck);
+  if (hit) return hit;
+  let status = '';
+  const rows = accessRows_();
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][2]).toLowerCase() === user.email) { status = String(rows[i][3]).trim(); break; }
+  if (!status) {
+    // תלמיד/ה ותיק/ה (היה גיליון לפני מנגנון האישור): מאושר/ת
+    const old = !!props.getProperty('sheet:' + user.email);
+    status = old ? 'מאושר' : 'ממתין';
+    withLock_(() => {
+      if (accessRows_().some(r => String(r[2]).toLowerCase() === user.email)) return;
+      accessSheet_().appendRow([new Date(), user.name, user.email, status, new Date()]);
+    });
+    if (!old) notifyTeacher_(user);
+  }
+  const out = status === 'מאושר' ? 'ok' : (status || 'ממתין');
+  cache.put(ck, out, out === 'ok' ? 600 : 60);
+  return out;
+}
+
+function setAccess_(email, status) {
+  const sh = accessSheet_();
+  const rows = accessRows_();
+  let row = -1;
+  for (let i = 0; i < rows.length; i++) if (String(rows[i][2]).toLowerCase() === email) { row = i + 2; break; }
+  if (row === -1) sh.appendRow([new Date(), '', email, status, new Date()]);
+  else sh.getRange(row, 4, 1, 2).setValues([[status, new Date()]]);
+  CacheService.getScriptCache().remove('acc:' + email);
+}
+
+function approveFromTeacher_(user, body) {
+  if (!isTeacher_(user.email)) throw new Error('אין הרשאת מורה לחשבון הזה');
+  const email = String(body.email || '').toLowerCase();
+  const status = { approve: 'מאושר', deny: 'נדחה', wait: 'ממתין' }[body.status];
+  if (!/^[^@\s]+@[^@\s]+$/.test(email) || !status) throw new Error('בקשה לא תקינה');
+  withLock_(() => setAccess_(email, status));
+  return { email: email, status: status };
+}
+
+function approvalSig_(text) {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('approval_secret');
+  if (!secret) { secret = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('approval_secret', secret); }
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, secret)).replace(/=+$/, '').slice(0, 32);
+}
+
+function notifyTeacher_(user) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let to = props.getProperty('notify_email');
+    if (!to) { try { to = Session.getEffectiveUser().getEmail(); } catch (_) {} }
+    if (!to) return;
+    const base = ScriptApp.getService().getUrl();
+    const link = s => base + '?approve=' + encodeURIComponent(user.email) + (s === 'נדחה' ? '&deny=1' : '') + '&sig=' + approvalSig_(user.email + '|' + s);
+    const name = String(user.name).replace(/</g, '&lt;');
+    MailApp.sendEmail({
+      to: to,
+      subject: 'טרוול בוסטר צעד-צעד: בקשת כניסה מ' + user.name,
+      htmlBody: '<div dir="rtl" style="font:16px sans-serif">' +
+        '<p><b>' + name + '</b> (' + user.email + ') ביקש/ה להיכנס למדריך טרוול בוסטר צעד-צעד.</p>' +
+        '<p>עד האישור הוא/היא עובד/ת כאורח/ת: בלי גיליון ובלי מעקב, עם בוט מוגבל.</p>' +
+        '<p><a href="' + link('מאושר') + '" style="background:#173d37;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">✓ לאשר</a>' +
+        '&nbsp;&nbsp;<a href="' + link('נדחה') + '">לא לאשר</a></p>' +
+        '<p style="color:#666;font-size:13px">אפשר גם לאשר בעמוד המורה, או לשנות את הסטטוס בגיליון המרכזי, בלשונית "בקשות כניסה".</p></div>'
+    });
+  } catch (err) { console.error('notify: ' + err); }
 }
 
 /** להריץ פעם אחת מהעורך: יוצר תיקייה וגיליון מרכזי, ומבקש הרשאות. */
@@ -361,7 +483,10 @@ function teacherSummary_(user) {
       docket: String(r[P.docket - 1] || '').replace(/^'/, ''), note: String(r[P.note - 1] || ''),
       started_at: iso_(r[P.started - 1]), updated_at: iso_(r[P.updated - 1]), completed_at: iso_(r[P.completed - 1])
     }));
-  return { now: new Date().toISOString(), registry_url: reg.getUrl(), students: students, progress: rows };
+  const access = accessRows_().filter(r => r[2]).map(r => ({
+    name: String(r[1]), email: String(r[2]).toLowerCase(), status: String(r[3]).trim() || 'ממתין', requested: iso_(r[0])
+  }));
+  return { now: new Date().toISOString(), registry_url: reg.getUrl(), students: students, progress: rows, access: access };
 }
 
 function iso_(v) { return v instanceof Date ? v.toISOString() : (v ? String(v) : ''); }
@@ -406,25 +531,51 @@ const BOT_TAB = 'שאלות לבוט';
 const BOT_HEADERS = ['זמן', 'מייל', 'שם', 'יחידה', 'שלב', 'שאלה', 'צילום', 'תשובה', 'קישורים'];
 const BOT_TRACKS = { BASE: 'יסודות', FIT: 'FIT', GRP: 'קבוצות', MID: 'מידענות' };
 
-function askBot_(user, body) {
+// בוט לאורחים (בלי כניסה): מודל קל יותר ותקרות נמוכות.
+//   gemini_free_key    — לא חובה. מפתח חינמי (בלי חיוב) מ-AI Studio לאורחים. אם אין, משתמשים ב-gemini_key
+//   gemini_guest_model — לא חובה. ברירת מחדל: gemini-flash-lite-latest
+//   guest_daily        — לא חובה. שאלות ביום לכל טלפון. ברירת מחדל: 8
+//   guest_total        — לא חובה. שאלות ביום לכל האורחים יחד. ברירת מחדל: 150
+//   guest_off          — לא חובה. 1 = הבוט לאורחים כבוי
+
+function guestUser_(body) {
+  const dev = String(body.device || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
+  if (dev.length < 12) throw new Error('רעננו את הדף ונסו שוב');
+  return { email: 'guest:' + dev, name: 'אורח/ת', guest: true };
+}
+
+/** מונה יומי במטמון. מחזיר כמה כבר נוצלו לפני הפעם הזו. */
+function bumpDaily_(key, max, msg) {
+  const cache = CacheService.getScriptCache();
+  const k = 'botn:' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd') + ':' + key;
+  const used = Number(cache.get(k)) || 0;
+  if (used >= max) throw new Error(msg);
+  cache.put(k, String(used + 1), 21600);
+  return used;
+}
+
+function askBot_(user, body, guest) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('bot_off') === '1') throw new Error('הבוט כבוי כרגע. שאלו את המורה.');
-  const key = props.getProperty('gemini_key');
+  if (guest && props.getProperty('guest_off') === '1') throw new Error('הבוט לאורחים כבוי כרגע. נכנסים עם גוגל, או שואלים את המורה.');
+  const key = guest ? (props.getProperty('gemini_free_key') || props.getProperty('gemini_key')) : props.getProperty('gemini_key');
   if (!key) throw new Error('הבוט עוד לא הוגדר (חסר מפתח). ספרו למורה.');
 
-  const question = String(body.question || '').trim().slice(0, 1500);
+  const question = String(body.question || '').trim().slice(0, guest ? 600 : 1500);
   const image = body.image && typeof body.image === 'object' ? body.image : null;
-  if (image && (!/^image\/(jpeg|png|webp)$/.test(String(image.mime)) || String(image.data || '').length > 4000000)) throw new Error('הצילום לא נתמך או גדול מדי');
+  if (image && (!/^image\/(jpeg|png|webp)$/.test(String(image.mime)) || String(image.data || '').length > (guest ? 1500000 : 4000000))) throw new Error('הצילום לא נתמך או גדול מדי');
   if (!question && !image) throw new Error('כתבו שאלה או צרפו צילום מסך');
 
-  // מגבלה יומית לכל תלמיד/ה
-  const daily = Number(props.getProperty('bot_daily')) || 40;
-  const cache = CacheService.getScriptCache();
-  const today = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd');
-  const countKey = 'botn:' + today + ':' + user.email;
-  const used = Number(cache.get(countKey)) || 0;
-  if (used >= daily && !isTeacher_(user.email)) throw new Error('הגעתם למספר השאלות להיום (' + daily + '). שאלו את המורה, או נסו מחר.');
-  cache.put(countKey, String(used + 1), 6 * 3600);
+  // מגבלה יומית: לכל תלמיד/ה, ולאורחים גם לכל טלפון ולכולם יחד
+  let daily, used;
+  if (guest) {
+    daily = Number(props.getProperty('guest_daily')) || 8;
+    used = bumpDaily_(user.email, daily, 'הגעתם ל-' + daily + ' שאלות להיום בלי כניסה. נסו מחר, או שאלו את המורה.');
+    bumpDaily_('guests', Number(props.getProperty('guest_total')) || 150, 'הבוט לאורחים עמוס היום. נסו מחר, או שאלו את המורה.');
+  } else {
+    daily = Number(props.getProperty('bot_daily')) || 40;
+    used = isTeacher_(user.email) ? 0 : bumpDaily_(user.email, daily, 'הגעתם למספר השאלות להיום (' + daily + '). שאלו את המורה, או נסו מחר.');
+  }
 
   const ctx = botContext_();
   const here = botLocate_(ctx, body.unit_id, body.step);
@@ -434,7 +585,7 @@ function askBot_(user, body) {
 
   // היסטוריה קצרה מהשיחה (טקסט בלבד)
   const contents = [];
-  (Array.isArray(body.history) ? body.history.slice(-6) : []).forEach(h => {
+  (Array.isArray(body.history) ? body.history.slice(guest ? -4 : -6) : []).forEach(h => {
     const text = String(h && h.text || '').slice(0, 1500);
     if (!text) return;
     const role = h.role === 'bot' ? 'model' : 'user';
@@ -450,7 +601,7 @@ function askBot_(user, body) {
     (question || 'מה רואים בצילום, ומה עושים עכשיו?') });
   contents.push({ role: 'user', parts: parts });
 
-  const model = props.getProperty('gemini_model') || 'gemini-flash-latest';
+  const model = guest ? (props.getProperty('gemini_guest_model') || 'gemini-flash-lite-latest') : (props.getProperty('gemini_model') || 'gemini-flash-latest');
   const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
     method: 'post',
     contentType: 'application/json',
@@ -461,7 +612,7 @@ function askBot_(user, body) {
       contents: contents,
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 4096,
+        maxOutputTokens: guest ? 1536 : 4096,
         responseMimeType: 'application/json',
         responseSchema: {
           type: 'OBJECT',

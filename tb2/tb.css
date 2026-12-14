@@ -225,3 +225,7 @@ body.tb-bot-open { overflow: hidden; }
 .tb-bot-note { display: block; margin-top: 6px; color: var(--muted); font-size: .75rem; text-align: center; }
 .tb-bot-head b { font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-bot-head button { white-space: nowrap; }
+.tb-pending { border-inline-start: 4px solid #c2410c; }
+.tb-pending p { margin: 0 0 8px; }
+.tb-bot-guest { color: #9a3412; }
+.tb-bot-guest a { color: inherit; font-weight: 700; }

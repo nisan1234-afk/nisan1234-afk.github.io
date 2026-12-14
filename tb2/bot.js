@@ -1,5 +1,6 @@
 /* בוט העזרה של המדריך: שאלה בטקסט, אפשר עם צילום מסך, ותשובה עם קישורים לשלבים במדריך.
- * השרת: action = ask ב-apps-script/Code.gs (Gemini). עובד רק אחרי כניסה עם גוגל.
+ * השרת: action = ask ב-apps-script/Code.gs (Gemini) אחרי כניסה מאושרת עם גוגל.
+ * אורחים (בלי כניסה, או ממתינים לאישור): action = guest_ask, מודל קל ומספר שאלות מוגבל ביום לכל טלפון.
  * השיחה נשמרת ב-sessionStorage (tbBot) עד שסוגרים את הלשונית. */
 (function () {
   'use strict';
@@ -16,6 +17,27 @@
   var history = [];
   try { history = JSON.parse(sessionStorage.getItem(KEY) || '[]') || []; } catch (_) {}
   var image = null; // {mime, data, url}
+  var API = window.TB_CONFIG.api;
+  function device() {
+    var d = '';
+    try { d = localStorage.getItem('tbDevice') || ''; } catch (_) {}
+    if (!/^[a-z0-9]{16,32}$/.test(d)) {
+      d = '';
+      var a = new Uint8Array(12);
+      (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; });
+      a.forEach(function (b) { d += ('0' + b.toString(16)).slice(-2); });
+      try { localStorage.setItem('tbDevice', d); } catch (_) {}
+    }
+    return d;
+  }
+  function guestAsk(params) {
+    var body = { action: 'guest_ask', device: device() };
+    for (var k in params) body[k] = params[k];
+    return fetch(API, { method: 'POST', body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(d.error || 'שגיאה'); return d.data; });
+  }
+  var guestLeft = null;
   var busy = false;
 
   var panel = document.createElement('section');
@@ -35,7 +57,8 @@
     '<label class="tb-bot-cam" title="תמונה מהגלריה" aria-label="תמונה מהגלריה">🖼️<input type="file" accept="image/*" hidden></label>' +
     '<textarea rows="1" maxlength="1500" placeholder="' + (HINT ? 'על מה צריך רמז?' : 'מה לא ברור?') + '"></textarea>' +
     '<button type="submit" class="tb-bot-send" aria-label="שליחה">➤</button></div>' +
-    '<small class="tb-bot-note">הבוט יכול לטעות. כשלא בטוחים, שואלים את המורה.</small></form>';
+    '<small class="tb-bot-note">הבוט יכול לטעות. כשלא בטוחים, שואלים את המורה.</small>' +
+    '<small class="tb-bot-note tb-bot-guest" hidden></small></form>';
   document.body.appendChild(panel);
 
   var log = panel.querySelector('.tb-bot-log');
@@ -43,6 +66,7 @@
   var ta = panel.querySelector('textarea');
   var files = panel.querySelectorAll('input[type=file]');
   var preview = panel.querySelector('.tb-bot-preview');
+  var guestNote = panel.querySelector('.tb-bot-guest');
 
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(history.slice(-20))); } catch (_) {} }
   function where() {
@@ -60,14 +84,16 @@
     return '<div class="tb-bot-msg bot' + (h.error ? ' err' : '') + '">' + TB.rich(h.text || '').replace(/\n/g, '<br>') + links + '</div>';
   }
   function render(extra) {
-    if (TB.isGuest()) {
-      log.innerHTML = '<div class="tb-bot-empty"><p>הבוט עובד רק אחרי כניסה עם גוגל.</p>' +
-        '<button type="button" class="btn btn-primary" data-login>כניסה עם גוגל</button></div>';
-      log.querySelector('[data-login]').addEventListener('click', function () { close(); TB.login(); });
-      form.hidden = true;
-      return;
-    }
+    var g = TB.isGuest();
+    var pend = TB.pending ? TB.pending() : '';
     form.hidden = false;
+    guestNote.hidden = !g;
+    if (g) {
+      guestNote.innerHTML = '🔓 מצב אורח: בוט מוגבל' + (guestLeft != null ? ' · נשארו היום ' + guestLeft + ' שאלות' : '') + '. ' +
+        (pend ? (pend === 'נדחה' ? '' : 'מחכים לאישור המורה לבוט המלא.') : '<a href="#" data-login>כניסה עם גוגל</a> לבוט המלא.');
+      var lg = guestNote.querySelector('[data-login]');
+      if (lg) lg.addEventListener('click', function (e) { e.preventDefault(); close(); TB.login(); });
+    }
     var html = history.length ? history.map(msgHtml).join('') : HINT ?
       '<div class="tb-bot-empty"><p><b>תקועים בתרגיל? אני נותן רמזים, לא תשובות.</b></p>' +
       '<p>כתבו באיזה סעיף אתם ומה לא מסתדר. אפשר לצלם את המסך עם 📷 או לבחור תמונה עם 🖼️.</p><p>צריכים עוד? בקשו "עוד רמז".</p></div>' :
@@ -77,7 +103,7 @@
     log.scrollTop = log.scrollHeight;
   }
 
-  function open() { panel.hidden = false; document.body.classList.add('tb-bot-open'); render(); if (!TB.isGuest()) setTimeout(function () { ta.focus(); }, 50); }
+  function open() { panel.hidden = false; document.body.classList.add('tb-bot-open'); render(); setTimeout(function () { ta.focus(); }, 50); }
   function close() { panel.hidden = true; document.body.classList.remove('tb-bot-open'); }
   btn.addEventListener('click', open);
   panel.querySelector('.tb-bot-close').addEventListener('click', close);
@@ -97,7 +123,7 @@
   function clearImage() { image = null; preview.hidden = true; files.forEach(function (f) { f.value = ''; }); }
   preview.querySelector('button').addEventListener('click', clearImage);
   function drawScaled(src, w, h) {
-    var max = 1600, k = Math.min(1, max / Math.max(w, h));
+    var max = TB.isGuest() ? 1200 : 1600, k = Math.min(1, max / Math.max(w, h));
     var c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
@@ -144,8 +170,16 @@
     clearImage();
     render('<div class="tb-bot-msg bot wait">חושב…</div>');
     var at = where();
-    TB.api('ask', { question: q, image: sentImage ? { mime: sentImage.mime, data: sentImage.data } : null, history: past, unit_id: at.unit_id || '', step: at.step || 0, mode: HINT ? 'hint' : '', exercise_id: HINT ? MODE.exerciseId : '' })
+    var params = { question: q, image: sentImage ? { mime: sentImage.mime, data: sentImage.data } : null, history: past, unit_id: at.unit_id || '', step: at.step || 0, mode: HINT ? 'hint' : '', exercise_id: HINT ? MODE.exerciseId : '' };
+    var g = TB.isGuest();
+    (g ? guestAsk(params) : TB.api('ask', params).catch(function (err) {
+      // מחובר/ת אבל עוד לא אושר/ה: שואלים כאורח
+      if (!/ממתין לאישור/.test(err.message)) throw err;
+      g = true;
+      return guestAsk(params);
+    }))
       .then(function (d) {
+        if (g && d.left != null) guestLeft = d.left;
         history.push({ role: 'bot', text: d.answer, links: d.links || [] });
       })
       .catch(function (err) {
