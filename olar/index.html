@@ -79,13 +79,20 @@ nav a:hover{background:var(--ink);color:var(--bg)}
 .grade+.grade{border-top:1px solid var(--line)}
 </style>
 <nav class="scroll" aria-label="שכבות">
- <a href="#g10">י׳</a><a href="#g11">י״א</a><a href="#g12">י״ב</a><a href="#gall">כללי</a><a href="#prompts">בקשות מוכנות</a><a href="#ideas">רעיונות</a>
+ <a href="#g10">י׳</a><a href="#g11">י״א</a><a href="#g12">י״ב</a><a href="#gall">כללי</a><a href="#prompts" onclick="document.getElementById('pfold').open=true">בקשות מוכנות</a><a href="#ideas">רעיונות</a>
 </nav>
 <main id="tools"></main>
 
 <style>
 .prompts{background:light-dark(#f1ebe4,#1d1713);border-top:1px solid var(--line)}
 .prompts h2,.ideas h2{font-size:clamp(30px,4.5vw,44px)}
+.fold summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:18px 22px;border-radius:16px;background:var(--card);border:2px solid var(--teal)}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"▾";margin-inline-start:auto;font-size:26px;color:var(--teal);transition:transform .2s}
+.fold[open] summary::after{transform:rotate(180deg)}
+.fold summary .cnt{color:var(--teal);font-weight:700;font-size:16px}
+.fold[open] summary{margin-bottom:18px}
+.prompts .sub{color:var(--mute);margin:6px 0 16px;max-width:60ch}
 .rules{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;padding:0;list-style:none}
 .rules li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:15px}
 .rules b{color:var(--red)}
@@ -103,7 +110,8 @@ nav a:hover{background:var(--ink);color:var(--bg)}
 </style>
 <section class="band prompts" id="prompts">
  <div class="wrap">
-  <h2>בקשות מוכנות להעתקה</h2>
+  <details class="fold" id="pfold">
+  <summary><h2>בקשות מוכנות להעתקה</h2><span class="cnt">11 בקשות · לחצו לפתיחה</span></summary>
   <p class="sub">מעתיקים, ממלאים את מה שבסוגריים המרובעים ומדביקים בג׳מיני או בקלוד. עובד הכי טוב כשמצרפים לשיחה את החומר עצמו: השאלה, המחוון, הסיכום.</p>
   <ul class="rules">
    <li><b>בלי שמות.</b> תלמיד 1, תלמיד 2</li>
@@ -111,6 +119,7 @@ nav a:hover{background:var(--ink);color:var(--bg)}
    <li><b>המורה מחליט.</b> הכלי מכין טיוטה</li>
   </ul>
   <div class="pgrid" id="plist"></div>
+  </details>
  </div>
 </section>
 
@@ -148,6 +157,7 @@ const G=[
   {n:'טרוול בוסטר צעד אחר צעד',d:'הטלפון ליד המחשב: התלמיד רואה בטלפון מה לעשות ועושה בטרוול בוסטר. כל השלבים ליום הבחינה, עם המלכודות. למורה יש מעקב התקדמות.',who:['לתלמיד','למורה'],lock:'כניסה באישור המורה',u:'https://nisan1234-afk.github.io/tb2/'}
  ]},
  {id:'gall',t:'כללי',s:'למורה עצמו, לכל השכבות.',items:[
+  {n:'חומרי תיירות למורים (תיקייה מתעדכנת)',d:'כל חומרי הלימוד בדרייב: פרקי הספרים, מסמך לכל חבל, שיווק, מילון מושגים, מה שואלים בבגרות ומאגר התמונות. מתעדכן כל הזמן באותם קישורים, אז אפשר לחבר את המסמכים לג׳ם בג׳מיני או לנוטבוק.',who:['למורה'],u:'https://drive.google.com/drive/folders/13xRGBbu8tdNETT_nfiuo9RCM--Q5kxSD'},
   {n:'בינה מלאכותית שעובדת בשבילך',d:'המצגת מ״חודש טוב״, עם ערכת בקשות מוכנות להעתקה: מערכי שיעור, מחוונים, דפי עבודה ועוד.',who:['למורה'],u:'https://nisan1234-afk.github.io/hodesh-tov/'}
  ]}
 ];
