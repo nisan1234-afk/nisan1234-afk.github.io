@@ -1,0 +1,304 @@
+/**
+ * אזרחות – תרגול לבגרות (שאלון 34271)
+ * שרת Apps Script: ממשק אחד (doPost עם action), נתונים בגיליון, מפתחות ב-Script Properties.
+ *
+ * Script Properties:
+ *   GEMINI_API_KEY  – מפתח Gemini (חובה)
+ *   GEMINI_MODEL    – ברירת מחדל gemini-flash-latest
+ *   TEACHER_KEY     – סיסמה לדף המורה
+ *   ORG_ID          – מזהה בית הספר (ברירת מחדל aloni-habashan)
+ *   SHEET_ID        – נוצר אוטומטית ב-setup()
+ */
+
+var SHEETS = { Q: 'Questions', P: 'Passages', PARTS: 'Parts', SRC: 'Sources', LOG: 'Log' };
+
+function prop_(k, d) {
+  var v = PropertiesService.getScriptProperties().getProperty(k);
+  return v === null || v === '' ? d : v;
+}
+
+/* ---------- הקמה ---------- */
+
+/** מריצים פעם אחת מהעורך: יוצר גיליון נתונים וטוען אליו את המאגר. בטוח להריץ שוב (מרענן את המאגר, לא נוגע ביומן). */
+function setup() {
+  var ss;
+  var id = prop_('SHEET_ID', '');
+  if (id) ss = SpreadsheetApp.openById(id);
+  else {
+    ss = SpreadsheetApp.create('אזרחות 34271 – נתוני תרגול');
+    PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
+  }
+  var org = prop_('ORG_ID', 'aloni-habashan');
+  if (!prop_('TEACHER_KEY', '')) {
+    PropertiesService.getScriptProperties().setProperty('TEACHER_KEY', 'civ-' + Utilities.getUuid().slice(0, 6));
+  }
+  // זרע המאגר: קובץ פרטי בדרייב בשם SEED_FILE_NAME (לא בקוד – בגלל זכויות על שאלוני הבגרות)
+  var files = DriveApp.getFilesByName(prop_('SEED_FILE_NAME', 'civ-seed.json'));
+  if (!files.hasNext()) throw new Error('לא נמצא קובץ הזרע בדרייב');
+  var seed = JSON.parse(files.next().getBlob().getDataAsString('UTF-8'));
+  var bank = seed.bank, SEED_CONCEPTS = seed.concepts;
+
+  writeSheet_(ss, SHEETS.PARTS, ['orgId', 'id', 'json'],
+    bank.parts.map(function (p) { return [org, p.id, JSON.stringify(p)]; }));
+  var passages = Object.keys(bank.passages).map(function (k) { return [org, k, JSON.stringify(bank.passages[k])]; });
+  writeSheet_(ss, SHEETS.P, ['orgId', 'id', 'json'], passages);
+  writeSheet_(ss, SHEETS.Q, ['orgId', 'id', 'part', 'exam', 'active', 'json'],
+    bank.questions.map(function (q) { return [org, q.id, q.part, q.exam, true, JSON.stringify(q)]; }));
+  writeSheet_(ss, SHEETS.SRC, ['orgId', 'id', 'title', 'text'], [
+    [org, 'jewish', 'מושגים לבגרות – מדינה יהודית (נורית)', SEED_CONCEPTS.jewish],
+    [org, 'demo', 'מושגים לבגרות – עקרונות הדמוקרטיה (נורית)', SEED_CONCEPTS.demo]
+  ]);
+  var log = ss.getSheetByName(SHEETS.LOG);
+  if (!log) {
+    log = ss.insertSheet(SHEETS.LOG);
+    log.appendRow(['ts', 'orgId', 'device', 'questionId', 'part', 'mode', 'score', 'max', 'weakest']);
+  }
+  var sh1 = ss.getSheetByName('Sheet1') || ss.getSheetByName('גיליון1');
+  if (sh1 && ss.getSheets().length > 1) ss.deleteSheet(sh1);
+  CacheService.getScriptCache().remove('bank_' + org);
+  Logger.log('מוכן: ' + ss.getUrl());
+  Logger.log('סיסמת מורה: ' + prop_('TEACHER_KEY', ''));
+  Logger.log('מפתח Gemini: ' + (prop_('GEMINI_API_KEY', '') ? 'קיים' : 'חסר – להוסיף ב-Script Properties'));
+}
+
+function writeSheet_(ss, name, header, rows) {
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  sh.clearContents();
+  sh.getRange(1, 1, 1, header.length).setValues([header]);
+  if (rows.length) sh.getRange(2, 1, rows.length, header.length).setValues(rows);
+}
+
+/* ---------- נתונים ---------- */
+
+function ss_() { return SpreadsheetApp.openById(prop_('SHEET_ID', '')); }
+
+function loadBank_(org) {
+  var cache = CacheService.getScriptCache();
+  var key = 'bank_' + org;
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var ss = ss_();
+  function rows(name) { return ss.getSheetByName(name).getDataRange().getValues().slice(1).filter(function (r) { return r[0] === org; }); }
+  var bank = {
+    parts: rows(SHEETS.PARTS).map(function (r) { return JSON.parse(r[2]); }),
+    passages: {},
+    questions: rows(SHEETS.Q).filter(function (r) { return r[4] === true || r[4] === 'TRUE'; }).map(function (r) { return JSON.parse(r[5]); }),
+    sources: rows(SHEETS.SRC).map(function (r) { return { id: r[1], title: r[2], text: r[3] }; })
+  };
+  rows(SHEETS.P).forEach(function (r) { bank.passages[r[1]] = JSON.parse(r[2]); });
+  try { cache.put(key, JSON.stringify(bank), 1800); } catch (e) { /* גדול מדי לקאש – בסדר */ }
+  return bank;
+}
+
+/** גרסה לתלמיד: בלי המחוון. */
+function publicBank_(bank) {
+  return {
+    parts: bank.parts,
+    passages: bank.passages,
+    questions: bank.questions.map(function (q) {
+      var stem = q.stem || (q.sameStemAs ? (bank.questions.filter(function (x) { return x.id === q.sameStemAs; })[0] || {}).stem : '');
+      return { id: q.id, part: q.part, exam: q.exam, stem: stem || '', task: q.task, passage: q.passage || '' };
+    })
+  };
+}
+
+/* ---------- ממשק ---------- */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  return route_(p.action || 'bank', p);
+}
+
+function doPost(e) {
+  var body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'בקשה לא תקינה' }); }
+  return route_(body.action, body);
+}
+
+function route_(action, p) {
+  try {
+    var org = p.orgId || prop_('ORG_ID', 'aloni-habashan');
+    if (action === 'bank') return out_({ ok: true, data: publicBank_(loadBank_(org)) });
+    if (action === 'grade') return out_({ ok: true, data: grade_(org, p) });
+    if (action === 'generate') return out_({ ok: true, data: generate_(org, p) });
+    if (action === 'stats') return out_({ ok: true, data: stats_(org, p) });
+    return out_({ ok: false, error: 'פעולה לא מוכרת' });
+  } catch (err) {
+    return out_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- בדיקה ---------- */
+
+function grade_(org, p) {
+  var bank = loadBank_(org);
+  var q, rubric, generated = false;
+  if (p.questionId && p.questionId.indexOf('gen-') === 0) {
+    var g = CacheService.getScriptCache().get(p.questionId);
+    if (!g) throw new Error('השאלה שנוצרה פגה. צרו שאלה חדשה.');
+    q = JSON.parse(g); rubric = q.rubric; generated = true;
+  } else {
+    q = bank.questions.filter(function (x) { return x.id === p.questionId; })[0];
+    if (!q) throw new Error('שאלה לא נמצאה');
+    rubric = q.rubric;
+  }
+  var part = bank.parts.filter(function (x) { return x.id === q.part; })[0];
+  var stem = q.stem || (q.sameStemAs ? (bank.questions.filter(function (x) { return x.id === q.sameStemAs; })[0] || {}).stem : '');
+  var passage = q.passage ? bank.passages[q.passage] : null;
+  if (!p.answer && !p.image) throw new Error('לא התקבלה תשובה');
+
+  var refs = bank.sources.map(function (s) { return '### ' + s.title + '\n' + s.text; }).join('\n\n');
+  var prompt = [
+    'אתה בודק בחינות בגרות באזרחות (שאלון 34271) של משרד החינוך, והוגן אבל מדויק כמו בודק אמיתי.',
+    'תפקידך: לתת ציון ומשוב לתשובה של תלמיד י"ב, לפי המחוון הרשמי ולפי משקלות הרכיבים.',
+    '',
+    '## סוג השאלה: ' + part.name + ' (' + part.points + ' נקודות)',
+    'מבנה התשובה הנדרש: ' + part.howTo,
+    'משקלות: ' + JSON.stringify(part.weights) + (part.subWeights ? ' | ' + part.subWeights : ''),
+    '',
+    passage ? '## קטע האנסין\n' + passage.text + '\n' : '',
+    stem ? '## האירוע\n' + stem + '\n' : '',
+    '## המשימה\n' + q.task,
+    '',
+    '## המחוון' + (generated ? ' (נוצר לתרגול)' : ' (רשמי, ' + q.exam + ')'),
+    JSON.stringify(rubric, null, 1),
+    '',
+    '## הגדרות המורה (ניסוחי ההגדרות שהתלמידים לומדים – העדף אותם בתשובה לדוגמה)',
+    refs,
+    '',
+    '## כללי בדיקה',
+    '- ההגדרה בהצגה חייבת להיות מלאה. אסור להגדיר מושג באותה מילה, ודוגמה מהאירוע אינה הצגה.',
+    '- ציטוט חייב להיות מתוך הקטע/האירוע. העתקה של רוב הקטע אינה ציטוט.',
+    '- הסבר טוב מקשר בין הציטוט לרכיב מסוים בהגדרה, ולא חוזר על הציטוט או על ההגדרה.',
+    '- רכיב נכון שאינו במחוון אבל נכון לפי החומר – קבל אותו.',
+    '- בשאלת עמדה: כל נימוק = מושג + הצגה + קישור לסוגיה שבמחלוקת. שני הנימוקים צריכים מושגים שונים.',
+    '- אל תיתן ניקוד על אורך, סגנון או כתב יד.',
+    p.image ? '- התשובה בתמונה בכתב יד. קודם תעתיק אותה מילה במילה לשדה transcript, ורק אז תבדוק. אם משהו לא קריא – כתוב [לא קריא] ואל תנחש.' : '',
+    '',
+    p.answer ? '## תשובת התלמיד\n' + p.answer : '',
+    '',
+    'החזר JSON בלבד, בעברית, במבנה:',
+    '{"transcript": "רק אם התשובה בתמונה", "score": מספר, "max": ' + part.points + ', ' +
+      '"components": [{"name": "שם הרכיב (למשל ציין/הצג/צטט/הסבר)", "got": מספר, "max": מספר, "comment": "משפט אחד: מה היה ומה חסר"}], ' +
+      '"good": "מה עשית טוב – משפט אחד", "fix": "הדבר האחד הכי חשוב לתקן – משפט אחד או שניים", ' +
+      '"model": "תשובה לדוגמה מלאה שמקבלת ניקוד מלא, במבנה הנדרש, בניסוח של הגדרות המורה"}',
+    'הניקוד ברכיבים: max של כל רכיב = משקל באחוזים × ' + part.points + ' / 100, מעוגל לחצי נקודה. score = סכום ה-got.'
+  ].join('\n');
+
+  var parts = [{ text: prompt }];
+  if (p.image) {
+    var m = String(p.image).match(/^data:(image\/[a-z+]+);base64,(.*)$/);
+    if (!m) throw new Error('תמונה לא תקינה');
+    parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+  }
+  var res = gemini_(parts, 0.2);
+  var score = Number(res.score) || 0;
+  var weakest = '';
+  (res.components || []).forEach(function (c) {
+    if (!weakest || (c.max && c.got / c.max < weakest.r)) weakest = { n: c.name, r: c.max ? c.got / c.max : 1 };
+  });
+  logRow_(org, p.device, q.id, q.part, p.image ? 'image' : 'text', score, part.points, weakest ? weakest.n : '');
+  return res;
+}
+
+/* ---------- שאלה חדשה לתרגול ---------- */
+
+function generate_(org, p) {
+  var bank = loadBank_(org);
+  var part = bank.parts.filter(function (x) { return x.id === p.part; })[0];
+  if (!part) throw new Error('סוג שאלה לא מוכר');
+  var topic = { jewish: 'מדינת ישראל כמדינה יהודית', demo: 'עקרונות הדמוקרטיה', regime: 'המשטר והפוליטיקה בישראל (כנסת, ממשלה, רשות שופטת, חוקה, שלטון החוק)' }[p.topic] || 'כל הנושאים';
+  var examples = bank.questions.filter(function (q) { return q.part === part.id; }).slice(0, 2);
+  var refs = bank.sources.map(function (s) { return '### ' + s.title + '\n' + s.text; }).join('\n\n');
+  var prompt = [
+    'אתה כותב שאלות לבגרות באזרחות (שאלון 34271). כתוב שאלה אחת חדשה ומקורית, בדיוק בסגנון ובמבנה של הבגרות.',
+    'סוג: ' + part.name + ' (' + part.points + ' נקודות). מבנה תשובה: ' + part.howTo,
+    'נושא: ' + topic + '. בחר מושג אחד מתוך הגדרות המורה שלמטה, באקראי (אל תבחר את המושג הראשון ברשימה).',
+    'לא לבחור נושאים שירדו מהבחינה השנה: הרקע ההיסטורי להקמת המדינה, תפיסות דמוקרטיות ליברליות, גלובליזציה, דמוקרטיה מתגוננת.',
+    part.id === 'p2' ? 'שאלת ידע: אין אירוע. משימה קצרה בנוסח "הציגו את..." או "הציגו נקודת דמיון אחת והבדל אחד בין...".' :
+      part.id === 'p4s' ? 'שאלת עמדה: אירוע/סוגיה אקטואלית-מומצאת שיש בה מחלוקת אמיתית בעד ונגד, ומשימה בנוסח הבגרות.' :
+        'כתוב אירוע מומצא קצר (4–6 משפטים), עם משפט אחד לפחות שאפשר לצטט כדי לזהות את המושג. אל תכתוב את שם המושג באירוע.',
+    part.id === 'p3' ? 'במקרה של קטע אנסין: כתוב קטע של 8–10 משפטים ושאלה אחת עליו.' : '',
+    '',
+    'דוגמאות לשאלות אמיתיות מסוג זה (עם המחוון):',
+    JSON.stringify(examples, null, 1),
+    '',
+    'הגדרות המורה:',
+    refs,
+    '',
+    'החזר JSON בלבד: {"stem": "האירוע או הקטע (ריק בשאלת ידע)", "task": "המשימה", "rubric": {...באותו מבנה כמו בדוגמאות...}, "concept": "המושג שנבחר"}'
+  ].join('\n');
+  var res = gemini_([{ text: prompt }], 0.9);
+  var id = 'gen-' + Utilities.getUuid().slice(0, 8);
+  var q = { id: id, part: part.id, exam: 'שאלה שנוצרה לתרגול', stem: res.stem || '', task: res.task, rubric: res.rubric };
+  CacheService.getScriptCache().put(id, JSON.stringify(q), 21600);
+  return { id: id, part: part.id, exam: q.exam, stem: q.stem, task: q.task, passage: '' };
+}
+
+/* ---------- מורה ---------- */
+
+function stats_(org, p) {
+  if (!p.key || p.key !== prop_('TEACHER_KEY', '__none__')) throw new Error('סיסמת מורה שגויה');
+  var rows = ss_().getSheetByName(SHEETS.LOG).getDataRange().getValues().slice(1).filter(function (r) { return r[1] === org; });
+  var byPart = {}, weak = {}, devices = {}, byDay = {};
+  rows.forEach(function (r) {
+    var part = r[4];
+    byPart[part] = byPart[part] || { n: 0, pct: 0 };
+    byPart[part].n++; byPart[part].pct += r[7] ? r[6] / r[7] : 0;
+    if (r[8]) weak[r[8]] = (weak[r[8]] || 0) + 1;
+    devices[r[2]] = 1;
+    var d = Utilities.formatDate(new Date(r[0]), 'Asia/Jerusalem', 'dd.MM');
+    byDay[d] = (byDay[d] || 0) + 1;
+  });
+  Object.keys(byPart).forEach(function (k) { byPart[k].avg = Math.round(100 * byPart[k].pct / byPart[k].n); delete byPart[k].pct; });
+  return { total: rows.length, students: Object.keys(devices).length, byPart: byPart, weakest: weak, byDay: byDay };
+}
+
+function logRow_(org, device, qid, part, mode, score, max, weakest) {
+  try {
+    ss_().getSheetByName(SHEETS.LOG).appendRow([new Date(), org, String(device || '').slice(0, 40), qid, part, mode, score, max, weakest]);
+  } catch (e) { /* יומן לא אמור להפיל בדיקה */ }
+}
+
+/* ---------- Gemini ---------- */
+
+function gemini_(parts, temperature) {
+  var key = prop_('GEMINI_API_KEY', '');
+  if (!key) throw new Error('חסר מפתח Gemini בהגדרות השרת');
+  var model = prop_('GEMINI_MODEL', 'gemini-flash-latest');
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+  var payload = {
+    contents: [{ role: 'user', parts: parts }],
+    generationConfig: { temperature: temperature, responseMimeType: 'application/json' }
+  };
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var r = UrlFetchApp.fetch(url, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': key }, payload: JSON.stringify(payload)
+    });
+    var code = r.getResponseCode();
+    if (code === 200) {
+      var j = JSON.parse(r.getContentText());
+      var txt = (((j.candidates || [])[0] || {}).content || {}).parts;
+      txt = txt ? txt.map(function (x) { return x.text || ''; }).join('') : '';
+      txt = txt.replace(/^```json\s*|```\s*$/g, '');
+      return JSON.parse(txt);
+    }
+    if (code === 429 || code >= 500) { Utilities.sleep(4000 * (attempt + 1)); continue; }
+    throw new Error('שגיאה מהבודק (' + code + ')');
+  }
+  throw new Error('יש עומס על הבודק. נסו שוב בעוד דקה.');
+}
+
+/** בדיקה מהעורך: מריצים ורואים ביומן שהכול עובד. */
+function testGrade() {
+  var r = grade_(prop_('ORG_ID', 'aloni-habashan'), {
+    questionId: 'w86-2b', device: 'test',
+    answer: 'ציין: הזכות לפרטיות. הצג: זכותו של אדם לחיות בלי חדירה לחייו ולגופו בלי הסכמתו. צטט: "המצלמות יתעדו אותם גם במצבים שאינם קשורים בבחינה עצמה". הסבר: המצלמות יחדרו לחיי התלמידים בלי הסכמתם.'
+  });
+  Logger.log(JSON.stringify(r, null, 1));
+}
