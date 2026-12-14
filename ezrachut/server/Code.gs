@@ -331,11 +331,14 @@ function tts_(org, p) {
     text = q.task; key = 'task-' + q.id;
   }
   if (!text) throw new Error('אין טקסט להקראה');
-  var name = org + '__' + key + '.wav';
+  var base = org + '__' + key, name = base + '.wav';
 
+  // מחזירים את השמע עצמו (לא קישור לדרייב – טלפונים לא מנגנים קישור כזה)
   var folder = ttsFolder_();
+  var mp3 = folder.getFilesByName(base + '.mp3');
+  if (mp3.hasNext()) return { audio: dataUrl_(mp3.next().getBlob(), 'audio/mpeg') };
   var found = folder.getFilesByName(name);
-  if (found.hasNext()) return { url: audioUrl_(found.next()) };
+  if (found.hasNext()) return { audio: dataUrl_(found.next().getBlob(), 'audio/wav') };
 
   // מגבלה יומית על הקלטות חדשות, כדי שלא יהיו הפתעות בחשבון
   var day = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd');
@@ -350,9 +353,9 @@ function tts_(org, p) {
     var part = geminiTts_(chunks[c]);
     for (var b = 0; b < part.length; b++) pcm.push(part[b]);
   }
-  var file = folder.createFile(Utilities.newBlob(wav_(pcm, 24000), 'audio/wav', name));
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return { url: audioUrl_(file) };
+  var blob = Utilities.newBlob(wav_(downsample_(pcm), 16000), 'audio/wav', name);
+  folder.createFile(blob);
+  return { audio: dataUrl_(blob, 'audio/wav') };
 }
 
 function splitForTts_(text, max) {
@@ -372,7 +375,17 @@ function ttsFolder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(n);
 }
 
-function audioUrl_(file) { return 'https://drive.google.com/uc?export=download&id=' + file.getId(); }
+function dataUrl_(blob, mime) { return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes()); }
+
+/** 24kHz → 16kHz (PCM 16-bit), כדי שהקובץ יהיה קטן יותר לטלפון. */
+function downsample_(bytes) {
+  var n = Math.floor(bytes.length / 2), out = [], ratio = 1.5;
+  for (var i = 0; i * ratio < n - 1; i++) {
+    var j = Math.floor(i * ratio) * 2;
+    out.push(bytes[j], bytes[j + 1]);
+  }
+  return out;
+}
 
 function geminiTts_(text) {
   var key = prop_('GEMINI_API_KEY', '');

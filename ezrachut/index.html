@@ -136,10 +136,10 @@
     try { player.src = SILENT; var u = player.play(); if(u && u.catch) u.catch(function(){}); } catch(e){}
     api({action:'tts', code:code, questionId:state.q.id, which:which}).then(function(d){
       if(sayBtn!==btn) return;
-      player.src = d.url; btn.disabled=false; btn.textContent='⏹ עצירה';
+      player.src = d.audio || d.url; btn.disabled=false; btn.textContent='⏹ עצירה';
       player.onended = function(){ if(sayBtn===btn) stopSay(); };
       return player.play();
-    }).catch(function(e){ stopSay(); alertBox('ההקראה לא הצליחה. נסו שוב.'); });
+    }).catch(function(e){ stopSay(); alertBox('ההקראה לא הצליחה: ' + ((e && (e.message||e.name)) || 'שגיאה') ); });
   }
   function alertBox(msg){ var d=document.createElement('div'); d.className='err'; d.textContent=msg; app.prepend(d); window.scrollTo(0,0); setTimeout(function(){d.remove();},8000); }
   function sayBtnHtml(which){ return state.tts ? '<button class="say" type="button" data-say="'+which+'">🔊 הקראה</button>' : ''; }
