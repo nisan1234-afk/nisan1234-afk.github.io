@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סיור וירטואלי בחבלי הארץ</title>
+<meta name="claude:search" content="סיור וירטואלי באתרי תיירות בישראל לפי שמונה חבלי ארץ, ללימוד לבגרות בתיירות. בכל תחנה תמונת האתר, מידע, מפת חבל מצוירת שעליה כל התחנות, וקישורים ל-Google Earth ול-Street View. יש חיפוש, סימון תחנות שנצפו ומצב תרגול לזיהוי אתרים לפי תמונה או תיאור, כמו כרטיסיות חזרה.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#12161a);--card:light-dark(#ffffff,#1c2228);--ink:light-dark(#1d2329,#ece8e0);--mute:light-dark(#5c6670,#a3adb6);--line:light-dark(#ddd6c8,#2e3740);--land:light-dark(#efe6cf,#2b3440);--nb:light-dark(#e2ded6,#1f262e);--sea:light-dark(#a9cbe0,#132634);--sea2:light-dark(#c9e0ee,#1a3245);--lake:light-dark(#8fbbd6,#2a5672);--acc:#b8862f;--top:#1d2b38;--ok:#2f7a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Heebo,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Secular One",Heebo,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--top);color:#f4efe4;padding:18px max(4vw,16px) 0}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;max-width:1400px;margin:0 auto}
+header h1{font-size:clamp(28px,4.4vw,44px)}
+header p{margin:4px 0 0;color:#c9d2d9}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#q{width:min(320px,80vw);min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;padding:8px 16px;font-size:16px}
+#q::placeholder{color:#b8c2ca}
+.srch{position:relative}
+#hits{position:absolute;inset-inline-start:0;top:calc(100% + 6px);z-index:20;width:min(360px,90vw);max-height:60vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;display:none}
+#hits button{display:block;width:100%;text-align:start;border:0;background:none;border-radius:8px;padding:8px 10px;min-height:44px}
+#hits button:hover,#hits button:focus-visible{background:color-mix(in srgb,var(--acc) 15%,transparent)}
+#hits small{color:var(--mute)}
+#quizBtn{border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;padding:8px 18px;min-height:44px}
+#regs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0;max-width:1400px;margin:0 auto}
+#regs button{flex:none;border:0;border-radius:10px 10px 0 0;padding:10px 16px;min-height:44px;background:rgba(255,255,255,.08);color:#e8e2d6}
+#regs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:inset 0 4px 0 var(--acc)}
+#regs small{opacity:.75}
+</style>
+<header>
+<div class="hrow">
+<div><h1>סיור וירטואלי בחבלי הארץ</h1><p><a href="../" style="color:#e8d9b5">← לאתר התיירות לבגרות</a> · בוחרים חבל ועוברים מאתר לאתר. כל תחנה שראיתם מסומנת ב-✓.</p></div>
+<div class="tools">
+<div class="srch"><input id="q" type="search" placeholder="חיפוש אתר בכל החבלים" aria-label="חיפוש אתר" autocomplete="off"><div id="hits" role="listbox"></div></div>
+<button id="quizBtn" type="button">תרגול: זהו את האתר</button>
+</div>
+</div>
+<nav id="regs" role="tablist" aria-label="חבלי ארץ"></nav>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#rhead{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+#rhead h2{font-size:clamp(26px,3.6vw,40px);color:var(--acc)}
+#rhead span{color:var(--mute)}
+.bar{flex:1 1 180px;max-width:260px;height:8px;border-radius:9px;background:var(--line);overflow:hidden;align-self:center}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+#stage{display:grid;gap:16px}
+figure{margin:0;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line);position:relative}
+figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#2f394d;touch-action:pan-y}
+figcaption{padding:8px 14px;color:var(--mute);font-size:14px}
+.thumbs{display:flex;gap:8px;padding:0 14px 12px}
+.thumbs:empty{display:none}
+.thumbs button{border:2px solid transparent;padding:0;border-radius:6px;overflow:hidden;width:96px;background:none}
+.thumbs button[aria-pressed=true]{border-color:var(--acc)}
+.thumbs img{display:block;width:100%}
+#info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+#info .step{color:var(--acc);font-weight:700;font-size:14px}
+#info h3{font-size:clamp(26px,3vw,36px);margin:4px 0 8px}
+#info .tag{display:inline-block;background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:999px;padding:2px 12px;font-size:14px;margin-bottom:10px}
+#info p{margin:0 0 12px;max-width:70ch;font-size:17px}
+#info dl{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;color:var(--mute);font-size:14px}
+#info dt{display:inline;font-weight:700}#info dd{display:inline;margin:0 4px 0 0}
+#map{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}
+.mhead h4{margin:0;font-size:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.go a{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#frame{position:relative;background:var(--sea)}
+#frame svg{display:block;width:100%;height:auto;max-height:70vh}
+#lmap{display:none;height:min(62vh,500px);direction:ltr;background:#1d2b38}
+#frame.live #lmap{display:block}#frame.live #svgm{display:none}
+.seg i{width:1px;background:var(--line);margin:4px 2px}
+.leaflet-tooltip{font:700 14px Heebo,sans-serif;direction:rtl}
+.land{fill:var(--land);stroke:light-dark(#9c8f72,#56657a);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.nb{fill:var(--nb);stroke:light-dark(#b9b3a6,#3a4552);stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lake{fill:var(--lake);stroke:light-dark(#6f9bb5,#3d6a85);stroke-width:.8;vector-effect:non-scaling-stroke}
+.river{fill:none;stroke:var(--lake);stroke-linecap:round;stroke-linejoin:round}
+svg text.nbl,svg text.seal,svg text.cityl{font-family:Heebo,sans-serif;pointer-events:none;direction:rtl}
+.nbl{fill:light-dark(#8f887a,#6d7987);font-weight:700;letter-spacing:.05em;text-anchor:middle}
+.seal{fill:light-dark(#4f7d98,#7fa8c2);font-style:italic;text-anchor:middle}
+.city{fill:var(--ink);opacity:.55}
+.shore{fill:none;stroke:var(--sea2);stroke-linejoin:round;opacity:.9}
+.cityl{fill:color-mix(in srgb,var(--ink) 70%,transparent);text-anchor:start;paint-order:stroke;stroke:var(--land);stroke-width:.25em;stroke-linejoin:round}
+.pt{cursor:pointer}
+.pt circle{stroke:var(--card);vector-effect:non-scaling-stroke;stroke-width:1.5}
+.pt.dim circle{fill:color-mix(in srgb,var(--mute) 45%,transparent)}
+.pt.cur circle{stroke:var(--ink);stroke-width:3}
+.pt text{font:700 13px Heebo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.mnote{font-size:13px;color:var(--mute);padding:6px 14px 0}
+.go{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.go a.big{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+#nav{display:flex;justify-content:space-between;gap:10px}
+#nav button{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:12px 22px;min-height:48px;font-weight:700;font-size:17px}
+#nav button:disabled{opacity:.35;cursor:default}
+#nav .count{align-self:center;color:var(--mute);white-space:nowrap}
+@media(max-width:520px){#nav button{padding:10px 14px;font-size:15px}}
+aside{align-self:start;position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;max-height:calc(100vh - 24px);overflow:auto}
+aside summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px;min-height:44px}
+aside summary::-webkit-details-marker{display:none}
+aside summary h3{font-size:20px}
+aside summary span{color:var(--mute);font-size:14px}
+@media(max-width:900px){aside{position:static;max-height:none;order:-1}aside:not([open]) summary{padding-bottom:14px}}
+aside ol{list-style:none;margin:0;padding:0 8px 10px}
+aside li button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;border:0;background:none;padding:6px 8px;border-radius:10px;min-height:44px}
+aside li button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+aside li button[aria-current=true]{background:color-mix(in srgb,var(--acc) 20%,transparent);font-weight:700}
+aside li b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:13px}
+aside li b.seen{background:var(--ok)}
+aside li img{flex:none;width:64px;border-radius:5px}
+.reset{margin:0 16px 14px;border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;color:var(--mute)}
+</style>
+<main id="tour">
+<div id="rhead"><h2 id="rname"></h2><span id="rsub"></span><div class="bar" aria-hidden="true"><i id="rbar"></i></div><span id="rprog"></span></div>
+<section id="stage" aria-live="polite">
+<figure><img id="pic" alt=""><div class="thumbs" id="thumbs"></div><figcaption>תמונה מתוך המצגת "תמונות תיירות – חבלי ארץ" (הקרדיט לצלם מופיע על השקופית) · בטלפון: החלקה ימינה ושמאלה עוברת תחנה</figcaption></figure>
+<div id="info"></div>
+<div id="map">
+<div class="mhead"><h4 id="mtitle">איפה זה?</h4><div class="seg" id="mtabs"></div></div>
+<div id="frame"><div id="svgm"></div><div id="lmap"></div></div>
+<div class="mnote" id="mnote">מפה לפי נתוני Natural Earth. המיקום של כל נקודה מדויק לפי הקואורדינטות. לחיצה על נקודה עוברת לתחנה.</div>
+<div class="go" id="go"></div>
+</div>
+<div id="nav"><button id="prev" type="button">→ התחנה הקודמת</button><span class="count" id="count"></span><button id="next" type="button">התחנה הבאה ←</button></div>
+</section>
+<aside><details id="ld" open><summary><h3>תחנות הסיור</h3><span id="lsum"></span></summary><ol id="list"></ol><button class="reset" id="reset" type="button">איפוס סימוני ✓ בחבל הזה</button></details></aside>
+</main>
+
+<style>
+#quiz{display:none;max-width:900px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+body.qz #quiz{display:block}body.qz #tour{display:none}
+.qtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.qtop h2{font-size:clamp(26px,3.6vw,38px);color:var(--acc)}
+.qset{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.qset select{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;font:inherit}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.qcard img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#2f394d}
+.qdesc{padding:22px;font-size:19px;line-height:1.6}
+.qbody{padding:16px}
+.qbody p{margin:0 0 12px;color:var(--mute)}
+#qopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+#qopts button{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:52px;text-align:start;font-weight:500}
+#qopts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+#qopts button.no{border-color:#c0392b;background:color-mix(in srgb,#c0392b 14%,var(--card))}
+#qfb{margin-top:12px;min-height:1.6em}
+#qfb a{font-weight:700}
+.qnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.qnav button{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:12px 22px;min-height:48px;font-weight:700}
+.qnav .ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+#qscore{font-weight:700}
+</style>
+<section id="quiz" aria-live="polite">
+<div class="qtop"><h2>תרגול: זהו את האתר</h2><span id="qscore"></span></div>
+<div class="qset">
+<select id="qreg" aria-label="חבל לתרגול"></select>
+<select id="qmode" aria-label="סוג שאלה"><option value="img">לפי תמונה</option><option value="desc">לפי תיאור</option><option value="mix">מעורב</option></select>
+</div>
+<div class="qcard"><div id="qshow"></div><div class="qbody"><p id="qask"></p><div id="qopts"></div><div id="qfb"></div></div></div>
+<div class="qnav"><button class="ghost" id="qback" type="button">→ חזרה לסיור</button><button id="qnext" type="button">שאלה הבאה ←</button></div>
+</section>
+
+<footer style="padding:16px max(4vw,16px) 28px;color:var(--mute);font-size:14px;text-align:center">התמונות מתוך המצגת בלבד · מקשי החצים עוברים בין תחנות · הסימונים נשמרים בדפדפן שלכם</footer>
+
+<script src="data.js"></script>
+<script>
+{
+const R=TOUR.regions,$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const img=i=>(window.IMG&&IMG[i])||(window.PACKED?BLANK:'img/s'+String(i).padStart(3,'0')+'.jpg');
+let ri=0,si=0,mode='region',pic=0;
+
+/* ---- saved progress ---- */
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const seen=new Set(store.get('tour-seen',[]));
+const sid=(i,j)=>R[i].k+':'+R[i].s[j][0];
+const seenIn=i=>R[i].s.filter((_,j)=>seen.has(sid(i,j))).length;
+
+/* ---- schematic map ---- */
+const GEO={"home": "M106.2,2224.3L85.5,2185.7L104.6,2173.4L154.7,2123.3L171.9,2092.3L211.8,2062.4L228.7,2031.8L292.8,1965.4L325.0,1916.9L332.1,1899.6L352.9,1872.9L434.5,1734.5L505.8,1573.5L521.8,1548.4L548.5,1460.1L548.5,1439.6L560.2,1433.4L629.0,1219.3L685.6,939.4L690.5,929.7L699.9,871.8L698.4,857.0L718.0,775.5L722.6,685.8L729.5,665.6L742.2,658.6L770.3,672.5L791.0,673.4L820.9,641.7L835.2,594.2L833.7,582.1L823.2,576.9L828.4,562.1L834.3,501.2L849.4,449.6L845.9,432.3L858.1,419.2L852.3,412.4L925.3,416.0L944.0,405.2L967.3,409.1L1009.2,398.8L1028.1,410.6L1050.4,442.8L1061.7,444.4L1109.8,432.1L1150.6,414.8L1176.8,412.6L1204.2,352.6L1210.8,277.8L1235.9,219.0L1245.8,217.9L1266.2,247.8L1282.2,259.9L1294.4,243.9L1296.1,230.5L1323.4,223.3L1330.5,210.7L1363.0,177.3L1401.5,168.8L1423.4,157.4L1437.3,142.1L1454.3,108.7L1467.5,93.3L1458.0,140.0L1437.3,157.1L1418.7,165.6L1451.3,187.5L1422.7,227.3L1452.6,251.5L1456.0,298.3L1475.2,310.0L1478.0,338.9L1459.3,373.2L1459.3,388.1L1491.2,401.3L1488.5,414.6L1499.8,509.8L1524.6,555.1L1491.9,604.2L1481.9,634.0L1485.2,646.4L1478.7,672.1L1436.0,722.1L1413.3,755.7L1398.5,759.5L1351.6,788.8L1309.7,820.9L1289.0,818.1L1245.3,859.1L1248.3,874.5L1255.5,878.8L1255.5,885.0L1249.6,885.0L1249.6,892.5L1261.9,939.6L1257.1,945.6L1255.5,939.6L1249.6,953.9L1244.4,947.0L1249.6,974.4L1238.0,974.4L1238.0,981.2L1246.0,980.8L1261.9,1002.3L1261.9,1008.5L1249.1,1016.1L1244.4,1029.6L1255.5,1035.8L1255.5,1043.3L1244.4,1049.5L1249.6,1056.3L1238.0,1063.8L1244.4,1070.6L1238.0,1070.6L1244.1,1086.0L1232.2,1090.4L1245.7,1115.3L1249.6,1132.1L1244.4,1132.1L1244.4,1125.2L1238.0,1125.2L1238.0,1132.1L1242.6,1141.8L1241.9,1171.8L1249.6,1186.6L1245.6,1217.4L1248.8,1236.4L1255.5,1248.1L1248.1,1253.2L1244.4,1262.4L1255.5,1262.4L1240.7,1325.6L1244.4,1344.9L1233.5,1353.0L1238.0,1364.8L1223.7,1389.2L1223.2,1400.8L1232.2,1413.2L1217.8,1424.9L1213.2,1442.2L1214.7,1488.3L1224.0,1511.8L1227.8,1544.4L1232.8,1555.4L1232.2,1563.4L1217.1,1572.6L1214.7,1580.8L1235.5,1660.8L1226.4,1673.3L1226.4,1680.7L1244.4,1734.7L1217.2,1764.9L1176.8,1858.9L1163.2,1931.4L1158.5,2008.4L1158.3,2008.4L1153.5,2099.2L1138.3,2139.4L1122.5,2168.2L1128.8,2175.4L1127.4,2197.0L1104.8,2242.3L1117.5,2295.4L1139.3,2340.5L1145.3,2367.8L1141.2,2396.3L1101.2,2476.1L1095.8,2505.4L1095.9,2536.7L1086.3,2554.9L1052.9,2587.4L1042.1,2610.1L1037.4,2677.2L1005.7,2719.8L992.3,2780.2L942.4,2882.9L886.8,3069.8L886.8,3093.8L903.2,3124.4L905.6,3138.6L903.8,3152.5L888.2,3186.0L874.1,3255.3L873.8,3283.9L891.2,3345.1L891.2,3376.6L877.4,3410.3L840.9,3466.0L813.5,3576.6L809.1,3657.7L769.5,3766.9L763.2,3791.8L758.7,3848.0L750.6,3873.0L739.2,3891.9L725.9,3954.4L699.0,3992.6L691.3,4010.1L670.8,4009.9L644.0,3954.3L638.0,3930.4L639.6,3861.2L617.6,3758.3L546.9,3559.8L539.9,3487.4L425.9,3155.5L416.4,3141.2L364.0,3090.4L363.7,3061.3L371.9,3017.8L349.9,2986.7L344.8,2969.7L342.9,2928.3L324.4,2848.8L195.7,2505.5L126.5,2288.6L106.2,2224.3Z", "nb": {"LBN": "M857.1,409.4L857.6,387.5L893.3,359.7L905.3,323.1L916.3,329.8L942.0,275.2L945.7,245.4L927.9,220.0L959.0,188.0L998.4,42.5L1065.1,-13.9L1103.6,-150.0L1141.2,-211.4L1177.7,-323.7L1168.5,-402.1L1255.1,-410.0L1290.5,-493.1L1313.8,-499.4L1302.0,-544.3L1319.6,-619.1L1302.2,-701.1L1319.6,-722.2L1334.6,-811.3L1354.6,-828.3L1369.2,-816.6L1407.5,-889.8L1426.6,-900.0L2071.2,-900.0L2062.2,-853.6L2116.2,-799.9L2099.8,-762.9L2135.1,-699.1L2036.5,-588.6L2025.2,-553.5L1953.5,-544.7L1866.1,-446.5L1849.3,-406.8L1885.3,-372.0L1933.5,-357.5L1924.8,-323.8L1817.7,-352.5L1761.3,-329.8L1737.9,-350.6L1663.0,-316.4L1576.0,-209.2L1575.0,-173.1L1556.4,-161.7L1553.1,-140.3L1645.3,-97.6L1650.1,-67.8L1619.4,-41.3L1563.1,-27.8L1551.4,37.6L1467.5,93.3L1423.4,157.4L1363.0,177.3L1323.4,223.3L1296.1,230.5L1282.2,259.9L1235.9,219.0L1210.8,277.8L1204.2,352.6L1176.8,412.6L1061.7,444.4L1009.2,398.8L925.3,416.0L857.1,409.4Z", "SYR": "M1413.3,755.7L1478.7,672.1L1491.9,604.2L1524.6,555.1L1499.8,509.8L1491.2,401.3L1459.3,388.1L1475.2,310.0L1456.0,298.3L1452.6,251.5L1422.7,227.3L1451.3,187.5L1418.7,165.6L1458.0,140.0L1467.5,93.3L1551.4,37.6L1563.1,-27.8L1619.4,-41.3L1650.1,-67.8L1645.3,-97.6L1553.1,-140.3L1556.4,-161.7L1575.0,-173.1L1576.0,-209.2L1663.0,-316.4L1737.9,-350.6L1761.3,-329.8L1817.7,-352.5L1908.4,-321.2L1935.1,-337.0L1933.5,-357.5L1854.8,-397.2L1847.8,-410.4L1866.1,-446.5L1953.5,-544.7L2025.2,-553.5L2036.5,-588.6L2135.1,-699.1L2099.8,-762.9L2116.2,-799.9L2062.2,-853.6L2071.2,-900.0L2984.2,-900.0L2984.2,753.0L2307.7,1187.0L2241.3,1172.2L2208.0,1180.3L2177.2,1157.1L1950.7,1120.7L1771.2,972.7L1752.9,984.8L1676.5,982.7L1625.1,892.1L1623.1,844.9L1582.0,842.6L1566.7,826.0L1572.4,809.2L1531.1,786.7L1413.3,755.7Z", "SAU": "M510.0,5200.0L600.1,4972.9L578.5,4835.5L629.7,4671.4L632.6,4610.4L618.5,4599.6L644.8,4536.2L641.7,4454.9L690.1,4269.3L718.0,4249.5L709.9,4210.7L729.5,4194.9L724.2,4148.3L1657.4,4309.1L2026.8,4005.4L2241.4,3646.5L2873.6,3505.4L2891.9,3488.8L2984.2,3260.2L2984.2,5200.0L510.0,5200.0ZM2984.2,2614.5L2881.9,2492.7L2438.2,2009.0L2984.2,1845.2L2984.2,2614.5Z", "JOR": "M1289.5,818.5L1309.7,820.9L1423.7,751.9L1531.1,786.7L1572.4,809.2L1566.7,826.0L1582.0,842.6L1623.1,844.9L1625.1,892.1L1676.5,982.7L1752.9,984.8L1771.2,972.7L1950.7,1120.7L2177.2,1157.1L2208.0,1180.3L2241.3,1172.2L2307.7,1187.0L2984.2,753.0L2984.2,1845.2L2438.2,2009.0L2984.2,2614.5L2984.2,3260.2L2891.9,3488.8L2873.6,3505.4L2241.4,3646.5L2026.8,4005.4L1657.4,4309.1L724.2,4148.3L735.3,4140.2L740.9,4049.2L765.5,3982.0L764.7,3966.1L729.5,3941.0L733.2,3913.8L809.1,3657.7L813.5,3576.6L840.9,3466.0L891.2,3376.6L874.1,3255.3L905.6,3138.6L886.8,3069.8L942.4,2882.9L992.3,2780.2L1005.7,2719.8L1037.4,2677.2L1042.1,2610.1L1095.9,2536.7L1101.2,2476.1L1141.2,2396.3L1139.3,2340.5L1104.8,2242.3L1153.5,2099.2L1176.8,1858.9L1217.2,1764.9L1244.4,1734.7L1214.7,1580.8L1232.8,1555.4L1213.2,1442.2L1232.2,1413.2L1223.7,1389.2L1244.4,1344.9L1255.5,1262.4L1244.4,1262.4L1255.5,1248.1L1238.0,1125.2L1249.6,1132.1L1232.2,1090.4L1255.5,1043.3L1245.9,1022.9L1261.9,1008.5L1238.0,981.2L1249.6,974.4L1244.4,947.0L1261.9,939.6L1245.3,859.1L1289.5,818.5Z", "EGY": "M85.5,2185.7L324.4,2848.8L344.8,2969.7L371.9,3017.8L364.0,3090.4L425.9,3155.5L539.9,3487.4L546.9,3559.8L617.6,3758.3L644.0,3954.3L670.8,4009.9L542.8,4188.7L550.2,4208.7L536.3,4301.1L507.3,4335.5L489.9,4393.5L499.4,4511.3L460.7,4551.2L466.5,4637.1L443.8,4654.1L454.9,4729.3L447.2,4764.0L350.1,4962.0L361.2,4992.7L302.1,5071.1L262.1,5200.0L-461.1,5200.0L-567.9,5133.6L-623.2,5052.1L-719.5,4955.9L-707.9,4955.9L-713.7,4922.9L-735.3,4933.9L-719.5,4948.4L-742.9,4930.6L-771.8,4824.9L-743.3,4736.1L-789.1,4663.0L-792.3,4496.9L-870.9,4435.1L-885.7,4398.6L-973.8,4297.9L-1035.5,4256.9L-1050.2,4202.6L-1074.9,4183.8L-1093.6,4140.2L-1093.7,4086.0L-1158.3,4044.0L-1164.1,4016.2L-1169.4,4044.0L-1180.9,4044.0L-1173.1,3960.5L-1183.1,3919.5L-1210.0,3900.1L-1201.6,3766.4L-1237.7,3705.4L-1275.1,3675.8L-1257.2,3653.7L-1257.4,3625.7L-1279.0,3595.5L-1279.0,2438.6L-1140.9,2418.8L-999.9,2344.6L-1074.7,2398.8L-1222.2,2447.7L-1180.9,2447.7L-1193.1,2461.3L-1134.4,2454.4L-1029.1,2399.2L-1008.0,2407.8L-1017.4,2420.3L-988.3,2406.7L-1011.6,2399.2L-1000.1,2388.2L-964.5,2413.5L-959.1,2434.0L-970.9,2434.0L-929.4,2443.7L-917.9,2426.6L-930.1,2413.5L-888.9,2399.2L-883.1,2365.1L-912.1,2399.2L-976.8,2393.1L-951.0,2390.5L-912.1,2337.8L-844.6,2303.6L-830.1,2310.5L-853.8,2316.7L-803.4,2382.1L-836.5,2393.1L-814.5,2422.1L-824.2,2454.4L-749.1,2440.2L-771.8,2426.6L-714.1,2399.2L-678.7,2420.3L-679.4,2400.2L-667.1,2399.2L-701.6,2393.1L-608.4,2385.6L-615.9,2367.4L-591.4,2362.7L-591.4,2344.6L-512.0,2371.9L-385.4,2382.7L-209.5,2336.5L-45.1,2270.8L85.5,2185.7ZM-1279.0,4190.2L-1251.4,4256.9L-1228.7,4389.2L-1228.1,4410.9L-1257.9,4451.8L-1257.2,4527.3L-1216.4,4578.5L-1210.0,4619.4L-1151.7,4695.2L-1102.6,4721.9L-1049.7,4921.1L-935.4,5010.5L-901.0,5099.2L-846.9,5152.9L-832.8,5200.0L-1279.0,5200.0L-1279.0,4190.2ZM-956.2,2418.3L-952.3,2410.1L-947.1,2426.6L-956.2,2418.3ZM-591.7,2315.5L-532.1,2358.3L-707.9,2283.2L-681.2,2284.1L-591.7,2315.5ZM-848.6,2259.7L-714.1,2276.4L-850.5,2273.2L-993.5,2352.1L-848.6,2259.7Z"}, "lakes": "M1310.8,659.4L1313.8,679.2L1308.8,706.0L1309.3,718.0L1313.8,727.7L1308.8,730.4L1308.0,747.8L1278.4,782.2L1259.3,779.8L1253.1,762.5L1250.3,743.0L1235.8,730.4L1226.0,706.5L1208.4,679.2L1213.9,648.0L1240.5,619.4L1271.9,602.0L1290.5,604.1L1311.1,625.0L1313.8,635.0L1310.8,659.4ZM1267.4,1747.1L1268.9,1769.5L1260.6,1798.6L1240.3,1961.7L1252.1,2003.2L1255.1,2031.8L1231.7,2146.0L1234.3,2168.1L1213.9,2189.8L1204.6,2195.1L1196.9,2193.7L1194.8,2181.9L1204.4,2145.7L1202.6,2132.4L1186.3,2133.0L1144.4,2177.8L1121.1,2173.4L1113.5,2155.1L1110.0,2104.8L1103.0,2064.2L1109.0,2027.7L1102.2,1985.9L1121.1,1933.7L1115.0,1897.8L1115.3,1885.2L1138.6,1844.3L1154.9,1804.8L1173.8,1769.5L1199.6,1744.2L1244.0,1734.5L1267.4,1747.1ZM1216.2,2311.1L1220.2,2330.3L1196.9,2360.9L1201.9,2368.2L1208.9,2389.7L1181.3,2411.5L1159.0,2412.7L1122.1,2406.2L1109.0,2399.1L1102.5,2387.4L1098.5,2358.2L1077.4,2324.4L1073.1,2289.6L1082.7,2264.6L1109.0,2269.6L1126.6,2248.4L1160.7,2280.8L1173.0,2289.3L1203.1,2300.5L1216.2,2311.1Z", "rivers": "M1278.0,600.3L1274.0,733.3L1271.4,756.3L1259.3,779.7M1127.9,2174.6L1131.0,2158.1L1153.1,2098.9L1156.4,2076.3L1157.6,2007.9L1162.8,1931.2L1176.3,1858.6L1216.8,1764.7L1242.1,1748.5L1244.0,1734.5M1503.9,-96.4L1481.3,-77.7L1463.4,-52.8L1452.4,-11.5L1445.4,-5.3L1431.8,-0.1L1416.4,23.0L1390.4,33.4L1378.2,45.7L1344.3,88.8L1334.4,111.0L1311.9,188.2L1307.2,230.4L1303.0,245.5L1276.2,302.5L1273.3,318.7L1265.3,504.1L1277.5,575.8L1278.0,600.3M1259.3,779.7L1250.7,788.8L1248.9,794.6L1250.1,799.3L1255.1,802.8L1245.3,807.5L1243.2,818.7L1249.7,847.6L1244.9,858.9L1244.5,867.1L1247.9,874.3L1255.1,878.6L1255.1,884.7L1249.3,884.7L1249.3,892.2L1254.1,901.3L1256.6,927.0L1261.5,939.4L1256.6,945.4L1255.1,939.4L1249.3,953.7L1244.0,946.8L1249.3,974.1L1237.5,974.1L1237.5,980.9L1245.5,980.6L1261.5,1002.1L1261.5,1008.2L1253.7,1010.6L1245.5,1022.6L1244.0,1029.4L1255.1,1035.6L1255.1,1043.0L1244.0,1049.2L1249.3,1056.1L1237.5,1063.5L1242.6,1065.6L1244.0,1070.4L1237.5,1070.4L1237.5,1076.6L1243.7,1085.8L1231.8,1090.2L1235.5,1101.3L1245.3,1115.0L1249.3,1131.8L1244.0,1131.8L1244.0,1125.0L1237.5,1125.0L1237.5,1131.8L1242.2,1141.5L1241.6,1171.6L1249.3,1186.4L1245.4,1198.1L1245.1,1217.1L1248.3,1236.1L1255.1,1247.9L1247.8,1252.9L1244.0,1262.1L1255.1,1262.1L1240.3,1325.4L1244.0,1344.7L1233.0,1352.8L1233.0,1358.2L1237.5,1364.6L1223.3,1389.0L1222.8,1400.6L1231.8,1413.0L1217.4,1424.7L1212.8,1441.9L1214.2,1488.1L1223.7,1511.5L1227.4,1544.2L1232.4,1555.2L1231.8,1563.2L1216.7,1572.4L1214.2,1580.5L1235.1,1660.6L1226.0,1673.0L1226.0,1680.5L1244.0,1734.5M1128.4,2175.2L1127.0,2196.8L1104.4,2242.1L1109.0,2269.5"};
+const NBN={LBN:['לבנון',35.75,33.45],SYR:['סוריה',36.3,33.0],JOR:['ירדן',36.0,31.0],EGY:['מצרים',34.0,30.3]};
+const SEAS=[['הים התיכון',34.35,32.45],['מפרץ אילת',34.93,29.35],['ים המלח',35.47,31.5],['הכנרת',35.585,32.82]];
+const CITY=[['ירושלים',35.2137,31.7683],['תל אביב',34.7818,32.0853],['חיפה',34.9896,32.794],['באר שבע',34.7913,31.252],['אילת',34.9519,29.5577],['טבריה',35.5312,32.7922]];
+const K=Math.cos(31.5*Math.PI/180),SC=1000;
+const X=lo=>(lo-34.1)*K*SC,Y=la=>(33.5-la)*SC;
+function drawSvg(){
+ const r=R[ri],all=mode==='all';
+ let pts=all?R.flatMap((rr,i)=>rr.s.map((s,j)=>[i,j,s])):r.s.map((s,j)=>[ri,j,s]);
+ const xs=pts.map(p=>X(p[2][3])),ys=pts.map(p=>Y(p[2][2]));
+ let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const pad=Math.max(30,(x1-x0)*.15,(y1-y0)*.12);x0-=pad*1.6;x1+=pad;y0-=pad;y1+=pad;
+ let w=x1-x0,h=y1-y0;if(w<720){x0-=(720-w)/2;w=720}if(h<420){y0-=(420-h)/2;h=420}if(!all&&w<h*1.1){const d=h*1.1-w;x0-=d/2;w=h*1.1}if(h<w*.6){const d=w*.6-h;y0-=d/2;h=w*.6}
+ const unit=Math.max(w,h)/60,lab=!all&&pts.length<=20,cs=R[ri].s[si],near=s=>Math.hypot(X(s[3])-X(cs[3]),Y(s[2])-Y(cs[2]))<unit*4;
+ const dots=(all?R.flatMap((rr,i)=>rr.s.map((s,j)=>[i,j,s])):pts).map(([i,j,s])=>{
+  const cur=i===ri&&j===si,dim=all&&i!==ri;
+  return `<g class="pt${dim?' dim':''}${cur?' cur':''}" data-i="${i}" data-j="${j}" tabindex="0" role="button" aria-label="${esc(s[1])}"><title>${esc(s[1])}</title><circle cx="${X(s[3]).toFixed(1)}" cy="${Y(s[2]).toFixed(1)}" r="${(cur?1.15:.7)*unit}" fill="${dim?'':R[i].c}"/>${(cur||(lab&&!near(s)))?`<text x="${(X(s[3])-unit*2).toFixed(1)}" y="${(Y(s[2])+unit*.5).toFixed(1)}" text-anchor="start" style="direction:rtl;font-size:${unit*1.6}px;stroke-width:${unit*.45}px">${esc(cur?s[1]:j+1)}</text>`:''}</g>`}).join('');
+ /* draw current last so it sits on top */
+ const fs=unit*1.5,lbl=(t,x,y,c,sz)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${c}" style="font-size:${(sz||fs).toFixed(1)}px">${t}</text>`;
+ const inV=(lo,la)=>X(lo)>x0&&X(lo)<x0+w&&Y(la)>y0&&Y(la)<y0+h;
+ const nb=Object.entries(GEO.nb).map(([k,d])=>`<path class="nb" d="${d}"/>`).join('');
+ const nbl=Object.entries(NBN).map(([k,[t,lo,la]])=>lbl(t,X(lo),Y(la),'nbl',fs*1.3)).join('');
+ const seas=SEAS.filter(([t,lo,la])=>inV(lo,la)&&!(all&&(t==='הכנרת'||t==='ים המלח'))).map(([t,lo,la])=>lbl(t,X(lo),Y(la),'seal',t==='הכנרת'||t==='ים המלח'?fs*.9:fs*1.2)).join('');
+ const cities=CITY.filter(([,lo,la])=>inV(lo,la)&&Math.hypot(X(lo)-X(cs[3]),Y(la)-Y(cs[2]))>unit*7).map(([t,lo,la])=>`<rect class="city" x="${(X(lo)-unit*.35).toFixed(1)}" y="${(Y(la)-unit*.35).toFixed(1)}" width="${(unit*.7).toFixed(1)}" height="${(unit*.7).toFixed(1)}"/>`+lbl(t,X(lo)-unit*.8,Y(la)+unit*.45,'cityl',fs*.95)).join('');
+ $('svgm').innerHTML=`<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="מפת ${esc(all?'כל הארץ':r.n)}"><defs><linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sea2)"/><stop offset="1" stop-color="var(--sea)"/></linearGradient></defs><rect x="${x0-w}" y="${y0-h}" width="${w*3}" height="${h*3}" fill="url(#sea)"/><path class="shore" d="${GEO.home}" style="stroke-width:${(unit*1.6).toFixed(1)}"/>${nb}<path class="land" d="${GEO.home}"/><path class="lake" d="${GEO.lakes}"/><path class="river" d="${GEO.rivers}" style="stroke-width:${(unit*.22).toFixed(2)}"/>${nbl}${seas}${cities}${dots}</svg>`;
+ const c=$('svgm').querySelector('.cur');if(c)c.parentNode.appendChild(c);
+}
+const links=s=>{const [,n,la,lo]=s;return{
+ earth:`https://earth.google.com/web/@${la},${lo},400a,1600d,35y,0h,60t,0r`,
+ maps:`https://www.google.com/maps/search/?api=1&query=${la},${lo}`,
+ sv:`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la},${lo}`,
+ name:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(n)}`}};
+/* real map (works where outside tiles are allowed, e.g. GitHub Pages) */
+const TILE={sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',ref:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',street:'https://tile.openstreetmap.org/{z}/{x}/{y}.png'};
+let LIVE=false,LM=null,base='sat',view='st',lays={},mk=null,onBase=null;
+function loadLeaflet(){
+ const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);
+ const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>{LIVE=true;drawMap()};document.head.appendChild(sc);
+}
+{const im=new Image();im.onload=loadLeaflet;im.src=TILE.sat.replace('{z}','7').replace('{y}','51').replace('{x}','76')}
+function liveMap(){
+ if(!LM){
+  LM=L.map('lmap',{zoomControl:true,attributionControl:true,scrollWheelZoom:false});
+  lays.sat=L.layerGroup([L.tileLayer(TILE.sat,{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'}),L.tileLayer(TILE.ref,{maxZoom:19})]);
+  lays.street=L.tileLayer(TILE.street,{maxZoom:19,attribution:'&copy; OpenStreetMap'});
+  mk=L.layerGroup().addTo(LM);
+ }
+ if(onBase!==base){if(onBase)LM.removeLayer(lays[onBase]);lays[base].addTo(LM);onBase=base}
+ LM.invalidateSize();mk.clearLayers();
+ const pts=view==='all'?R.flatMap((r,i)=>r.s.map((s,j)=>[i,j,s])):R[ri].s.map((s,j)=>[ri,j,s]);
+ let curM=null;
+ pts.forEach(([i,j,s])=>{const cur=i===ri&&j===si;
+  const m=L.circleMarker([s[2],s[3]],{radius:cur?11:7,color:'#fff',weight:cur?3:2,fillColor:R[i].c,fillOpacity:1}).bindTooltip(s[1],{permanent:cur,direction:'top',offset:[0,-8]}).on('click',()=>go(i,j)).addTo(mk);
+  if(cur)curM=m});
+ if(curM)curM.bringToFront();
+ const s=R[ri].s[si];
+ if(view==='st')LM.setView([s[2],s[3]],16);
+ else LM.fitBounds(L.latLngBounds(pts.map(p=>[p[2][2],p[2][3]])),{padding:[30,30],maxZoom:13});
+}
+function drawMap(){
+ const s=R[ri].s[si],Lk=links(s);
+ if(LIVE&&window.L){
+  $('frame').classList.add('live');
+  $('mtabs').innerHTML=[['sat','לוויין'],['street','מפה']].map(([m,t])=>`<button type="button" data-b="${m}" aria-pressed="${m===base}">${t}</button>`).join('')+'<i></i>'+[['st','התחנה'],['reg','החבל'],['all','כל הארץ']].map(([m,t])=>`<button type="button" data-v="${m}" aria-pressed="${m===view}">${t}</button>`).join('');
+  $('mnote').textContent='מפה חיה: גוררים ומגדילים. לחיצה על נקודה עוברת לתחנה.';
+  liveMap();
+ }else{
+  $('mtabs').innerHTML=[['region','החבל'],['all','כל הארץ']].map(([m,t])=>`<button type="button" data-m="${m}" aria-pressed="${m===mode}">${t}</button>`).join('');
+  drawSvg();
+ }
+ $('go').innerHTML=`<a class="big" href="${Lk.earth}" target="_blank" rel="noopener">מעוף תלת-ממדי ב-Google Earth</a><a href="${Lk.sv}" target="_blank" rel="noopener">Street View</a><a href="${Lk.maps}" target="_blank" rel="noopener">Google Maps</a><a href="${Lk.name}" target="_blank" rel="noopener">חיפוש לפי שם</a>`;
+}
+
+/* ---- tour ---- */
+function tabs(){$('regs').innerHTML=R.map((r,i)=>`<button role="tab" data-i="${i}" aria-selected="${i===ri}">${esc(r.n)} <small>(${seenIn(i)}/${r.s.length})</small></button>`).join('')}
+function progress(){
+ const r=R[ri],n=seenIn(ri);
+ $('rbar').style.width=(100*n/r.s.length)+'%';$('rprog').textContent=`ראיתם ${n} מתוך ${r.s.length}`;$('lsum').textContent=`${n}/${r.s.length} ✓`;tabs();
+}
+function pics(){const s=R[ri].s[si];return [s[0],...(s[6]||[])]}
+function images(){
+ const p=pics();$('pic').src=img(p[pic]||p[0]);
+ $('thumbs').innerHTML=p.length>1?p.map((x,k)=>`<button type="button" data-k="${k}" aria-pressed="${k===pic}"><img src="${img(x)}" alt="תמונה ${k+1}"></button>`).join(''):'';
+ $('list').querySelectorAll('img[data-p]').forEach(im=>{im.src=img(+im.dataset.p)});
+ if(document.body.classList.contains('qz'))$('qshow').querySelectorAll('img[data-p]').forEach(im=>{im.src=img(+im.dataset.p)});
+}
+window.reImg=images;
+function list(){
+ const r=R[ri];
+ $('list').innerHTML=r.s.map((x,k)=>`<li><button type="button" data-j="${k}" ${k===si?'aria-current="true"':''}><b class="${seen.has(sid(ri,k))?'seen':''}">${seen.has(sid(ri,k))?'✓':k+1}</b><img data-p="${x[0]}" src="${img(x[0])}" alt="" loading="lazy"><span>${esc(x[1])}</span></button></li>`).join('');
+}
+function show(i,j,push=true){
+ const newReg=i!==ri;ri=i;si=j;pic=0;const r=R[ri],s=r.s[si];
+ seen.add(sid(ri,si));store.set('tour-seen',[...seen]);
+ document.documentElement.style.setProperty('--acc',r.c);
+ $('rname').textContent=r.n;$('rsub').textContent=r.z;
+ $('pic').alt='שקופית מהמצגת: '+s[1];
+ $('info').innerHTML=`<div class="step">תחנה ${si+1} מתוך ${r.s.length} · ${esc(r.n)}</div><h3>${esc(s[1])}</h3><span class="tag">${esc(s[4])}</span><p>${esc(s[5])}</p><dl><div><dt>חבל ארץ:</dt><dd>${esc(r.n)}</dd></div><div><dt>קואורדינטות:</dt><dd dir="ltr">${s[2].toFixed(4)}, ${s[3].toFixed(4)}</dd></div></dl>`;
+ $('mtitle').textContent='איפה זה? '+s[1];
+ list();images();drawMap();progress();
+ $('prev').disabled=si===0&&ri===0;$('next').disabled=si===r.s.length-1&&ri===R.length-1;
+ $('prev').textContent=si===0&&ri>0?'→ לחבל הקודם':'→ התחנה הקודמת';
+ $('next').textContent=si===r.s.length-1&&ri<R.length-1?'לחבל הבא ←':'התחנה הבאה ←';
+ $('count').textContent=`${si+1} / ${r.s.length}`;
+ const cur=$('list').querySelector('[aria-current]');if(cur&&push&&!newReg&&innerWidth>900)cur.scrollIntoView({block:'nearest'});
+ const h=r.k+(si?'-'+(si+1):'');if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
+ try{localStorage.setItem('tour-pos',h)}catch(e){}
+}
+function step(d){let i=ri,j=si+d;if(j<0){if(--i<0)return;j=R[i].s.length-1}else if(j>=R[i].s.length){if(++i>=R.length)return;j=0}show(i,j);$('stage').scrollIntoView({behavior:'smooth',block:'start'})}
+function fromHash(h){const m=/^([a-z-]+?)(?:-(\d+))?$/.exec(h||'');if(!m)return false;const i=R.findIndex(r=>r.k===m[1]);if(i<0)return false;const j=Math.min(Math.max((+m[2]||1)-1,0),R[i].s.length-1);show(i,j,false);return true}
+const go=(i,j)=>{if(document.body.classList.contains('qz'))closeQuiz();show(i,j);$('stage').scrollIntoView({behavior:'smooth',block:'start'})};
+
+$('regs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(document.body.classList.contains('qz'))closeQuiz();show(+b.dataset.i,0)}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(ri,+b.dataset.j)});
+$('mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)mode=b.dataset.m;if(b.dataset.b)base=b.dataset.b;if(b.dataset.v)view=b.dataset.v;drawMap()});
+const ptGo=e=>{const g=e.target.closest('.pt');if(g)go(+g.dataset.i,+g.dataset.j)};
+$('frame').addEventListener('click',ptGo);
+$('frame').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ptGo(e)}});
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pic=+b.dataset.k;images()});
+$('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));
+$('reset').addEventListener('click',()=>{R[ri].s.forEach((_,j)=>seen.delete(sid(ri,j)));store.set('tour-seen',[...seen]);list();progress()});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||document.body.classList.contains('qz'))return;if(e.key==='ArrowLeft')step(1);if(e.key==='ArrowRight')step(-1)});
+/* swipe on picture: RTL, swipe left = next */
+let tx=null,ty=0;
+$('pic').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('pic').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});
+window.addEventListener('hashchange',()=>fromHash(location.hash.slice(1)));
+if(innerWidth<=900)$('ld').open=false;
+
+/* ---- search ---- */
+const ALL=R.flatMap((r,i)=>r.s.map((s,j)=>({i,j,t:(s[1]+' '+s[4]+' '+s[5]).toLowerCase(),n:s[1],r:r.n})));
+function search(){
+ const q=$('q').value.trim().toLowerCase();
+ if(q.length<2){$('hits').style.display='none';return}
+ const words=q.split(/\s+/),res=ALL.filter(a=>words.every(w=>a.t.includes(w))).sort((a,b)=>(b.n.toLowerCase().includes(q))-(a.n.toLowerCase().includes(q))).slice(0,30);
+ $('hits').innerHTML=res.length?res.map(a=>`<button type="button" role="option" data-i="${a.i}" data-j="${a.j}">${esc(a.n)}<br><small>${esc(a.r)}</small></button>`).join(''):'<div style="padding:10px;color:var(--mute)">לא נמצא אתר</div>';
+ $('hits').style.display='block';
+}
+$('q').addEventListener('input',search);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('hits').querySelector('button');if(b)b.click()}if(e.key==='Escape'){$('q').value='';search()}});
+$('hits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('q').value='';search();go(+b.dataset.i,+b.dataset.j)});
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('hits').style.display='none'});
+
+/* ---- quiz ---- */
+let qs={ok:0,n:0},cur=null,done=false;
+$('qreg').innerHTML='<option value="-1">כל החבלים</option>'+R.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('');
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hide=(t,n)=>n.split(/[\s–\-()]+/).filter(w=>w.length>2).reduce((x,w)=>x.split(w).join('___'),t);
+function ask(){
+ const reg=+$('qreg').value,pool=ALL.filter(a=>reg<0||a.i===reg);
+ const a=pool[Math.floor(Math.random()*pool.length)],s=R[a.i].s[a.j];
+ const same=ALL.filter(b=>b.i===a.i&&b!==a),others=shuf(same.length>=3?same:ALL.filter(b=>b!==a)).slice(0,3);
+ let m=$('qmode').value;if(m==='mix')m=Math.random()<.5?'img':'desc';
+ cur={a,opts:shuf([a,...others])};done=false;
+ $('qshow').innerHTML=m==='img'?`<img data-p="${s[0]}" src="${img(s[0])}" alt="תמונת אתר לזיהוי">`:`<div class="qdesc">${esc(hide(s[5],s[1]))}<br><small style="color:var(--mute)">${esc(s[4].split('·')[0])}</small></div>`;
+ $('qask').textContent=m==='img'?'איזה אתר מופיע בתמונה?':'לאיזה אתר מתאים התיאור?';
+ $('qopts').innerHTML=cur.opts.map((o,k)=>`<button type="button" data-k="${k}">${esc(o.n)}</button>`).join('');
+ $('qfb').innerHTML='';
+}
+$('qopts').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||done)return;done=true;
+ const pick=cur.opts[+b.dataset.k],right=pick===cur.a;qs.n++;if(right)qs.ok++;
+ $('qopts').querySelectorAll('button').forEach((x,k)=>{if(cur.opts[k]===cur.a)x.classList.add('ok');else if(x===b)x.classList.add('no')});
+ $('qfb').innerHTML=(right?'נכון! ':'לא הפעם. ')+`<a href="#" id="qgo">לתחנה של ${esc(cur.a.n)} ←</a>`;
+ $('qscore').textContent=`${qs.ok} נכונות מתוך ${qs.n}`;
+});
+$('qfb').addEventListener('click',e=>{if(e.target.id==='qgo'){e.preventDefault();go(cur.a.i,cur.a.j)}});
+function openQuiz(){document.body.classList.add('qz');$('qreg').value=ri;ask();scrollTo({top:0})}
+function closeQuiz(){document.body.classList.remove('qz')}
+$('quizBtn').addEventListener('click',()=>document.body.classList.contains('qz')?closeQuiz():openQuiz());
+$('qnext').addEventListener('click',ask);$('qback').addEventListener('click',closeQuiz);
+$('qreg').addEventListener('change',()=>{qs={ok:0,n:0};$('qscore').textContent='';ask()});$('qmode').addEventListener('change',ask);
+
+ri=-1;
+if(!fromHash(location.hash.slice(1))&&!fromHash((()=>{try{return localStorage.getItem('tour-pos')}catch(e){return null}})()))show(0,0);
+}
+</script>
+</body>
+</html>
