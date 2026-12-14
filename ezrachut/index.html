@@ -121,29 +121,26 @@
   backBtn.onclick = function(){ stopSay(); state.history.pop(); var f = state.history[state.history.length-1]; if(f){ f(); window.scrollTo(0,0);} backBtn.hidden = state.history.length<2; };
 
 
-  /* ---------- הקראה (קול מובנה במכשיר) ---------- */
-  var synth = window.speechSynthesis, heVoice = null, sayBtn = null;
-  function pickVoice(){ if(!synth) return; var v = synth.getVoices(); heVoice = v.filter(function(x){return /^he|^iw/i.test(x.lang);})[0] || null; }
-  if(synth){ pickVoice(); if(synth.onvoiceschanged!==undefined) synth.onvoiceschanged = pickVoice; }
-  function stopSay(){ if(synth) synth.cancel(); if(sayBtn){ sayBtn.classList.remove('on'); sayBtn.textContent='🔊 הקראה'; } sayBtn=null; }
-  function say(text, btn){
-    if(!synth){ alertBox('הדפדפן הזה לא תומך בהקראה.'); return; }
+  /* ---------- הקראת שאלות (קול ג'מיני, רק לתלמידים עם קוד מהמורה) ---------- */
+  var code = '';
+  try { var m = location.search.match(/[?&]code=([a-z0-9]+)/i); if(m){ code=m[1].toLowerCase(); localStorage.setItem('civ_code', code); } else { code = localStorage.getItem('civ_code')||''; } } catch(e){}
+  state.tts = false;
+  var audio = null, sayBtn = null;
+  function stopSay(){ if(audio){ audio.pause(); audio=null; } if(sayBtn){ sayBtn.classList.remove('on'); sayBtn.textContent='🔊 הקראה'; sayBtn.disabled=false; } sayBtn=null; }
+  function say(which, btn){
     if(sayBtn===btn){ stopSay(); return; }
-    stopSay(); pickVoice();
-    if(!heVoice && synth.getVoices().length){ alertBox('לא נמצא קול בעברית במכשיר. באנדרואיד: הגדרות ← שפה וקלט ← המרת טקסט לדיבור ← להוריד עברית. באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית.'); return; }
-    var parts = String(text).replace(/\s+/g,' ').match(/[^.!?\n:]+[.!?:]?/g) || [text];
-    sayBtn = btn; btn.classList.add('on'); btn.textContent='⏹ עצירה';
-    parts.forEach(function(t,i){
-      var u = new SpeechSynthesisUtterance(t.trim()); u.lang='he-IL'; if(heVoice) u.voice=heVoice; u.rate=0.95;
-      if(i===parts.length-1) u.onend = function(){ if(sayBtn===btn) stopSay(); };
-      synth.speak(u);
-    });
+    stopSay(); sayBtn=btn; btn.classList.add('on'); btn.textContent='⏳ טוען…'; btn.disabled=true;
+    api({action:'tts', code:code, questionId:state.q.id, which:which}).then(function(d){
+      if(sayBtn!==btn) return;
+      audio = new Audio(d.url); btn.disabled=false; btn.textContent='⏹ עצירה';
+      audio.onended = function(){ if(sayBtn===btn) stopSay(); };
+      return audio.play();
+    }).catch(function(e){ stopSay(); alertBox(e.message||'ההקראה נכשלה'); });
   }
-  function alertBox(msg){ var d=document.createElement('div'); d.className='err'; d.textContent=msg; app.prepend(d); setTimeout(function(){d.remove();},9000); }
-  function sayBtnHtml(id){ return '<button class="say" type="button" data-say="'+id+'">🔊 הקראה</button>'; }
+  function alertBox(msg){ var d=document.createElement('div'); d.className='err'; d.textContent=msg; app.prepend(d); window.scrollTo(0,0); setTimeout(function(){d.remove();},8000); }
+  function sayBtnHtml(which){ return state.tts ? '<button class="say" type="button" data-say="'+which+'">🔊 הקראה</button>' : ''; }
   app.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('[data-say]'); if(!b) return;
-    var el = document.getElementById(b.dataset.say); if(el) say(el.innerText, b);
+    var b = e.target.closest && e.target.closest('[data-say]'); if(!b) return; say(b.dataset.say, b);
   });
 
   /* ---------- בית ---------- */
@@ -198,12 +195,12 @@
     var h = '<div class="card"><span class="tag'+(q.generated?' gen':'')+'">'+esc(q.exam)+'</span> <span class="tag">'+esc(p.name)+' · '+p.points+' נק׳</span>';
     if(q.passage && state.bank.passages[q.passage]){
       var ps = state.bank.passages[q.passage];
-      h += '<h3 style="margin-top:12px">'+esc(ps.title)+' '+sayBtnHtml('tPassage')+'</h3><div class="passage text" id="tPassage">'+esc(ps.text)+'</div><p class="muted small">'+esc(ps.source)+'</p>';
+      h += '<h3 style="margin-top:12px">'+esc(ps.title)+' '+sayBtnHtml('passage')+'</h3><div class="passage text" id="tPassage">'+esc(ps.text)+'</div><p class="muted small">'+esc(ps.source)+'</p>';
       h += '<p class="small"><b>שימו לב:</b> את הצגת המושג כותבים לפי מה שלמדתם, לא לפי הקטע. בחלק השני עונים לפי הקטע.</p>';
     } else if(q.stem){
-      h += '<div class="sayrow">'+sayBtnHtml('tStem')+'</div><div class="passage text" style="margin-top:8px" id="tStem">'+esc(q.stem)+'</div>';
+      h += (state.tts?'<div class="sayrow">'+sayBtnHtml('stem')+'</div>':'')+'<div class="passage text" style="margin-top:12px" id="tStem">'+esc(q.stem)+'</div>';
     }
-    h += '<div class="task text" id="tTask">'+esc(q.task)+'</div><div class="sayrow">'+sayBtnHtml('tTask')+'</div>';
+    h += '<div class="task text" id="tTask">'+esc(q.task)+'</div>'+(state.tts?'<div class="sayrow">'+sayBtnHtml('task')+'</div>':'');
     h += '<details><summary>תזכורת: מבנה התשובה</summary><p>'+esc(p.howTo)+'</p></details>';
     h += '</div>';
     h += '<div class="card"><h3>התשובה שלי</h3>';
@@ -271,8 +268,8 @@
     h += '<div id="tFeedback">';
     if(r.good) h += '<div class="note ok"><b>מה עשית טוב:</b> '+esc(r.good)+'</div>';
     if(r.fix) h += '<div class="note fix"><b>הדבר הכי חשוב לתקן:</b> '+esc(r.fix)+'</div>';
-    h += '</div><div class="sayrow">'+sayBtnHtml('tFeedback')+'</div>';
-    if(r.model) h += '<details><summary>תשובה לדוגמה (ניקוד מלא)</summary><p class="text" id="tModel">'+esc(r.model)+'</p><div class="sayrow">'+sayBtnHtml('tModel')+'</div></details>';
+    h += '</div>';
+    if(r.model) h += '<details><summary>תשובה לדוגמה (ניקוד מלא)</summary><p class="text">'+esc(r.model)+'</p></details>';
     h += '<div class="row" style="margin-top:14px"><button class="btn alt" id="again">לנסות שוב</button><button class="btn" id="next">שאלה הבאה</button></div></div>';
     return h;
   }
@@ -301,7 +298,25 @@
         Object.keys(s.weakest).sort(function(a,b){return s.weakest[b]-s.weakest[a];}).forEach(function(k){ h += '<div class="stat"><span>'+esc(k)+'</span><b>'+s.weakest[k]+'</b></div>'; });
         h += '<h3 style="margin-top:14px">לפי יום</h3>';
         Object.keys(s.byDay).forEach(function(k){ h += '<div class="stat"><span>'+esc(k)+'</span><b>'+s.byDay[k]+'</b></div>'; });
+        h += '<h3 style="margin-top:18px">הקראת שאלות (התאמה)</h3><p class="muted small">ההקראה פתוחה רק לתלמידים שמקבלים ממך קישור אישי. אפשר לבטל קישור בכל רגע.</p>';
+        h += '<div class="row"><input id="clabel" placeholder="למי (לא חובה, נשמר רק אצלך בגיליון)" style="flex:1 1 200px;padding:12px;border:1.5px solid var(--line);border-radius:12px"><button class="btn" id="cadd">קישור חדש</button></div><div id="clist"></div>';
         out.innerHTML = h;
+        var key = document.getElementById('tk').value;
+        function draw(list){
+          var base = location.origin + location.pathname;
+          document.getElementById('clist').innerHTML = list.length ? list.map(function(c){
+            var link = base + '?code=' + c.code;
+            return '<div class="stat" style="align-items:center;gap:8px"><span>'+(esc(c.label)||'ללא שם')+'<br><a class="small" href="'+esc(link)+'" target="_blank">'+esc(link)+'</a></span><span><button class="say" data-copy="'+esc(link)+'">העתקה</button><button class="say" data-rev="'+esc(c.code)+'">ביטול</button></span></div>';
+          }).join('') : '<p class="muted small">עוד אין קישורים.</p>';
+        }
+        function codes(op, extra){ var b={action:'codes', key:key, op:op}; for(var k in extra) b[k]=extra[k]; return api(b).then(draw).catch(function(e){ document.getElementById('clist').innerHTML = errBox(e); }); }
+        codes('list', {});
+        document.getElementById('cadd').onclick = function(){ codes('add', {label: document.getElementById('clabel').value}); document.getElementById('clabel').value=''; };
+        document.getElementById('clist').onclick = function(e){
+          var c = e.target.closest('[data-copy]'), r = e.target.closest('[data-rev]');
+          if(c){ navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy); c.textContent='הועתק ✓'; }
+          if(r){ codes('revoke', {target:r.dataset.rev}); }
+        };
       }).catch(function(e){ out.innerHTML = errBox(e); });
     };
   }
@@ -310,7 +325,8 @@
   var isTeacher = /[?&]teacher\b/.test(location.search);
   if(!C.API_URL || C.API_URL.indexOf('http')!==0){ app.innerHTML = errBox('האתר עוד לא מחובר לשרת.'); return; }
   app.innerHTML = loading('טוען את מאגר השאלות…');
-  api({action:'bank'}).then(function(b){ state.bank=b; go(isTeacher?teacher:home); })
+  Promise.all([api({action:'bank'}), code ? api({action:'me', code:code}).catch(function(){return {tts:false};}) : Promise.resolve({tts:false})])
+    .then(function(res){ state.bank=res[0]; state.tts=!!res[1].tts; if(code && !state.tts){ try{localStorage.removeItem('civ_code');}catch(e){} } go(isTeacher?teacher:home); })
     .catch(function(e){ app.innerHTML = errBox(e); });
 })();
 </script>

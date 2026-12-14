@@ -122,6 +122,9 @@ function route_(action, p) {
     if (action === 'grade') return out_({ ok: true, data: grade_(org, p) });
     if (action === 'generate') return out_({ ok: true, data: generate_(org, p) });
     if (action === 'stats') return out_({ ok: true, data: stats_(org, p) });
+    if (action === 'tts') return out_({ ok: true, data: tts_(org, p) });
+    if (action === 'me') return out_({ ok: true, data: { tts: !!accessCode_(org, p.code) } });
+    if (action === 'codes') return out_({ ok: true, data: codes_(org, p) });
     return out_({ ok: false, error: 'פעולה לא מוכרת' });
   } catch (err) {
     return out_({ ok: false, error: String(err.message || err) });
@@ -262,6 +265,137 @@ function logRow_(org, device, qid, part, mode, score, max, weakest) {
   try {
     ss_().getSheetByName(SHEETS.LOG).appendRow([new Date(), org, String(device || '').slice(0, 40), qid, part, mode, score, max, weakest]);
   } catch (e) { /* יומן לא אמור להפיל בדיקה */ }
+}
+
+/* ---------- קודי הקראה (התאמה – נורית מחליטה מי מקבל) ---------- */
+
+function accessSheet_() {
+  var ss = ss_();
+  var sh = ss.getSheetByName('Access');
+  if (!sh) { sh = ss.insertSheet('Access'); sh.appendRow(['orgId', 'code', 'label', 'tts', 'active', 'created']); }
+  return sh;
+}
+
+/** מחזיר את שורת הקוד אם הוא פעיל ומקנה הקראה. */
+function accessCode_(org, code) {
+  if (!code) return null;
+  code = String(code).trim().toLowerCase();
+  var rows = accessSheet_().getDataRange().getValues().slice(1);
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (r[0] === org && String(r[1]).toLowerCase() === code && (r[4] === true || r[4] === 'TRUE') && (r[3] === true || r[3] === 'TRUE')) return r;
+  }
+  return null;
+}
+
+/** ניהול קודים מדף המורה: list / add / revoke. */
+function codes_(org, p) {
+  if (!p.key || p.key !== prop_('TEACHER_KEY', '__none__')) throw new Error('סיסמת מורה שגויה');
+  var sh = accessSheet_();
+  if (p.op === 'add') {
+    var code = Utilities.getUuid().replace(/-/g, '').slice(0, 6);
+    sh.appendRow([org, code, String(p.label || '').slice(0, 60), true, true, new Date()]);
+  } else if (p.op === 'revoke' && p.target) {
+    var vals = sh.getDataRange().getValues();
+    for (var i = 1; i < vals.length; i++) {
+      if (vals[i][0] === org && String(vals[i][1]) === String(p.target)) sh.getRange(i + 1, 5).setValue(false);
+    }
+  }
+  return sh.getDataRange().getValues().slice(1)
+    .filter(function (r) { return r[0] === org && (r[4] === true || r[4] === 'TRUE'); })
+    .map(function (r) { return { code: r[1], label: r[2] }; });
+}
+
+/* ---------- הקראת שאלות בקול ג'מיני (נשמר פעם אחת בדרייב) ---------- */
+
+/** p.questionId + p.which ('stem' | 'passage' | 'task') + p.code. מחזיר כתובת לקובץ שמע. */
+function tts_(org, p) {
+  if (!accessCode_(org, p.code)) throw new Error('ההקראה פתוחה רק לתלמידים שקיבלו קישור מהמורה.');
+  var bank = loadBank_(org), q, text, key;
+  if (String(p.questionId).indexOf('gen-') === 0) {
+    var g = CacheService.getScriptCache().get(p.questionId);
+    if (!g) throw new Error('השאלה פגה. צרו שאלה חדשה.');
+    q = JSON.parse(g);
+  } else {
+    q = bank.questions.filter(function (x) { return x.id === p.questionId; })[0];
+  }
+  if (!q) throw new Error('שאלה לא נמצאה');
+  if (p.which === 'passage') {
+    if (!q.passage || !bank.passages[q.passage]) throw new Error('אין קטע');
+    text = bank.passages[q.passage].title + '. ' + bank.passages[q.passage].text; key = 'passage-' + q.passage;
+  } else if (p.which === 'stem') {
+    var base = q.sameStemAs || q.id;
+    var bq = q.sameStemAs ? bank.questions.filter(function (x) { return x.id === base; })[0] : q;
+    text = bq && bq.stem; key = 'stem-' + base;
+  } else {
+    text = q.task; key = 'task-' + q.id;
+  }
+  if (!text) throw new Error('אין טקסט להקראה');
+  var name = org + '__' + key + '.wav';
+
+  var folder = ttsFolder_();
+  var found = folder.getFilesByName(name);
+  if (found.hasNext()) return { url: audioUrl_(found.next()) };
+
+  // מגבלה יומית על הקלטות חדשות, כדי שלא יהיו הפתעות בחשבון
+  var day = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd');
+  var props = PropertiesService.getScriptProperties();
+  var used = Number(props.getProperty('TTS_COUNT_' + day) || 0);
+  if (used >= Number(prop_('TTS_DAILY_MAX', '150'))) throw new Error('הגענו למכסת ההקראות היומית. נסו מחר.');
+  props.setProperty('TTS_COUNT_' + day, String(used + 1));
+
+  var pcm = geminiTts_(text);
+  var file = folder.createFile(Utilities.newBlob(wav_(pcm, 24000), 'audio/wav', name));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { url: audioUrl_(file) };
+}
+
+function ttsFolder_() {
+  var n = prop_('TTS_FOLDER_NAME', 'אזרחות 34271 – הקראות');
+  var it = DriveApp.getFoldersByName(n);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(n);
+}
+
+function audioUrl_(file) { return 'https://drive.google.com/uc?export=download&id=' + file.getId(); }
+
+function geminiTts_(text) {
+  var key = prop_('GEMINI_API_KEY', '');
+  var models = [prop_('TTS_MODEL', 'gemini-3.1-flash-tts-preview'), 'gemini-2.5-flash-preview-tts'];
+  var payload = {
+    contents: [{ parts: [{ text: 'הקרא בעברית תקנית, בקול ברור וחם של מורה, בקצב רגוע ומעט איטי, עם הפסקות קצרות בין משפטים. הקרא רק את הטקסט הבא, בלי להוסיף מילים:\n\n' + text }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: prop_('TTS_VOICE', 'Kore') } } } }
+  };
+  var lastCode = 0;
+  for (var m = 0; m < models.length; m++) {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[m] + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': key }, payload: JSON.stringify(payload)
+      });
+      lastCode = r.getResponseCode();
+      if (lastCode === 200) {
+        var j = JSON.parse(r.getContentText());
+        var part = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+        for (var i = 0; i < part.length; i++) if (part[i].inlineData) return Utilities.base64Decode(part[i].inlineData.data);
+        throw new Error('לא התקבל שמע');
+      }
+      if (lastCode === 404 || lastCode === 400) break; // מודל לא זמין – לנסות את הבא
+      if (lastCode === 429 || lastCode >= 500) { Utilities.sleep(4000); continue; }
+      break;
+    }
+  }
+  throw new Error(lastCode === 429 ? 'יש עומס על ההקראה. נסו שוב בעוד דקה.' : 'ההקראה נכשלה (' + lastCode + ')');
+}
+
+/** עוטף PCM 16-bit מונו בכותרת WAV. */
+function wav_(pcm, rate) {
+  var len = pcm.length, h = [];
+  function s(str) { for (var i = 0; i < str.length; i++) h.push(str.charCodeAt(i)); }
+  function u32(v) { h.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255); }
+  function u16(v) { h.push(v & 255, (v >> 8) & 255); }
+  s('RIFF'); u32(36 + len); s('WAVE'); s('fmt '); u32(16); u16(1); u16(1); u32(rate); u32(rate * 2); u16(2); u16(16); s('data'); u32(len);
+  var head = h.map(function (b) { return b > 127 ? b - 256 : b; });
+  return head.concat(pcm);
 }
 
 /* ---------- Gemini ---------- */
