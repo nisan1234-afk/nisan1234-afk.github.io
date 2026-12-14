@@ -77,6 +77,9 @@
   .err{background:#fbe9e8;color:#7b2420;border-radius:12px;padding:12px 14px;margin-top:12px}
   .stat{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
   footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+  .say{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:14px;cursor:pointer;color:var(--navy);margin-inline-start:6px;vertical-align:middle}
+  .say.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .sayrow{display:flex;justify-content:flex-start;margin-top:8px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -114,8 +117,34 @@
   function loading(msg){ return '<div class="card loading"><div class="spinner"></div><div>'+esc(msg)+'</div></div>'; }
   function errBox(e){ return '<div class="err">'+esc(e.message||e)+'</div>'; }
   function partById(id){ return state.bank.parts.filter(function(p){return p.id===id;})[0]; }
-  function go(fn){ state.history.push(fn); fn(); window.scrollTo(0,0); backBtn.hidden = state.history.length<2; }
-  backBtn.onclick = function(){ state.history.pop(); var f = state.history[state.history.length-1]; if(f){ f(); window.scrollTo(0,0);} backBtn.hidden = state.history.length<2; };
+  function go(fn){ stopSay(); state.history.push(fn); fn(); window.scrollTo(0,0); backBtn.hidden = state.history.length<2; }
+  backBtn.onclick = function(){ stopSay(); state.history.pop(); var f = state.history[state.history.length-1]; if(f){ f(); window.scrollTo(0,0);} backBtn.hidden = state.history.length<2; };
+
+
+  /* ---------- הקראה (קול מובנה במכשיר) ---------- */
+  var synth = window.speechSynthesis, heVoice = null, sayBtn = null;
+  function pickVoice(){ if(!synth) return; var v = synth.getVoices(); heVoice = v.filter(function(x){return /^he|^iw/i.test(x.lang);})[0] || null; }
+  if(synth){ pickVoice(); if(synth.onvoiceschanged!==undefined) synth.onvoiceschanged = pickVoice; }
+  function stopSay(){ if(synth) synth.cancel(); if(sayBtn){ sayBtn.classList.remove('on'); sayBtn.textContent='🔊 הקראה'; } sayBtn=null; }
+  function say(text, btn){
+    if(!synth){ alertBox('הדפדפן הזה לא תומך בהקראה.'); return; }
+    if(sayBtn===btn){ stopSay(); return; }
+    stopSay(); pickVoice();
+    if(!heVoice && synth.getVoices().length){ alertBox('לא נמצא קול בעברית במכשיר. באנדרואיד: הגדרות ← שפה וקלט ← המרת טקסט לדיבור ← להוריד עברית. באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית.'); return; }
+    var parts = String(text).replace(/\s+/g,' ').match(/[^.!?\n:]+[.!?:]?/g) || [text];
+    sayBtn = btn; btn.classList.add('on'); btn.textContent='⏹ עצירה';
+    parts.forEach(function(t,i){
+      var u = new SpeechSynthesisUtterance(t.trim()); u.lang='he-IL'; if(heVoice) u.voice=heVoice; u.rate=0.95;
+      if(i===parts.length-1) u.onend = function(){ if(sayBtn===btn) stopSay(); };
+      synth.speak(u);
+    });
+  }
+  function alertBox(msg){ var d=document.createElement('div'); d.className='err'; d.textContent=msg; app.prepend(d); setTimeout(function(){d.remove();},9000); }
+  function sayBtnHtml(id){ return '<button class="say" type="button" data-say="'+id+'">🔊 הקראה</button>'; }
+  app.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-say]'); if(!b) return;
+    var el = document.getElementById(b.dataset.say); if(el) say(el.innerText, b);
+  });
 
   /* ---------- בית ---------- */
   function home(){
@@ -169,12 +198,12 @@
     var h = '<div class="card"><span class="tag'+(q.generated?' gen':'')+'">'+esc(q.exam)+'</span> <span class="tag">'+esc(p.name)+' · '+p.points+' נק׳</span>';
     if(q.passage && state.bank.passages[q.passage]){
       var ps = state.bank.passages[q.passage];
-      h += '<h3 style="margin-top:12px">'+esc(ps.title)+'</h3><div class="passage text">'+esc(ps.text)+'</div><p class="muted small">'+esc(ps.source)+'</p>';
+      h += '<h3 style="margin-top:12px">'+esc(ps.title)+' '+sayBtnHtml('tPassage')+'</h3><div class="passage text" id="tPassage">'+esc(ps.text)+'</div><p class="muted small">'+esc(ps.source)+'</p>';
       h += '<p class="small"><b>שימו לב:</b> את הצגת המושג כותבים לפי מה שלמדתם, לא לפי הקטע. בחלק השני עונים לפי הקטע.</p>';
     } else if(q.stem){
-      h += '<div class="passage text" style="margin-top:12px">'+esc(q.stem)+'</div>';
+      h += '<div class="sayrow">'+sayBtnHtml('tStem')+'</div><div class="passage text" style="margin-top:8px" id="tStem">'+esc(q.stem)+'</div>';
     }
-    h += '<div class="task text">'+esc(q.task)+'</div>';
+    h += '<div class="task text" id="tTask">'+esc(q.task)+'</div><div class="sayrow">'+sayBtnHtml('tTask')+'</div>';
     h += '<details><summary>תזכורת: מבנה התשובה</summary><p>'+esc(p.howTo)+'</p></details>';
     h += '</div>';
     h += '<div class="card"><h3>התשובה שלי</h3>';
@@ -239,9 +268,11 @@
       r.components.forEach(function(c){ h += '<div class="comp"><div class="n">'+esc(c.name)+'</div><div class="c">'+esc(c.comment)+'</div><div class="g">'+fmt(c.got)+'/'+fmt(c.max)+'</div></div>'; });
       h += '</div>';
     }
+    h += '<div id="tFeedback">';
     if(r.good) h += '<div class="note ok"><b>מה עשית טוב:</b> '+esc(r.good)+'</div>';
     if(r.fix) h += '<div class="note fix"><b>הדבר הכי חשוב לתקן:</b> '+esc(r.fix)+'</div>';
-    if(r.model) h += '<details><summary>תשובה לדוגמה (ניקוד מלא)</summary><p class="text">'+esc(r.model)+'</p></details>';
+    h += '</div><div class="sayrow">'+sayBtnHtml('tFeedback')+'</div>';
+    if(r.model) h += '<details><summary>תשובה לדוגמה (ניקוד מלא)</summary><p class="text" id="tModel">'+esc(r.model)+'</p><div class="sayrow">'+sayBtnHtml('tModel')+'</div></details>';
     h += '<div class="row" style="margin-top:14px"><button class="btn alt" id="again">לנסות שוב</button><button class="btn" id="next">שאלה הבאה</button></div></div>';
     return h;
   }
