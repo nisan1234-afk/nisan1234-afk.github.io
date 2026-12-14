@@ -344,10 +344,26 @@ function tts_(org, p) {
   if (used >= Number(prop_('TTS_DAILY_MAX', '150'))) throw new Error('הגענו למכסת ההקראות היומית. נסו מחר.');
   props.setProperty('TTS_COUNT_' + day, String(used + 1));
 
-  var pcm = geminiTts_(text);
+  // טקסט ארוך (קטע אנסין) מוקלט בחלקים ומחובר לקובץ אחד
+  var chunks = splitForTts_(text, 600), pcm = [];
+  for (var c = 0; c < chunks.length; c++) {
+    var part = geminiTts_(chunks[c]);
+    for (var b = 0; b < part.length; b++) pcm.push(part[b]);
+  }
   var file = folder.createFile(Utilities.newBlob(wav_(pcm, 24000), 'audio/wav', name));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { url: audioUrl_(file) };
+}
+
+function splitForTts_(text, max) {
+  var sentences = String(text).replace(/\r/g, '').split(/(?<=[.!?:])\s+|\n+/);
+  var out = [], cur = '';
+  sentences.forEach(function (s) {
+    s = s.trim(); if (!s) return;
+    if (cur && (cur + ' ' + s).length > max) { out.push(cur); cur = s; } else cur = cur ? cur + ' ' + s : s;
+  });
+  if (cur) out.push(cur);
+  return out;
 }
 
 function ttsFolder_() {
@@ -436,3 +452,6 @@ function testGrade() {
   });
   Logger.log(JSON.stringify(r, null, 1));
 }
+
+/** מריצים פעם אחת: יוצר את תיקיית ההקראות בדרייב (מבקש הרשאת כתיבה לדרייב). */
+function prepareTts() { Logger.log('תיקיית הקראות: ' + ttsFolder_().getUrl()); }
