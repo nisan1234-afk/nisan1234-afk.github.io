@@ -123,7 +123,7 @@ function route_(action, p) {
     if (action === 'generate') return out_({ ok: true, data: generate_(org, p) });
     if (action === 'stats') return out_({ ok: true, data: stats_(org, p) });
     if (action === 'tts') return out_({ ok: true, data: tts_(org, p) });
-    if (action === 'me') return out_({ ok: true, data: { tts: !!accessCode_(org, p.code) } });
+    if (action === 'me') return out_({ ok: true, data: { tts: ttsAllowed_(org, p.code) } });
     if (action === 'codes') return out_({ ok: true, data: codes_(org, p) });
     return out_({ ok: false, error: 'פעולה לא מוכרת' });
   } catch (err) {
@@ -288,6 +288,11 @@ function accessCode_(org, code) {
   return null;
 }
 
+/** הקראה לכולם (TTS_FOR_ALL=true, ברירת מחדל) או רק לבעלי קוד (TTS_FOR_ALL=false). */
+function ttsAllowed_(org, code) {
+  return prop_('TTS_FOR_ALL', 'true') === 'true' || !!accessCode_(org, code);
+}
+
 /** ניהול קודים מדף המורה: list / add / revoke. */
 function codes_(org, p) {
   if (!p.key || p.key !== prop_('TEACHER_KEY', '__none__')) throw new Error('סיסמת מורה שגויה');
@@ -310,7 +315,7 @@ function codes_(org, p) {
 
 /** p.questionId + p.which ('stem' | 'passage' | 'task') + p.code. מחזיר כתובת לקובץ שמע. */
 function tts_(org, p) {
-  if (!accessCode_(org, p.code)) throw new Error('ההקראה פתוחה רק לתלמידים שקיבלו קישור מהמורה.');
+  if (!ttsAllowed_(org, p.code)) throw new Error('ההקראה פתוחה רק לתלמידים שקיבלו קישור מהמורה.');
   var bank = loadBank_(org), q, text, key;
   if (String(p.questionId).indexOf('gen-') === 0) {
     var g = CacheService.getScriptCache().get(p.questionId);

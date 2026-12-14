@@ -329,8 +329,8 @@
   var isTeacher = /[?&]teacher\b/.test(location.search);
   if(!C.API_URL || C.API_URL.indexOf('http')!==0){ app.innerHTML = errBox('האתר עוד לא מחובר לשרת.'); return; }
   app.innerHTML = loading('טוען את מאגר השאלות…');
-  Promise.all([api({action:'bank'}), code ? api({action:'me', code:code}).catch(function(){return {tts:false};}) : Promise.resolve({tts:false})])
-    .then(function(res){ state.bank=res[0]; state.tts=!!res[1].tts; if(code && !state.tts){ try{localStorage.removeItem('civ_code');}catch(e){} } go(isTeacher?teacher:home); })
+  Promise.all([api({action:'bank'}), api({action:'me', code:code}).catch(function(){return {tts:false};})])
+    .then(function(res){ state.bank=res[0]; state.tts=!!res[1].tts;  go(isTeacher?teacher:home); })
     .catch(function(e){ app.innerHTML = errBox(e); });
 })();
 </script>
