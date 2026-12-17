@@ -25,6 +25,7 @@
   var guest = true; // כניסה חופשית: בלי גוגל, שמירה בטלפון בלבד
   var loginBtn = document.getElementById('tbLogin');
   var pendingAccess = ''; // נכנס/ה עם גוגל אבל המורה עוד לא אישר/ה: 'ממתין' או 'נדחה'
+  var tbUser = ''; // שם המשתמש בטרוול בוסטר (רק למחוברים; נשמר בגיליון המרכזי)
 
   // ---------- עזרים ----------
   function esc(s) {
@@ -172,6 +173,43 @@
     return { label: 'בשלב ' + at + ' מתוך ' + n, pct: p.percent || 0, p: p };
   }
 
+  // ---------- שם המשתמש בטרוול בוסטר ----------
+  // מחוברים בלבד. בבית: כרטיס לרישום/עריכה. בתחילת יחידה: תזכורת עם השם (או רישום, אם עוד אין).
+  var editingTbUser = false;
+  function tbUserHtml(home) {
+    if (guest || loadError || (!loaded && !tbUser)) return '';
+    if (tbUser && !editingTbUser) {
+      return '<div class="tb-tbuser"><span>👤 נכנסים לטרוול בוסטר עם המשתמש</span><b dir="ltr">' + esc(tbUser) + '</b>' +
+        '<button type="button" class="tb-tbuser-edit" data-tbuser-edit>שינוי</button></div>';
+    }
+    return '<form class="tb-tbuser tb-tbuser-form" data-tbuser-form><label for="tbTbUser">👤 ' +
+      (home ? 'מה שם המשתמש שלכם בטרוול בוסטר?' : 'רשמו פעם אחת את שם המשתמש שלכם בטרוול בוסטר, והוא יופיע כאן בתחילת כל שיעור:') + '</label>' +
+      '<span class="tb-tbuser-row"><input id="tbTbUser" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="למשל: NACHMAN" value="' + esc(tbUser) + '">' +
+      '<button type="submit" class="btn btn-primary">שמירה</button></span><small class="tb-tbuser-msg"></small></form>';
+  }
+  function wireTbUser() {
+    var ed = app.querySelector('[data-tbuser-edit]');
+    if (ed) ed.addEventListener('click', function () { editingTbUser = true; route(); });
+    var f = app.querySelector('[data-tbuser-form]');
+    if (!f) return;
+    var input = f.querySelector('input'), msg = f.querySelector('.tb-tbuser-msg'), btn = f.querySelector('button');
+    input.addEventListener('input', function () { input.value = input.value.replace(/\s/g, ''); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = input.value.trim();
+      if (!/^[A-Za-z0-9._@-]{2,30}$/.test(v)) { msg.textContent = 'רק אותיות באנגלית וספרות, כמו שמקלידים בכניסה לטרוול בוסטר.'; input.focus(); return; }
+      btn.disabled = true; msg.textContent = 'שומר…';
+      api('tbuser', { tb_user: v }).then(function (d) {
+        tbUser = d.tb_user || v; editingTbUser = false;
+        store('tbTbUser:' + (auth && auth.email || ''), tbUser);
+        route();
+      }).catch(function (err) {
+        btn.disabled = false;
+        msg.textContent = err.message === 'LOGIN' ? 'הכניסה פגה. נכנסים שוב ושומרים.' : err.message;
+      });
+    });
+  }
+
   function renderHome() {
     keepAwake(false);
     var html = '<section class="tb-hello"><h1>שלום' + (auth && auth.name ? ' ' + esc(auth.name.split(' ')[0]) : '') + '</h1>' +
@@ -192,6 +230,7 @@
         '<a class="btn btn-primary" href="#u/' + lastUnit.id + '/' + (last.i || 0) + '">המשך</a></div>';
     }
 
+    html += tbUserHtml(true);
     html += '<a class="tb-resume" href="ex.html" style="text-decoration:none;color:inherit"><span>📝 תרגילים בסגנון בגרות<br><b>FIT וקבוצות, מחימום ועד בחינה</b></span><span class="btn">לתרגילים</span></a>';
 
     var tracks = {};
@@ -210,6 +249,7 @@
       html += '</ul>';
     });
     app.innerHTML = html;
+    wireTbUser();
     var rc = document.getElementById('tbRecheck');
     if (rc) rc.addEventListener('click', function () { rc.disabled = true; rc.textContent = 'בודק…'; start(); });
     app.querySelectorAll('[data-open]').forEach(function (b) {
@@ -341,6 +381,7 @@
     var html = headHtml(unit, i);
     if (needsDocket(unit, i)) { renderGate(unit, i); return; }
     if (i === 0) {
+      html += tbUserHtml(false);
       html += '<article class="tb-card tb-intro"><h2>' + unit.icon + ' ' + esc(unit.title) + '</h2>' +
         '<p><b>מה עושים:</b> ' + rich(unit.goal) + '</p><div class="tb-why"><b>💡 למה זה חשוב</b>' + rich(unit.why) + '</div>' +
         beforeHtml(unit) +
@@ -361,6 +402,7 @@
       html += renderCheckpoint(unit);
     }
     app.innerHTML = html;
+    wireTbUser();
     if (i >= 1 && i <= n) saveStep(unit, i);
     if (i > n + 1) wireCheckpoint(unit);
     sizeCrops();
@@ -574,6 +616,7 @@
     guest = false;
     if (loginBtn) loginBtn.hidden = true;
     document.getElementById('tbUser').textContent = auth.name || auth.email;
+    tbUser = store('tbTbUser:' + (auth.email || '')) || '';
     loaded = false;
     route();
     api('hello', {})
@@ -589,6 +632,8 @@
         }
         pendingAccess = '';
         progress = d.units || {};
+        tbUser = d.tb_user || '';
+        store('tbTbUser:' + (auth.email || ''), tbUser);
         if (d.sheet_url) { sheetLink.href = d.sheet_url; sheetLink.hidden = false; }
         flushStep();
         uploadLocal();
@@ -597,7 +642,7 @@
         if (err.message === 'LOGIN') { needLogin('הכניסה פגה. נכנסים שוב וממשיכים מאותו מקום.'); throw err; }
         loadError = 'לא הצלחנו לטעון את ההתקדמות: ' + err.message;
       })
-      .then(function () { loaded = true; if (!/^#u\//.test(location.hash)) renderHome(); }, function () {});
+      .then(function () { loaded = true; if (!/^#u\//.test(location.hash) || /\/0$/.test(location.hash)) route(); }, function () {});
   }
   // ממשק קטן לבוט העזרה (bot.js)
   window.TB = {

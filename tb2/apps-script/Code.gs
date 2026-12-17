@@ -12,7 +12,7 @@
  *  - עמוד המורה פתוח רק לבעל/ת הסקריפט, ולמיילים נוספים שרשומים ב-Script Properties תחת teachers
  *    (מופרדים בפסיק).
  *
- *  - בוט עזרה (action = ask): התלמיד/ה שואל/ת, אפשר עם צילום מסך, ו-Gemini עונה עם קישור לשלב במדריך.
+ *  - בוט עזרה (action = ask): התלמיד/ה שואל/ת בכתב או בהקלטה קולית, אפשר עם צילום מסך, ו-Gemini עונה עם קישור לשלב במדריך.
  *    צריך מפתח Gemini ב-Script Properties תחת gemini_key. ר' "בוט העזרה" בסוף הקובץ.
  *
  * התקנה: ר' tb/apps-script/README.md (העתקה של הקובץ הזה, הרצה אחת של setup, ופריסה).
@@ -32,7 +32,8 @@ const ROWS = {
 };
 const ROW_LABELS = ['unit_id', 'יחידה', 'סטטוס', 'שלב נוכחי', 'מתוך', 'התקדמות %', 'דוקט / הצעה', 'הערה שלי',
   'התחלתי', 'עדכון אחרון', 'סיימתי'];
-const REGISTRY_HEADERS = ['שם', 'מייל', 'הגיליון', 'יחידות שהושלמו', 'יחידה אחרונה', 'שלב', 'דוקט אחרון', 'עדכון אחרון', 'נוצר'];
+const REGISTRY_HEADERS = ['שם', 'מייל', 'הגיליון', 'יחידות שהושלמו', 'יחידה אחרונה', 'שלב', 'דוקט אחרון', 'עדכון אחרון', 'נוצר', 'משתמש טרוול בוסטר'];
+const REG_TBUSER_COL = 10;
 const PROGRESS_TAB = 'התקדמות';
 const PROGRESS_HEADERS = ['מייל', 'שם', 'unit_id', 'יחידה', 'חלק', 'סטטוס', 'שלב', 'מתוך', 'התקדמות %', 'דוקט / הצעה', 'הערה', 'התחלתי', 'עדכון אחרון', 'סיימתי'];
 const P = { email: 1, name: 2, id: 3, title: 4, track: 5, status: 6, step: 7, total: 8, percent: 9, docket: 10, note: 11, started: 12, updated: 13, completed: 14 };
@@ -55,7 +56,8 @@ function doPost(e) {
       complete: () => withLock_(() => complete_(user, body)),
       teacher: () => teacherSummary_(user),
       approve: () => approveFromTeacher_(user, body),
-      ask: () => askBot_(user, body, false)
+      ask: () => askBot_(user, body, false),
+      tbuser: () => withLock_(() => setTbUser_(user, body))
     };
     if (!handlers[body.action]) return json_({ ok: false, error: 'פעולה לא מוכרת' });
     if (body.action !== 'teacher' && body.action !== 'approve' && accessOf_(user) !== 'ok') {
@@ -216,7 +218,35 @@ function verifyGoogleToken_(token) {
 /** כניסה: מוצא/יוצר את הגיליון, ומחזיר את ההתקדמות כדי שהטלפון ימשיך מאיפה שעצר. */
 function hello_(user) {
   const ss = withLock_(() => getOrCreateStudentSheet_(user));
-  return { name: user.name, email: user.email, sheet_url: ss.getUrl(), units: readProgress_(ss) };
+  return { name: user.name, email: user.email, sheet_url: ss.getUrl(), units: readProgress_(ss), tb_user: getTbUser_(user) };
+}
+
+// ========== שם המשתמש של התלמיד/ה בטרוול בוסטר ==========
+// נשמר בגיליון המרכזי, לשונית "תלמידים", בעמודה "משתמש טרוול בוסטר". מופיע בתחילת כל יחידה.
+function registryRowOf_(user) {
+  const sh = getRegistry_().getSheets()[0];
+  const last = sh.getLastRow();
+  if (last < 2) return { sh: sh, row: 0 };
+  const emails = sh.getRange(2, 2, last - 1, 1).getValues().map(r => String(r[0]).toLowerCase());
+  const i = emails.indexOf(String(user.email).toLowerCase());
+  return { sh: sh, row: i === -1 ? 0 : i + 2 };
+}
+
+function getTbUser_(user) {
+  const r = registryRowOf_(user);
+  if (!r.row || r.sh.getLastColumn() < REG_TBUSER_COL) return '';
+  return String(r.sh.getRange(r.row, REG_TBUSER_COL).getValue() || '').trim();
+}
+
+function setTbUser_(user, body) {
+  const v = String(body.tb_user || '').trim();
+  if (v && !/^[A-Za-z0-9._@-]{2,30}$/.test(v)) throw new Error('שם משתמש לא תקין: רק אותיות באנגלית, ספרות ו- . _ -');
+  const r = registryRowOf_(user);
+  if (!r.row) throw new Error('לא נמצאתם ברשימת התלמידים. נכנסים שוב ומנסים שוב.');
+  const head = r.sh.getRange(1, REG_TBUSER_COL);
+  if (!head.getValue()) head.setValue(REGISTRY_HEADERS[REG_TBUSER_COL - 1]).setFontWeight('bold').setBackground('#173d37').setFontColor('#ffffff');
+  r.sh.getRange(r.row, REG_TBUSER_COL).setValue(v);
+  return { tb_user: v };
 }
 
 function saveStep_(user, body) {
@@ -472,7 +502,7 @@ function teacherSummary_(user) {
   const st = reg.getSheets()[0];
   const students = st.getLastRow() < 2 ? [] : st.getRange(2, 1, st.getLastRow() - 1, REGISTRY_HEADERS.length).getValues()
     .filter(r => r[1])
-    .map(r => ({ name: String(r[0]), email: String(r[1]).toLowerCase(), sheet_url: String(r[2]), created: iso_(r[8]) }));
+    .map(r => ({ name: String(r[0]), email: String(r[1]).toLowerCase(), sheet_url: String(r[2]), created: iso_(r[8]), tb_user: String(r[9] || '') }));
   const ps = progressSheet_();
   const rows = ps.getLastRow() < 2 ? [] : ps.getRange(2, 1, ps.getLastRow() - 1, PROGRESS_HEADERS.length).getValues()
     .filter(r => r[0] && r[2])
@@ -524,6 +554,9 @@ function json_(obj) {
 //   gemini_model — לא חובה. ברירת מחדל: gemini-flash-latest (תמיד הגרסה העדכנית של Flash)
 //   bot_daily    — לא חובה. כמה שאלות לתלמיד/ה ביום. ברירת מחדל: 40
 //   bot_off      — לא חובה. כתבו 1 כדי לכבות את הבוט (למשל ביום בחינה)
+//   voice_off    — לא חובה. כתבו 1 כדי לכבות רק את השאלות בהקלטה קולית
+//   voice_max_kb — לא חובה. גודל הקלטה מרבי למחוברים (קילובייט, אחרי base64). ברירת מחדל: 3000 (כדקה)
+//   voice_guest_max_kb — לא חובה. אותו דבר לאורחים. ברירת מחדל: 1600 (כחצי דקה)
 // כל שאלה נרשמת בגיליון המרכזי, בלשונית "שאלות לבוט".
 
 const BOT_CONTEXT_URL = 'https://nisan1234-afk.github.io/tb2/bot-context.json';
@@ -564,7 +597,19 @@ function askBot_(user, body, guest) {
   const question = String(body.question || '').trim().slice(0, guest ? 600 : 1500);
   const image = body.image && typeof body.image === 'object' ? body.image : null;
   if (image && (!/^image\/(jpeg|png|webp)$/.test(String(image.mime)) || String(image.data || '').length > (guest ? 1500000 : 4000000))) throw new Error('הצילום לא נתמך או גדול מדי');
-  if (!question && !image) throw new Error('כתבו שאלה או צרפו צילום מסך');
+  // הקלטה קולית: Gemini מתמלל ועונה באותה קריאה. הדפדפן ממיר ל-WAV מונו 16kHz.
+  const audio = body.audio && typeof body.audio === 'object' ? body.audio : null;
+  let audioMime = '';
+  if (audio) {
+    if (props.getProperty('voice_off') === '1') throw new Error('שאלות בהקלטה כבויות כרגע. כתבו את השאלה.');
+    audioMime = String(audio.mime || '').split(';')[0].trim().toLowerCase();
+    if (!/^audio\/(wav|x-wav|webm|ogg|mp4|mpeg|mp3|aac|flac)$/.test(audioMime)) throw new Error('סוג ההקלטה לא נתמך. כתבו את השאלה.');
+    if (audioMime === 'audio/x-wav') audioMime = 'audio/wav';
+    const maxKb = Number(props.getProperty(guest ? 'voice_guest_max_kb' : 'voice_max_kb')) || (guest ? 1600 : 3000);
+    if (String(audio.data || '').length > maxKb * 1024) throw new Error('ההקלטה ארוכה מדי. נסו שאלה קצרה יותר.');
+    if (String(audio.data || '').length < 2000) throw new Error('ההקלטה ריקה. נסו שוב.');
+  }
+  if (!question && !image && !audio) throw new Error('כתבו שאלה או צרפו צילום מסך');
 
   // מגבלה יומית: לכל תלמיד/ה, ולאורחים גם לכל טלפון ולכולם יחד
   let daily, used;
@@ -597,8 +642,13 @@ function askBot_(user, body, guest) {
   if (contents.length && contents[contents.length - 1].role === 'user') contents.pop(); // שאלה קודמת בלי תשובה
   const parts = [];
   if (image) parts.push({ inline_data: { mime_type: image.mime, data: String(image.data) } });
+  if (audio) {
+    parts.push({ inline_data: { mime_type: audioMime, data: String(audio.data) } });
+    parts.push({ text: '[השאלה הוקלטה בקול, בעברית, ואולי עם מונחים באנגלית מטרוול בוסטר. כתבו ב-heard את מה שנאמר, מילה במילה, עם המונחים באנגלית כמו שהם במערכת. ' +
+      'אם לא שומעים שאלה ברורה, כתבו את זה ב-answer ובקשו לנסות שוב או לכתוב.]' });
+  }
   parts.push({ text: (here.exercise ? '[התלמיד/ה עובד/ת על התרגיל: ' + here.exercise.title + ']\n' : '') + (here.unit ? '[התלמיד/ה נמצא/ת עכשיו במדריך ביחידה ' + here.unit.id + (here.step ? ', שלב ' + here.step : '') + ']\n' : '') +
-    (question || 'מה רואים בצילום, ומה עושים עכשיו?') });
+    (question || (audio ? 'השאלה בהקלטה.' : 'מה רואים בצילום, ומה עושים עכשיו?')) });
   contents.push({ role: 'user', parts: parts });
 
   const model = guest ? (props.getProperty('gemini_guest_model') || 'gemini-flash-lite-latest') : (props.getProperty('gemini_model') || 'gemini-flash-latest');
@@ -617,6 +667,7 @@ function askBot_(user, body, guest) {
         responseSchema: {
           type: 'OBJECT',
           properties: {
+            heard: { type: 'STRING' },
             answer: { type: 'STRING' },
             links: { type: 'ARRAY', items: { type: 'OBJECT', properties: { unit: { type: 'STRING' }, step: { type: 'INTEGER' } }, required: ['unit', 'step'] } }
           },
@@ -648,8 +699,10 @@ function askBot_(user, body, guest) {
     links.push({ unit: u.id, step: n, label: u.title + (n ? ' · שלב ' + n + ': ' + u.steps[n - 1].t : '') });
   });
 
-  try { botLog_(user, here, question, !!image, answer, links); } catch (err) { console.error(err); }
-  return { answer: answer, links: links, left: Math.max(0, daily - used - 1) };
+  const heard = audio ? String(parsed.heard || '').trim().slice(0, 1500) : '';
+  const logged = audio ? '🎤 ' + (heard || '(לא זוהה דיבור)') + (question ? '\n' + question : '') : question;
+  try { botLog_(user, here, logged, !!image, answer, links); } catch (err) { console.error(err); }
+  return { answer: answer, links: links, heard: heard, left: Math.max(0, daily - used - 1) };
 }
 
 /** הקשר הבוט מהאתר (bot-context.json), במטמון לשעה. נשמר בחלקים כי לכל ערך במטמון יש תקרה. */

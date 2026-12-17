@@ -155,7 +155,7 @@
           (l.done ? '<b>סיים/ה</b>' : '<b>שלב ' + l.step + ' מתוך ' + l.steps_total + '</b>') + '<small>' + esc(title(l)) + '</small>' +
           (l.done ? '' : '<div class="meter"><i style="width:' + Math.min(100, l.percent) + '%"></i></div>');
         var when = '<span class="' + (x.stuck ? 'warn' : x.m < 3 ? 'live' : '') + '">' + (x.stuck ? '⚠ ' : '') + ago(x.m) + '</span>';
-        return '<tr' + (x.stuck ? ' class="stuck"' : '') + '><td><b>' + esc(s.name) + '</b><small>' + esc(s.email) + '</small></td><td>' + nowTxt + '</td><td>' + when + '</td>' +
+        return '<tr' + (x.stuck ? ' class="stuck"' : '') + '><td><b>' + esc(s.name) + '</b><small>' + esc(s.email) + (s.tb_user ? ' · 👤 <span dir="ltr">' + esc(s.tb_user) + '</span>' : '') + '</small></td><td>' + nowTxt + '</td><td>' + when + '</td>' +
           '<td>' + x.done + ' / ' + UNITS.length + (x.exDone ? '<small>תרגילים: ' + x.exDone + '</small>' : '') + '</td><td>' + (x.docket ? '<span class="dk">' + esc(x.docket) + '</span>' : '—') + '</td>' +
           '<td><button class="btn mini" data-st="' + esc(s.email) + '">פירוט</button></td></tr>';
       }).join('') : '<tr><td colspan="6">עוד אף תלמיד/ה לא נכנס/ה. התלמידים מופיעים כאן אחרי הכניסה הראשונה עם גוגל במדריך.</td></tr>';
