@@ -256,7 +256,7 @@ page = f"""<!doctype html>
     <h1>חומרי הבגרות בתיירות</h1>
     <p class="sub">מרחב למידה והוראה למורים ולתלמידים</p>
     <p class="lead">כל חבלי הארץ במקום אחד: מצגות עם שאלות בגרות, סרטוני פתיחה, פודקאסטים לחזרה, יחידות לתרגול במט״ח ודפי עבודה מוכנים להדפסה.</p>
-    <div class="btns"><a class="btn p" href="#jerusalem">לחבלי הארץ</a><a class="btn s" href="marketing/">לפרק מאפיינים ושיווק</a><a class="btn s" href="concepts/">מושגים ומשחקים</a><a class="btn s" href="tour/">הסיור הווירטואלי של אלעד</a><a class="btn s" href="{FORM}" target="_blank" rel="noopener">משוב מורים</a></div>
+    <div class="btns"><a class="btn p" href="#jerusalem">לחבלי הארץ</a><a class="btn s" href="marketing/">לפרק מאפיינים ושיווק</a><a class="btn s" href="concepts/">מושגים ומשחקים</a><a class="btn s" href="tour/">הסיור הווירטואלי של אלעד מלל</a><a class="btn s" href="{FORM}" target="_blank" rel="noopener">משוב מורים</a></div>
     <div class="stats">
       <div class="stat"><b>{len(data)}</b><span>חבלי ארץ</span></div>
       <div class="stat"><b>{n_topics}</b><span>נושאים</span></div>
