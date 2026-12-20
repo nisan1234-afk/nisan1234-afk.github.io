@@ -47,7 +47,7 @@ header p{margin:4px 0 0;color:#c9d2d9}
 <div class="tools">
 <div class="srch"><input id="q" type="search" placeholder="חיפוש אתר בכל החבלים" aria-label="חיפוש אתר" autocomplete="off"><div id="hits" role="listbox"></div></div>
 <button id="quizBtn" type="button">תרגול: זהו את האתר</button>
-<button id="eqBtn" type="button">החידון של אלעד</button>
+<button id="eqBtn" type="button">הפינה של אלעד: חידון, סרטון, מסלול וזיכרון</button>
 </div>
 </div>
 <nav id="regs" role="tablist" aria-label="חבלי ארץ"></nav>
@@ -198,11 +198,53 @@ body.eq #eq{display:block}body.eq #tour{display:none}body.eq #quiz{display:none}
 .eqghost{border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;padding:10px 20px;min-height:48px;font-weight:700}
 .eqend{text-align:center;padding:32px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .eqend h3{font-size:clamp(40px,7vw,64px);color:var(--acc);margin:6px 0}
+#eqtabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}
+#eqtabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 18px;min-height:44px}
+#eqtabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.ebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.ebox h3{font-size:clamp(22px,2.6vw,30px);margin:0 0 6px}
+.enote{color:var(--mute);font-size:14px;margin:0}
+.ectl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ectl select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.ebtn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:12px;padding:8px 18px;min-height:44px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.ebtn.ghost{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.ebtn.ghost[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.screen{position:relative;aspect-ratio:16/9;background:#0c1116;border-radius:12px;overflow:hidden;cursor:pointer}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.screen img.on{animation:kb var(--d,4s) linear both}
+@keyframes kb{0%{opacity:0;transform:scale(1)}10%{opacity:1}100%{opacity:1;transform:scale(1.07)}}
+.vbar{position:absolute;top:0;inset-inline:0;height:5px;background:rgba(255,255,255,.2)}
+.vbar i{display:block;height:100%;width:0;background:var(--acc)}
+.vbar i.on{animation:pr var(--d,4s) linear both}
+@keyframes pr{to{width:100%}}
+.screen.paused *{animation-play-state:paused!important}
+.vcap{position:absolute;inset-inline:0;bottom:0;padding:48px 20px 16px;background:linear-gradient(transparent,rgba(0,0,0,.82));color:#fff}
+.vcap small{display:block;opacity:.85;font-size:14px}
+.vcap b{font-family:"Secular One",Heebo,sans-serif;font-weight:400;font-size:clamp(24px,4.4vw,50px);line-height:1.1}
+.screen:fullscreen{border-radius:0}
+@media(prefers-reduced-motion:reduce){.screen img.on{animation:none}}
+.rmap{display:block;width:100%;height:auto;margin-top:12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 9%,var(--bg))}
+.legs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.leg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.leg ol{margin:0;padding-inline-start:26px}
+.leg .ebtn{justify-self:start}
+.ebar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+.estat{font-weight:700;margin:12px 0}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.card{aspect-ratio:4/3;border:2px solid var(--acc);border-radius:12px;padding:0;overflow:hidden;background:var(--acc);color:#fff;font-weight:700;font-size:15px;line-height:1.25;display:grid;place-items:center;cursor:pointer}
+.card .b{font-family:"Secular One",Heebo,sans-serif;font-size:36px;opacity:.75}
+.card.up,.card.ok{background:var(--bg);color:var(--ink)}
+.card.ok{border-color:#2e8b57;box-shadow:inset 0 0 0 3px #2e8b57}
+.card.bad{border-color:#c0392b}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card span{padding:6px 8px;text-align:center}
+
 #eqreg{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
 </style>
 <section id="eq" aria-live="polite">
-<div class="eqtop"><h2>החידון של אלעד</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="eqreg" aria-label="חבל לחידון"></select><button class="eqghost" id="eqback" type="button">→ חזרה לסיור</button></div></div>
-<p class="eqby">חידון שאלעד מלל, המורה לשל״ח, בנה: 10 שאלות, ארבע תשובות לכל שאלה וניקוד בסוף.</p>
+<div class="eqtop"><h2>הפינה של אלעד</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="eqreg" aria-label="חבל לחידון"></select><button class="eqghost" id="eqback" type="button">→ חזרה לסיור</button></div></div>
+<p class="eqby">חידון, סרטון, מסלול ומשחק זיכרון שאלעד מלל, המורה לשל״ח, בנה.</p>
+<div id="eqtabs" role="tablist" aria-label="מה עושים"></div>
 <div id="eqbody"></div>
 </section>
 
@@ -415,10 +457,77 @@ function edraw(){
  });
  $('eqn').addEventListener('click',()=>{EI++;edraw()});
 }
-function openEq(){document.body.classList.remove('qz');document.body.classList.add('eq');$('eqreg').value=Math.max(ri,0);equiz();scrollTo({top:0})}
-function closeEq(){document.body.classList.remove('eq')}
+
+const EMODES=[['quiz','חידון'],['video','סרטון'],['route','מסלול בגוגל מפות'],['mem','משחק זיכרון']];
+let EM='quiz',vI=0,vD=4,TM='driving',mN=6,MC=[],OPEN=[],MV=0,GOT=0,MP=0,LOCK=false;
+$('eqtabs').innerHTML=EMODES.map(([k,t])=>`<button type="button" role="tab" data-m="${k}">${t}</button>`).join('');
+function erun(){ER=+$('eqreg').value;document.documentElement.style.setProperty('--acc',R[ER].c);$('eqtabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===EM));({quiz:equiz,video:evid,route:eroute,mem:emem})[EM]()}
+$('eqtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){EM=b.dataset.m;erun()}});
+const edist=(a,b)=>Math.hypot((b[3]-a[3])*Math.cos((a[2]+b[2])*Math.PI/360),b[2]-a[2])*111.2;
+function evid(){
+ const r=R[ER],n=r.s.length;vI=0;
+ $('eqbody').innerHTML=`<div class="ebox"><div class="screen" id="scr"><img id="vimg" alt=""><div class="vbar"><i id="vpr"></i></div><div class="vcap"><small id="vnum"></small><b id="vname"></b></div></div><div class="ectl"><button class="ebtn" id="vplay" type="button">השהיה</button><button class="ebtn ghost" id="vb" type="button">→ הקודם</button><button class="ebtn ghost" id="vf" type="button">הבא ←</button><select id="vspd" aria-label="מהירות">${[[2.5,'מהיר'],[4,'רגיל'],[6,'איטי']].map(([v,t])=>`<option value="${v}"${v===vD?' selected':''}>${t}</option>`).join('')}</select><button class="ebtn ghost" id="vfs" type="button">מסך מלא</button></div><p class="enote" style="margin-top:10px">${n} אתרים ב${esc(r.n)}, כל אתר עם שמו. בסוף הסרטון הוא חוזר להתחלה, ולחיצה על התמונה עוצרת וממשיכה.</p></div>`;
+ const scr=$('scr'),pp=()=>{const p=scr.classList.toggle('paused');$('vplay').textContent=p?'המשך':'השהיה'};
+ $('vpr').addEventListener('animationend',()=>{vI=(vI+1)%n;eframe()});
+ scr.addEventListener('click',pp);$('vplay').addEventListener('click',pp);
+ $('vb').addEventListener('click',()=>{vI=(vI-1+n)%n;eframe()});
+ $('vf').addEventListener('click',()=>{vI=(vI+1)%n;eframe()});
+ $('vspd').addEventListener('change',e=>{vD=+e.target.value;eframe()});
+ if(!document.fullscreenEnabled)$('vfs').hidden=true;
+ $('vfs').addEventListener('click',()=>{try{const f=document.fullscreenElement?document.exitFullscreen():scr.requestFullscreen();if(f&&f.catch)f.catch(()=>{})}catch(_){}});
+ eframe();
+}
+function eframe(){
+ const r=R[ER],s=r.s[vI],im=$('vimg'),pr=$('vpr');if(!im)return;
+ im.src=qimg(s[0]);im.alt=s[1];$('vname').textContent=s[1];$('vnum').textContent=`${r.n} · ${vI+1} מתוך ${r.s.length}`;
+ $('scr').style.setProperty('--d',vD+'s');
+ for(const e of [im,pr]){e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
+}
+function ersvg(o){
+ const la=o.reduce((a,s)=>a+s[2],0)/o.length,c=Math.cos(la*Math.PI/180),P=o.map(s=>[s[3]*c,-s[2]]);
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(Math.max(...xs)-x0,1e-4),h=Math.max(Math.max(...ys)-y0,1e-4);
+ const W=600,H=Math.round(Math.min(Math.max(W*h/w,280),640)),pad=24,sc=Math.min((W-2*pad)/w,(H-2*pad)/h),ox=(W-w*sc)/2,oy=(H-h*sc)/2;
+ const Q=P.map(([x,y])=>[(ox+(x-x0)*sc).toFixed(1),(oy+(y-y0)*sc).toFixed(1)]);
+ return `<svg class="rmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="שרטוט סדר התחנות במסלול"><polyline points="${Q.map(q=>q.join(',')).join(' ')}" style="fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:7 5;stroke-linejoin:round"/>${Q.map((q,k)=>`<g><title>${k+1}. ${esc(o[k][1])}</title><circle cx="${q[0]}" cy="${q[1]}" r="11" style="fill:var(--acc);stroke:var(--card);stroke-width:2"/><text x="${q[0]}" y="${(+q[1]+4).toFixed(1)}" text-anchor="middle" style="font:700 11px Heebo,sans-serif;fill:#fff">${k+1}</text></g>`).join('')}</svg>`;
+}
+function eroute(){
+ const r=R[ER],st=r.s.slice(),cy=st.reduce((a,s)=>a+s[2],0)/st.length,cx=st.reduce((a,s)=>a+s[3],0)/st.length;
+ let f=0,fd=-1;st.forEach((s,k)=>{const d=edist(s,[0,0,cy,cx]);if(d>fd){fd=d;f=k}});
+ const o=st.splice(f,1);
+ while(st.length){const p=o[o.length-1];let b=0,bd=1e9;st.forEach((q,k)=>{const d=edist(p,q);if(d<bd){bd=d;b=k}});o.push(st.splice(b,1)[0])}
+ const km=Math.round(o.slice(1).reduce((a,s,k)=>a+edist(o[k],s),0)),legs=[];
+ for(let a=0;a<o.length-1;a+=4)legs.push(o.slice(a,a+5));
+ const ll=s=>s[2]+','+s[3];
+ const url=l=>`https://www.google.com/maps/dir/?api=1&origin=${ll(l[0])}&destination=${ll(l[l.length-1])}${l.length>2?'&waypoints='+l.slice(1,-1).map(ll).join('%7C'):''}&travelmode=${TM}`;
+ const legsH=()=>legs.map((l,n)=>{const a=n*4+1;return `<div class="leg"><b>קטע ${n+1} · תחנות ${a}–${a+l.length-1}</b><ol start="${a}">${l.map(s=>`<li>${esc(s[1])}</li>`).join('')}</ol><a class="ebtn" href="${url(l)}" target="_blank" rel="noopener">פתיחה בגוגל מפות</a></div>`}).join('');
+ $('eqbody').innerHTML=`<div class="ebox"><h3>מסלול ב${esc(r.n)}</h3><p class="enote">${o.length} תחנות, מסודרות כך שכל תחנה מובילה לקרובה אליה · כ-${km} ק"מ בקו אווירי. המסלול מחולק לקטעים של עד 5 תחנות, כדי שייפתח כמו שצריך גם באפליקציית גוגל מפות בטלפון.</p><div class="ectl" id="tm">${[['driving','ברכב'],['walking','ברגל']].map(([v,t])=>`<button type="button" class="ebtn ghost" data-tm="${v}" aria-pressed="${v===TM}">${t}</button>`).join('')}</div>${ersvg(o)}</div><div class="legs" id="legs">${legsH()}</div>`;
+ $('tm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TM=b.dataset.tm;$('tm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('legs').innerHTML=legsH()});
+}
+function emem(){
+ const r=R[ER],ops=[4,6,8,10,12,15,20,25].filter(x=>x<=r.s.length);MP=ops.includes(mN)?mN:ops[ops.length-1];
+ MC=eshuf(eshuf(r.s).slice(0,MP).flatMap((s,k)=>[{k,t:'i',s},{k,t:'n',s}]));OPEN=[];MV=0;GOT=0;LOCK=false;
+ $('eqbody').innerHTML=`<div class="ebox"><div class="ebar"><div><h3>משחק זיכרון · ${esc(r.n)}</h3><p class="enote">הופכים שני קלפים ומחפשים זוג: תמונה של אתר והשם שלו. "תמונות אחרות" מגריל אתרים חדשים מהחבל.</p></div><div class="ectl" style="margin:0"><select id="mn" aria-label="מספר זוגות">${ops.map(x=>`<option value="${x}"${x===MP?' selected':''}>${x} זוגות</option>`).join('')}</select><button class="ebtn" id="mre" type="button">תמונות אחרות</button></div></div><p class="estat" id="mst"></p><div class="mem" id="mg">${MC.map((c,i)=>`<button type="button" class="card" data-c="${i}"></button>`).join('')}</div></div>`;
+ MC.forEach((_,i)=>eface(i));emstat();
+ $('mn').addEventListener('change',e=>{mN=+e.target.value;emem()});$('mre').addEventListener('click',()=>emem());
+ const g=$('mg');
+ g.addEventListener('click',e=>{
+  const b=e.target.closest('.card');if(!b||LOCK)return;const i=+b.dataset.c,c=MC[i];if(c.up||c.ok)return;
+  c.up=true;eface(i);OPEN.push(i);if(OPEN.length<2)return;MV++;
+  const pair=OPEN,[x,y]=pair.map(j=>MC[j]);OPEN=[];
+  if(x.k===y.k){x.ok=y.ok=true;GOT++;pair.forEach(eface);emstat()}
+  else{LOCK=true;emstat();pair.forEach(j=>g.children[j].classList.add('bad'));setTimeout(()=>{if(g!==$('mg'))return;x.up=y.up=false;pair.forEach(eface);LOCK=false},1100)}
+ });
+}
+function eface(i){
+ const g=$('mg');if(!g)return;const c=MC[i],b=g.children[i],up=c.up||c.ok;
+ b.className='card'+(c.ok?' ok':up?' up':'');b.setAttribute('aria-label',up?(c.t==='i'?'תמונת אתר':c.s[1]):'קלף סגור');
+ b.innerHTML=up?(c.t==='i'?`<img src="${qimg(c.s[0])}" alt="">`:`<span>${esc(c.s[1])}</span>`):'<span class="b">?</span>';
+}
+function emstat(){const m=$('mst');if(m)m.textContent=GOT===MP?`כל הכבוד! מצאתם את כל ${MP} הזוגות ב-${MV} ניסיונות.`:`זוגות: ${GOT} מתוך ${MP} · ניסיונות: ${MV}`}
+function openEq(){document.body.classList.remove('qz');document.body.classList.add('eq');$('eqreg').value=Math.max(ri,0);erun();scrollTo({top:0})}
+function closeEq(){document.body.classList.remove('eq');if(R[ri])document.documentElement.style.setProperty('--acc',R[ri].c)}
 $('eqBtn').addEventListener('click',()=>document.body.classList.contains('eq')?closeEq():openEq());
-$('eqback').addEventListener('click',closeEq);$('eqreg').addEventListener('change',equiz);
+$('eqback').addEventListener('click',closeEq);$('eqreg').addEventListener('change',erun);
 $('quizBtn').addEventListener('click',closeEq,true);
 
 ri=-1;
