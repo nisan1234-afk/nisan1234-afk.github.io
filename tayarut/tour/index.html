@@ -495,13 +495,29 @@ function eroute(){
  let f=0,fd=-1;st.forEach((s,k)=>{const d=edist(s,[0,0,cy,cx]);if(d>fd){fd=d;f=k}});
  const o=st.splice(f,1);
  while(st.length){const p=o[o.length-1];let b=0,bd=1e9;st.forEach((q,k)=>{const d=edist(p,q);if(d<bd){bd=d;b=k}});o.push(st.splice(b,1)[0])}
+ for(let imp=true,g=0;imp&&g<60;g++){imp=false;for(let i=0;i<o.length-2;i++)for(let j=i+2;j<o.length;j++){const a=o[i],b=o[i+1],c=o[j],d=o[j+1];const before=edist(a,b)+(d?edist(c,d):0),after=edist(a,c)+(d?edist(b,d):0);if(after<before-1e-9){const seg=o.slice(i+1,j+1).reverse();o.splice(i+1,seg.length,...seg);imp=true}}}
  const km=Math.round(o.slice(1).reduce((a,s,k)=>a+edist(o[k],s),0)),legs=[];
  for(let a=0;a<o.length-1;a+=4)legs.push(o.slice(a,a+5));
  const ll=s=>s[2]+','+s[3];
  const url=l=>`https://www.google.com/maps/dir/?api=1&origin=${ll(l[0])}&destination=${ll(l[l.length-1])}${l.length>2?'&waypoints='+l.slice(1,-1).map(ll).join('%7C'):''}&travelmode=${TM}`;
  const legsH=()=>legs.map((l,n)=>{const a=n*4+1;return `<div class="leg"><b>קטע ${n+1} · תחנות ${a}–${a+l.length-1}</b><ol start="${a}">${l.map(s=>`<li>${esc(s[1])}</li>`).join('')}</ol><a class="ebtn" href="${url(l)}" target="_blank" rel="noopener">פתיחה בגוגל מפות</a></div>`}).join('');
- $('eqbody').innerHTML=`<div class="ebox"><h3>מסלול ב${esc(r.n)}</h3><p class="enote">${o.length} תחנות, מסודרות כך שכל תחנה מובילה לקרובה אליה · כ-${km} ק"מ בקו אווירי. המסלול מחולק לקטעים של עד 5 תחנות, כדי שייפתח כמו שצריך גם באפליקציית גוגל מפות בטלפון.</p><div class="ectl" id="tm">${[['driving','ברכב'],['walking','ברגל']].map(([v,t])=>`<button type="button" class="ebtn ghost" data-tm="${v}" aria-pressed="${v===TM}">${t}</button>`).join('')}</div>${ersvg(o)}</div><div class="legs" id="legs">${legsH()}</div>`;
+ $('eqbody').innerHTML=`<div class="ebox"><h3>מסלול ב${esc(r.n)}</h3><p class="enote">${o.length} תחנות, מסודרות כך שכל תחנה מובילה לקרובה אליה · כ-${km} ק"מ בקו אווירי. המסלול מחולק לקטעים של עד 5 תחנות, כדי שייפתח כמו שצריך גם באפליקציית גוגל מפות בטלפון.</p><div class="ectl" id="tm">${[['driving','ברכב'],['walking','ברגל']].map(([v,t])=>`<button type="button" class="ebtn ghost" data-tm="${v}" aria-pressed="${v===TM}">${t}</button>`).join('')}</div>${window.L?'<div id="rmapL" style="height:min(70vh,560px);border-radius:12px;margin-top:12px;overflow:hidden"></div><div class="ectl" id="rbase"><button type="button" class="ebtn ghost" data-b="street" aria-pressed="true">מפת דרכים</button><button type="button" class="ebtn ghost" data-b="sat" aria-pressed="false">לוויין</button></div>':ersvg(o)}</div><div class="legs" id="legs">${legsH()}</div>`;
+ if(window.L)rleaf(o,legs);
  $('tm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TM=b.dataset.tm;$('tm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('legs').innerHTML=legsH()});
+}
+
+let RM=null;
+function rleaf(o,legs){
+ if(RM){try{RM.remove()}catch(_){}}
+ RM=L.map('rmapL',{scrollWheelZoom:false});
+ const st=L.tileLayer(TILE.street,{maxZoom:19,attribution:'&copy; OpenStreetMap'}),sat=L.layerGroup([L.tileLayer(TILE.sat,{maxZoom:19,attribution:'Esri, Maxar'}),L.tileLayer(TILE.ref,{maxZoom:19})]);
+ st.addTo(RM);
+ const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#b8862f';
+ const cols=[acc,'#2e6da4','#8e44ad','#c0392b','#16a085','#d35400','#2c3e50','#7f8c8d','#27ae60','#e84393','#0984e3'];
+ legs.forEach((l,n)=>L.polyline(l.map(s=>[s[2],s[3]]),{color:cols[n%cols.length],weight:4,opacity:.85,dashArray:'8 6'}).addTo(RM));
+ o.forEach((s,k)=>{const leg=Math.min(Math.floor(k/4),legs.length-1);L.marker([s[2],s[3]],{icon:L.divIcon({className:'',html:`<div style="width:26px;height:26px;border-radius:50%;background:${cols[leg%cols.length]};color:#fff;font:700 12px Heebo,sans-serif;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${k+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip(`${k+1}. ${esc(s[1])}`).addTo(RM)});
+ RM.fitBounds(L.latLngBounds(o.map(s=>[s[2],s[3]])),{padding:[24,24]});
+ $('rbase').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const want=b.dataset.b;if(want==='sat'){RM.removeLayer(st);sat.addTo(RM)}else{RM.removeLayer(sat);st.addTo(RM)}$('rbase').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 }
 function emem(){
  const r=R[ER],ops=[4,6,8,10,12,15,20,25].filter(x=>x<=r.s.length);MP=ops.includes(mN)?mN:ops[ops.length-1];
