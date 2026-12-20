@@ -183,6 +183,7 @@ body.qz #quiz{display:block}body.qz #tour{display:none}
 const R=TOUR.regions,$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const qimg=i=>window.PACKED?img(i):'img/q/s'+String(i).padStart(3,'0')+'.jpg';
 const img=i=>(window.IMG&&IMG[i])||(window.PACKED?BLANK:'img/s'+String(i).padStart(3,'0')+'.jpg');
 let ri=0,si=0,mode='region',pic=0;
 
@@ -277,7 +278,7 @@ function images(){
  const p=pics();$('pic').src=img(p[pic]||p[0]);
  $('thumbs').innerHTML=p.length>1?p.map((x,k)=>`<button type="button" data-k="${k}" aria-pressed="${k===pic}"><img src="${img(x)}" alt="תמונה ${k+1}"></button>`).join(''):'';
  $('list').querySelectorAll('img[data-p]').forEach(im=>{im.src=img(+im.dataset.p)});
- if(document.body.classList.contains('qz'))$('qshow').querySelectorAll('img[data-p]').forEach(im=>{im.src=img(+im.dataset.p)});
+ if(document.body.classList.contains('qz'))$('qshow').querySelectorAll('img[data-p]').forEach(im=>{im.src=qimg(+im.dataset.p)});
 }
 window.reImg=images;
 function list(){
@@ -347,7 +348,7 @@ function ask(){
  const same=ALL.filter(b=>b.i===a.i&&b!==a),others=shuf(same.length>=3?same:ALL.filter(b=>b!==a)).slice(0,3);
  let m=$('qmode').value;if(m==='mix')m=Math.random()<.5?'img':'desc';
  cur={a,opts:shuf([a,...others])};done=false;
- $('qshow').innerHTML=m==='img'?`<img data-p="${s[0]}" src="${img(s[0])}" alt="תמונת אתר לזיהוי">`:`<div class="qdesc">${esc(hide(s[5],s[1]))}<br><small style="color:var(--mute)">${esc(s[4].split('·')[0])}</small></div>`;
+ $('qshow').innerHTML=m==='img'?`<img data-p="${s[0]}" src="${qimg(s[0])}" alt="תמונת אתר לזיהוי">`:`<div class="qdesc">${esc(hide(s[5],s[1]))}<br><small style="color:var(--mute)">${esc(s[4].split('·')[0])}</small></div>`;
  $('qask').textContent=m==='img'?'איזה אתר מופיע בתמונה?':'לאיזה אתר מתאים התיאור?';
  $('qopts').innerHTML=cur.opts.map((o,k)=>`<button type="button" data-k="${k}">${esc(o.n)}</button>`).join('');
  $('qfb').innerHTML='';
