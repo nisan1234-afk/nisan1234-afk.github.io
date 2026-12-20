@@ -35,6 +35,7 @@ header p{margin:4px 0 0;color:#c9d2d9}
 #hits button:hover,#hits button:focus-visible{background:color-mix(in srgb,var(--acc) 15%,transparent)}
 #hits small{color:var(--mute)}
 #quizBtn{border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;padding:8px 18px;min-height:44px}
+#eqBtn{border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:700;padding:8px 18px;min-height:44px}
 #regs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0;max-width:1400px;margin:0 auto}
 #regs button{flex:none;border:0;border-radius:10px 10px 0 0;padding:10px 16px;min-height:44px;background:rgba(255,255,255,.08);color:#e8e2d6}
 #regs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:inset 0 4px 0 var(--acc)}
@@ -46,6 +47,7 @@ header p{margin:4px 0 0;color:#c9d2d9}
 <div class="tools">
 <div class="srch"><input id="q" type="search" placeholder="חיפוש אתר בכל החבלים" aria-label="חיפוש אתר" autocomplete="off"><div id="hits" role="listbox"></div></div>
 <button id="quizBtn" type="button">תרגול: זהו את האתר</button>
+<button id="eqBtn" type="button">החידון של אלעד</button>
 </div>
 </div>
 <nav id="regs" role="tablist" aria-label="חבלי ארץ"></nav>
@@ -173,6 +175,35 @@ body.qz #quiz{display:block}body.qz #tour{display:none}
 </div>
 <div class="qcard"><div id="qshow"></div><div class="qbody"><p id="qask"></p><div id="qopts"></div><div id="qfb"></div></div></div>
 <div class="qnav"><button class="ghost" id="qback" type="button">→ חזרה לסיור</button><button id="qnext" type="button">שאלה הבאה ←</button></div>
+</section>
+
+<style>
+#eq{display:none;max-width:1000px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+body.eq #eq{display:block}body.eq #tour{display:none}body.eq #quiz{display:none}
+.eqtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.eqtop h2{font-size:clamp(26px,3.6vw,38px);color:var(--acc)}
+.eqby{color:var(--mute);margin:0 0 12px}
+.eqbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.eqbox{grid-template-columns:minmax(0,1fr)}}
+.eqbox img{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:10px;background:#0c1116}
+.eqhead{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.eqbox h3{font-size:clamp(22px,2.6vw,30px);margin:0 0 10px}
+.eqopts{display:grid;gap:8px}
+.eqopts button{text-align:start;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 14px;min-height:52px;font-size:17px}
+.eqopts button:disabled{cursor:default}
+.eqopts .right{border-color:#2e8b57;background:color-mix(in srgb,#2e8b57 20%,var(--bg));font-weight:700}
+.eqopts .wrong{border-color:#c0392b;background:color-mix(in srgb,#c0392b 16%,var(--bg))}
+.eqfb{min-height:1.6em;font-weight:700;margin:10px 0}
+.eqbtn{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:10px 20px;min-height:48px;font-weight:700}
+.eqghost{border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;padding:10px 20px;min-height:48px;font-weight:700}
+.eqend{text-align:center;padding:32px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.eqend h3{font-size:clamp(40px,7vw,64px);color:var(--acc);margin:6px 0}
+#eqreg{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+</style>
+<section id="eq" aria-live="polite">
+<div class="eqtop"><h2>החידון של אלעד</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="eqreg" aria-label="חבל לחידון"></select><button class="eqghost" id="eqback" type="button">→ חזרה לסיור</button></div></div>
+<p class="eqby">חידון שאלעד מלל, המורה לשל״ח, בנה: 10 שאלות, ארבע תשובות לכל שאלה וניקוד בסוף.</p>
+<div id="eqbody"></div>
 </section>
 
 <footer style="padding:16px max(4vw,16px) 28px;color:var(--mute);font-size:14px;text-align:center">נבנה על ידי אלעד מלל, המורה לשל״ח · התמונות מתוך המצגת בלבד · מקשי החצים עוברים בין תחנות · הסימונים נשמרים בדפדפן שלכם</footer>
@@ -304,9 +335,9 @@ function show(i,j,push=true){
 }
 function step(d){let i=ri,j=si+d;if(j<0){if(--i<0)return;j=R[i].s.length-1}else if(j>=R[i].s.length){if(++i>=R.length)return;j=0}show(i,j);$('stage').scrollIntoView({behavior:'smooth',block:'start'})}
 function fromHash(h){const m=/^([a-z-]+?)(?:-(\d+))?$/.exec(h||'');if(!m)return false;const i=R.findIndex(r=>r.k===m[1]);if(i<0)return false;const j=Math.min(Math.max((+m[2]||1)-1,0),R[i].s.length-1);show(i,j,false);return true}
-const go=(i,j)=>{if(document.body.classList.contains('qz'))closeQuiz();show(i,j);$('stage').scrollIntoView({behavior:'smooth',block:'start'})};
+const go=(i,j)=>{document.body.classList.remove('eq');if(document.body.classList.contains('qz'))closeQuiz();show(i,j);$('stage').scrollIntoView({behavior:'smooth',block:'start'})};
 
-$('regs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(document.body.classList.contains('qz'))closeQuiz();show(+b.dataset.i,0)}});
+$('regs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){document.body.classList.remove('eq');if(document.body.classList.contains('qz'))closeQuiz();show(+b.dataset.i,0)}});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(ri,+b.dataset.j)});
 $('mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)mode=b.dataset.m;if(b.dataset.b)base=b.dataset.b;if(b.dataset.v)view=b.dataset.v;drawMap()});
 const ptGo=e=>{const g=e.target.closest('.pt');if(g)go(+g.dataset.i,+g.dataset.j)};
@@ -366,6 +397,29 @@ function closeQuiz(){document.body.classList.remove('qz')}
 $('quizBtn').addEventListener('click',()=>document.body.classList.contains('qz')?closeQuiz():openQuiz());
 $('qnext').addEventListener('click',ask);$('qback').addEventListener('click',closeQuiz);
 $('qreg').addEventListener('change',()=>{qs={ok:0,n:0};$('qscore').textContent='';ask()});$('qmode').addEventListener('change',ask);
+
+/* ---- Elad's quiz ---- */
+let EQ=[],EI=0,ES=0,ER=0;
+const eshuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+$('eqreg').innerHTML=R.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('');
+function equiz(){ER=+$('eqreg').value;const r=R[ER];EQ=eshuf(r.s).slice(0,Math.min(10,r.s.length));EI=0;ES=0;edraw()}
+function edraw(){
+ const r=R[ER],N=EQ.length,b=$('eqbody');
+ if(EI>=N){const p=ES/N;b.innerHTML=`<div class="eqend"><p style="color:var(--mute);margin:0">חידון · ${esc(r.n)}</p><h3>${ES} מתוך ${N}</h3><p>${p>=.9?'מדריך מוסמך! זיהיתם כמעט הכול.':p>=.6?'יפה מאוד. עוד סיבוב ותגיעו לשלמות.':'כדאי לעבור שוב על הסיור ולנסות שוב.'}</p><button class="eqbtn" id="eqre" type="button">חידון חדש</button></div>`;$('eqre').addEventListener('click',equiz);return}
+ const s=EQ[EI],opts=eshuf([s,...eshuf(r.s.filter(x=>x!==s)).slice(0,3)]);
+ b.innerHTML=`<div class="eqbox"><img data-p="${s[0]}" src="${qimg(s[0])}" alt="תמונת אתר לזיהוי"><div><div class="eqhead"><span>שאלה ${EI+1} מתוך ${N}</span><span>ניקוד: ${ES}</span></div><h3>איזה אתר בתמונה?</h3><div class="eqopts" id="eqo">${opts.map(o=>`<button type="button" data-ok="${o===s?1:0}">${esc(o[1])}</button>`).join('')}</div><p class="eqfb" id="eqfb"></p><button class="eqbtn" id="eqn" type="button" hidden>${EI+1<N?'לשאלה הבאה ←':'לתוצאה ←'}</button></div></div>`;
+ $('eqo').addEventListener('click',e=>{
+  const x=e.target.closest('button'),q=$('eqo');if(!x||q.dataset.done)return;q.dataset.done=1;const ok=x.dataset.ok==='1';if(ok)ES++;
+  q.querySelectorAll('button').forEach(y=>{y.disabled=true;if(y.dataset.ok==='1')y.classList.add('right');else if(y===x)y.classList.add('wrong')});
+  $('eqfb').textContent=ok?'נכון!':'לא נכון. התשובה הנכונה: '+s[1];$('eqn').hidden=false;$('eqn').focus();
+ });
+ $('eqn').addEventListener('click',()=>{EI++;edraw()});
+}
+function openEq(){document.body.classList.remove('qz');document.body.classList.add('eq');$('eqreg').value=Math.max(ri,0);equiz();scrollTo({top:0})}
+function closeEq(){document.body.classList.remove('eq')}
+$('eqBtn').addEventListener('click',()=>document.body.classList.contains('eq')?closeEq():openEq());
+$('eqback').addEventListener('click',closeEq);$('eqreg').addEventListener('change',equiz);
+$('quizBtn').addEventListener('click',closeEq,true);
 
 ri=-1;
 if(!fromHash(location.hash.slice(1))&&!fromHash((()=>{try{return localStorage.getItem('tour-pos')}catch(e){return null}})()))show(0,0);
