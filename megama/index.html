@@ -81,6 +81,7 @@ section.grade{padding:54px 0 10px;scroll-margin-top:10px}
 .lk:hover{border-color:var(--olive)}
 .lk b{display:block;font-weight:700;font-size:17px}
 .lk span{display:block;color:var(--mute);font-size:15px;line-height:1.5}
+.lk .by{font-weight:400;font-size:13px;color:var(--olive);white-space:nowrap}
 .lk.ext{border-inline-start-color:var(--sign)}
 .lk.soon{opacity:.65;pointer-events:none;border-inline-start-color:#aab}
 
@@ -148,7 +149,7 @@ const SITE = {
     ],
     links:[
      {n:'מושגים ומשחקים', d:'כל המושגים לבגרות, עם משחקי תרגול.', u:'/tayarut/concepts/'},
-     {n:'סיור וירטואלי בחבלי הארץ', d:'מסתובבים בחבלים על המפה.', u:'/tayarut/tour/'},
+     {n:'סיור וירטואלי בחבלי הארץ', by:'של אלעד מלל', d:'מסתובבים בחבלים על המפה.', u:'/tayarut/tour/'},
      {n:'כל חומרי הבגרות', d:'הדף המלא: כל הנושאים וכל סוגי החומר, עם חיפוש.', u:'/tayarut/'}
     ]},
   { id:'g12', gate:'י״ב', name:'טרוול בוסטר', note:'מידענות, FIT וקבוצות', status:'בזמן',
@@ -185,7 +186,7 @@ document.getElementById('main').innerHTML=SITE.grades.map(g=>`
  <div class="ghead"><span class="gate">${e(g.gate)}</span><h2>${e(g.name)}</h2></div>
  <p class="gsub">${e(g.sub)}</p>
  ${g.regions?`<div class="regions">${g.regions.map(r=>`<a class="reg" href="${url(r.u||'/tayarut/#'+r.id)}"><img src="${url(r.img)}" alt="" loading="lazy"><span class="n">${r.t} נושאים</span><span class="cap"><b>${e(r.n)}</b><small>${e(r.d)}</small></span></a>`).join('')}</div>`:''}
- <div class="links">${g.links.map(l=>`<a class="lk${l.ext?' ext':''}${l.soon?' soon':''}" href="${url(l.u)}"${tgt(url(l.u))}><span><b>${e(l.n)}</b><span>${e(l.d)}</span></span></a>`).join('')}</div>
+ <div class="links">${g.links.map(l=>`<a class="lk${l.ext?' ext':''}${l.soon?' soon':''}" href="${url(l.u)}"${tgt(url(l.u))}><span><b>${e(l.n)}${l.by?` <small class="by">${e(l.by)}</small>`:''}</b><span>${e(l.d)}</span></span></a>`).join('')}</div>
 </div></section>`).join('');
 
 /* אנימציה אחת בלבד: לוח מתהפך בעמודת הסטטוס, פעם אחת בטעינה */
