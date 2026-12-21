@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מגמת תיירות אלוני הבשן</title>
+<meta name="description" content="כל חומרי הלימוד של מגמת התיירות בישיבת אלוני הבשן: תיירות דיגיטלית לכיתה י׳, חבלי הארץ לבגרות לכיתה י״א וטרוול בוסטר לכיתה י״ב.">
+<meta property="og:title" content="מגמת תיירות אלוני הבשן">
+<meta property="og:description" content="חומרי הלימוד של המגמה, לפי כיתות: תיירות דיגיטלית, חבלי הארץ לבגרות וטרוול בוסטר.">
+<meta property="og:image" content="https://nisan1234-afk.github.io/tayarut/jerusalem/01/img/walls.jpg">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-87XBY69JFN"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-87XBY69JFN');</script>
+<style>
+:root{
+ --basalt:#1f2a2e;      /* לוח ההמראות, אבן הבזלת של הגולן */
+ --basalt-2:#2b383d;
+ --sign:#f5c518;        /* צהוב של שילוט שדה תעופה */
+ --sky:#eef3f1;         /* רקע הדף */
+ --ink:#17252b;
+ --mute:#55656b;
+ --olive:#4a5d3a;       /* חיבור לאתר חומרי הבגרות */
+ --line:#d3ddd9;
+ --r:6px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 17px/1.65 Heebo,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sign);outline-offset:3px;border-radius:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* ===== ראש ===== */
+.top{background:var(--basalt);color:#cfd8d6}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px;font-size:15px}
+.top b{color:#fff;font-weight:700}
+.top a{color:var(--sign);text-decoration:none;font-weight:500}
+
+/* ===== לוח ההמראות ===== */
+.board{background:var(--basalt);color:#fff;padding:34px 0 46px;border-bottom:6px solid var(--sign)}
+.board h1{font:700 clamp(54px,11vw,104px)/.9 Karantina,Heebo,sans-serif;margin:0 0 6px;color:var(--sign);letter-spacing:.5px}
+.board .lead{margin:0 0 26px;color:#cfd8d6;max-width:60ch}
+.rows{border-top:1px solid #3d4c51}
+.row{display:grid;grid-template-columns:5.2em 1fr auto;align-items:center;gap:16px;padding:14px 4px;border-bottom:1px solid #3d4c51;text-decoration:none;transition:background .15s}
+.row:hover{background:var(--basalt-2)}
+.gate{font:700 30px/1 Karantina,sans-serif;background:#111a1d;color:var(--sign);border-radius:4px;padding:8px 0 4px;text-align:center}
+.dest b{display:block;font:700 clamp(30px,5vw,42px)/1 Karantina,sans-serif;letter-spacing:.3px}
+.dest span{color:#aab8b5;font-size:15px}
+.status{font:700 22px/1 Karantina,sans-serif;color:#7fd08a;white-space:nowrap}
+.flap{display:inline-block}
+@media (max-width:560px){
+ .row{grid-template-columns:4.2em 1fr}
+ .status{grid-column:2;font-size:19px}
+}
+
+/* ===== כיתות ===== */
+section.grade{padding:54px 0 10px;scroll-margin-top:10px}
+.ghead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.ghead .gate{font-size:26px;padding:6px 12px 3px;min-width:3.6em}
+.ghead h2{font:700 clamp(36px,6vw,50px)/1 Karantina,sans-serif;margin:0}
+.gsub{color:var(--mute);margin:0 0 22px;max-width:62ch}
+
+/* חבלי הארץ: תמונות אמיתיות מהחומר */
+.regions{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.reg{position:relative;display:block;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;text-decoration:none;color:#fff;background:#33413f}
+.reg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.reg:hover img{transform:scale(1.04)}
+.reg .cap{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(15,22,25,.88))}
+.reg b{display:block;font:700 30px/1 Karantina,sans-serif}
+.reg small{display:block;font-size:14px;color:#dfe7e5;line-height:1.4}
+.reg .n{position:absolute;top:10px;right:10px;background:var(--sign);color:var(--ink);font-size:13px;font-weight:700;padding:2px 9px;border-radius:20px}
+
+@media (max-width:900px){.regions{grid-template-columns:repeat(2,1fr);gap:10px}}
+@media (max-width:560px){.reg .n{font-size:12px;top:8px;right:8px}.reg{aspect-ratio:1/1}.reg b{font-size:24px}.reg small{display:none}.reg .cap{padding:30px 10px 10px}}
+
+/* קישורים */
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:16px}
+.lk{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-inline-start:5px solid var(--olive);border-radius:var(--r);padding:14px 16px;text-decoration:none}
+.lk:hover{border-color:var(--olive)}
+.lk b{display:block;font-weight:700;font-size:17px}
+.lk span{display:block;color:var(--mute);font-size:15px;line-height:1.5}
+.lk.ext{border-inline-start-color:var(--sign)}
+.lk.soon{opacity:.65;pointer-events:none;border-inline-start-color:#aab}
+
+/* ===== תחתית ===== */
+footer{margin-top:60px;background:var(--basalt);color:#cfd8d6;padding:26px 0;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between}
+footer a{color:var(--sign)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap">
+ <span><b>מגמת תיירות</b> ישיבת אלוני הבשן</span>
+ <a href="../olar/">למורי תיירות</a>
+</div></div>
+
+<header class="board"><div class="wrap">
+ <h1>לאן טסים היום?</h1>
+ <p class="lead">כל חומרי הלימוד של המגמה במקום אחד. בחרו את הכיתה שלכם.</p>
+ <nav class="rows" id="rows" aria-label="כיתות"></nav>
+</div></header>
+
+<main id="main"></main>
+
+<footer><div class="wrap">
+ <span>מגמת תיירות, ישיבת אלוני הבשן · ניסן מרדכי</span>
+ <span>מורים? כל הכלים למורים ב<a href="../olar/">אולר של מורי התיירות</a></span>
+</div></footer>
+
+<script>
+/* כל התוכן כאן. כדי להוסיף או לשנות קישור, משנים רק את הנתונים. */
+const SITE = {
+ base: '',
+ grades: [
+  { id:'g11', gate:'י״א', name:'חבלי הארץ לבגרות', note:'שאלון 880387', status:'עולים למטוס',
+    sub:'שבעה חבלי ארץ. בכל נושא: מצגת עם שאלות בגרות, סרטון פתיחה, פודקאסט לחזרה, יחידה במט״ח ודף עבודה.',
+    regions:[
+     {id:'jerusalem', n:'ירושלים',              d:'העיר העתיקה, שלוש הדתות, העיר החדשה',     t:6, img:'/tayarut/jerusalem/01/img/walls.jpg'},
+     {id:'galilee',   n:'הגליל',                d:'הגליל העליון, צפת, טבריה וסובב כינרת',    t:4, img:'/tayarut/galilee/04/img/capernaum-air.jpg'},
+     {id:'negev',     n:'הנגב, הערבה ואילת',    d:'מכתשים, מורשת, הערבה ואילת',              t:5, img:'/tayarut/negev/01/img/ramon.jpg'},
+     {id:'golan',     n:'רמת הגולן',            d:'נוף געשי, מים, היסטוריה וצפון הגולן',     t:4, img:'/tayarut/golan/04/img/banias3.jpg'},
+     {id:'deadsea',   n:'ים המלח ומדבר יהודה',  d:'המקום הנמוך בעולם, נופש פעיל, מצדה וקומראן', t:3, img:'/tayarut/deadsea/03/img/masada.jpg'},
+     {id:'valleys',   n:'העמקים',               d:'עמק יזרעאל, בית שאן והגלבוע',             t:3, img:'/tayarut/valleys/03/img/sachne.jpg'},
+     {id:'coastal',   n:'מישור החוף',           d:'עכו, חיפה, תל אביב–יפו, השרון והדרום',    t:4, img:'/tayarut/coastal/02/img/aqueduct.jpg'},
+     {id:'marketing', n:'מאפיינים ושיווק',   d:'סוגי תיירות, שירותי תיירות, המוצר והשיווק', t:13, img:'/tayarut/marketing/10/img/hero.jpg', u:'/tayarut/marketing/'}
+    ],
+    links:[
+     {n:'מושגים ומשחקים', d:'כל המושגים לבגרות, עם משחקי תרגול.', u:'/tayarut/concepts/'},
+     {n:'סיור וירטואלי בחבלי הארץ', d:'מסתובבים בחבלים על המפה.', u:'/tayarut/tour/'},
+     {n:'כל חומרי הבגרות', d:'הדף המלא: כל הנושאים וכל סוגי החומר, עם חיפוש.', u:'/tayarut/'}
+    ]},
+  { id:'g12', gate:'י״ב', name:'טרוול בוסטר', note:'מידענות, FIT וקבוצות', status:'בזמן',
+    sub:'הכנה לשתי הבחינות המעשיות. הטלפון ליד המחשב: בטלפון רואים מה לעשות, ובמחשב עושים.',
+    links:[
+     {n:'טרוול בוסטר צעד אחר צעד', d:'המדריך לטלפון, כל השלבים ליום הבחינה.', u:'/tb2/'},
+     {n:'תרגילים בסגנון בגרות', d:'תרגול מעשי לפני הבחינה.', u:'/tb2/ex.html'},
+     {n:'כניסה לטרוול בוסטר', d:'המערכת עצמה, עם שם המשתמש של בית הספר.', u:'https://b2e-travelbooster-highschool.travelbooster.com/UI_NET/LoginEmployee.aspx', ext:1}
+    ]},
+  { id:'g10', gate:'י׳', name:'תיירות דיגיטלית', note:'פרויקט בזוגות', status:'בזמן',
+    sub:'בוחרים אתר תיירות אמיתי, בודקים את הנוכחות הדיגיטלית שלו ומציעים איך לשפר.',
+    links:[
+     {n:'כיתה פלוס', d:'הכניסה למשימות של הכיתה.', u:'/'},
+     {n:'העבודות של שנה שעברה', d:'כך נראית עבודה גמורה בסוף השנה.', u:'/HADSHANOTDIG2025/'}
+    ]}
+ ]
+};
+
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url=u=>/^https?:/.test(u)?u:SITE.base+u;
+const tgt=u=>/^https?:/.test(u)?' target="_blank" rel="noopener"':'';
+
+document.getElementById('rows').innerHTML=SITE.grades.map(g=>
+ `<a class="row" href="#${g.id}"><span class="gate">${e(g.gate)}</span><span class="dest"><b>${e(g.name)}</b><span>${e(g.note)}</span></span><span class="status"><span class="flap" data-t="${e(g.status)}">${e(g.status)}</span></span></a>`).join('');
+
+document.getElementById('main').innerHTML=SITE.grades.map(g=>`
+<section class="grade" id="${g.id}"><div class="wrap">
+ <div class="ghead"><span class="gate">${e(g.gate)}</span><h2>${e(g.name)}</h2></div>
+ <p class="gsub">${e(g.sub)}</p>
+ ${g.regions?`<div class="regions">${g.regions.map(r=>`<a class="reg" href="${url(r.u||'/tayarut/#'+r.id)}"><img src="${url(r.img)}" alt="" loading="lazy"><span class="n">${r.t} נושאים</span><span class="cap"><b>${e(r.n)}</b><small>${e(r.d)}</small></span></a>`).join('')}</div>`:''}
+ <div class="links">${g.links.map(l=>`<a class="lk${l.ext?' ext':''}${l.soon?' soon':''}" href="${url(l.u)}"${tgt(url(l.u))}><span><b>${e(l.n)}</b><span>${e(l.d)}</span></span></a>`).join('')}</div>
+</div></section>`).join('');
+
+/* אנימציה אחת בלבד: לוח מתהפך בעמודת הסטטוס, פעם אחת בטעינה */
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const abc='אבגדהוזחטיכלמנסעפצקרשת';
+ document.querySelectorAll('.flap').forEach((el,i)=>{
+  const t=el.dataset.t;let k=0;
+  const iv=setInterval(()=>{
+   k++;el.textContent=[...t].map((c,j)=>c===' '||j<k-6-i*2?c:abc[Math.random()*abc.length|0]).join('');
+   if(k>t.length+8+i*2){clearInterval(iv);el.textContent=t}
+  },45);
+ });
+}
+</script>
+</body>
+</html>
