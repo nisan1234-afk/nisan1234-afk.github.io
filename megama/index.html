@@ -89,6 +89,16 @@ footer{margin-top:60px;background:var(--basalt);color:#cfd8d6;padding:26px 0;fon
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between}
 footer a{color:var(--sign)}
 
+/* ===== גרסת הטמעה (בתוך גוגל סייטס): רק הלוח, בלי גלילה ===== */
+html.embed,html.embed body{background:var(--basalt);overflow:hidden}
+html.embed .top,html.embed main,html.embed footer{display:none}
+html.embed .board{padding:18px 0 14px;border-bottom:0}
+html.embed .board h1{font-size:clamp(40px,8vw,64px);margin-bottom:2px}
+html.embed .board .lead{margin-bottom:12px;font-size:15px}
+html.embed .row{padding:10px 4px}
+html.embed .all{display:block}
+@media (max-width:560px){html.embed .status,html.embed .board .lead{display:none}html.embed .row{grid-template-columns:4.2em 1fr;padding:8px 2px}html.embed .board{padding-top:12px}}
+.all{display:none;margin-top:12px;color:var(--sign);font-weight:500;font-size:15px;text-decoration:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -103,6 +113,7 @@ footer a{color:var(--sign)}
  <h1>לאן טסים היום?</h1>
  <p class="lead">כל חומרי הלימוד של המגמה במקום אחד. בחרו את הכיתה שלכם.</p>
  <nav class="rows" id="rows" aria-label="כיתות"></nav>
+ <a class="all" id="all" href="./" target="_blank" rel="noopener">לאתר המלא, בחלון חדש</a>
 </div></header>
 
 <main id="main"></main>
@@ -150,13 +161,19 @@ const SITE = {
  ]
 };
 
+/* מוטמע בתוך אתר אחר, או ?embed=1: מציגים רק את הלוח, וכל לחיצה פותחת את האתר המלא */
+const EMBED = window.self!==window.top || new URLSearchParams(location.search).has('embed');
+if(EMBED) document.documentElement.classList.add('embed');
+const FULL = location.origin+location.pathname;
+
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=u=>/^https?:/.test(u)?u:SITE.base+u;
 const tgt=u=>/^https?:/.test(u)?' target="_blank" rel="noopener"':'';
 
 document.getElementById('rows').innerHTML=SITE.grades.map(g=>
- `<a class="row" href="#${g.id}"><span class="gate">${e(g.gate)}</span><span class="dest"><b>${e(g.name)}</b><span>${e(g.note)}</span></span><span class="status"><span class="flap" data-t="${e(g.status)}">${e(g.status)}</span></span></a>`).join('');
+ `<a class="row" href="${EMBED?FULL+'#'+g.id:'#'+g.id}"${EMBED?' target="_blank" rel="noopener"':''}><span class="gate">${e(g.gate)}</span><span class="dest"><b>${e(g.name)}</b><span>${e(g.note)}</span></span><span class="status"><span class="flap" data-t="${e(g.status)}">${e(g.status)}</span></span></a>`).join('');
 
+document.getElementById('all').href=FULL;
 document.getElementById('main').innerHTML=SITE.grades.map(g=>`
 <section class="grade" id="${g.id}"><div class="wrap">
  <div class="ghead"><span class="gate">${e(g.gate)}</span><h2>${e(g.name)}</h2></div>
