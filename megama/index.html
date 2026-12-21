@@ -89,16 +89,20 @@ footer{margin-top:60px;background:var(--basalt);color:#cfd8d6;padding:26px 0;fon
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between}
 footer a{color:var(--sign)}
 
-/* ===== גרסת הטמעה (בתוך גוגל סייטס): רק הלוח, בלי גלילה ===== */
-html.embed,html.embed body{background:var(--basalt);overflow:hidden}
-html.embed .top,html.embed main,html.embed footer{display:none}
-html.embed .board{padding:18px 0 14px;border-bottom:0}
-html.embed .board h1{font-size:clamp(40px,8vw,64px);margin-bottom:2px}
-html.embed .board .lead{margin-bottom:12px;font-size:15px}
-html.embed .row{padding:10px 4px}
-html.embed .all{display:block}
-@media (max-width:560px){html.embed .status,html.embed .board .lead{display:none}html.embed .row{grid-template-columns:4.2em 1fr;padding:8px 2px}html.embed .board{padding-top:12px}}
-.all{display:none;margin-top:12px;color:var(--sign);font-weight:500;font-size:15px;text-decoration:none}
+/* ===== גרסת הטמעה (בתוך גוגל סייטס) =====
+   גוגל סייטס שומר על יחס רוחב-גובה קבוע של הבלוק, ולכן כל המידות כאן ביחידות של רוחב (vw):
+   הלוח מתכווץ ומתרחב יחד עם הבלוק, ואף פעם לא נחתך. */
+html.embed,html.embed body{background:var(--basalt);overflow:hidden;font-size:2vw}
+html.embed .top,html.embed main,html.embed footer,html.embed .board .lead,html.embed .status,html.embed .dest span{display:none}
+html.embed .board{padding:2.2vw 0 0;border-bottom:0}
+html.embed .board .wrap{max-width:none;padding:0 3vw}
+html.embed .board h1{font-size:7.5vw;margin:0 0 1.6vw}
+html.embed .rows{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;border:0}
+html.embed .row{display:flex;flex-direction:column;align-items:center;gap:1vw;padding:2vw 1vw;border:1px solid #3d4c51;border-radius:1vw;text-align:center}
+html.embed .gate{font-size:4.2vw;padding:.8vw 2.4vw .4vw;border-radius:.6vw}
+html.embed .dest b{font-size:3.6vw}
+html.embed .all{display:block;margin-top:1.4vw;font-size:2vw}
+.all{display:none;color:var(--sign);font-weight:500;text-decoration:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
