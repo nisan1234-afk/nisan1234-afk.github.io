@@ -93,6 +93,8 @@ footer a{color:var(--sign)}
    גוגל סייטס שומר על יחס רוחב-גובה קבוע של הבלוק, ולכן כל המידות כאן ביחידות של רוחב (vw):
    הלוח מתכווץ ומתרחב יחד עם הבלוק, ואף פעם לא נחתך. */
 html.embed,html.embed body{background:var(--basalt);overflow:hidden;font-size:2vw}
+html.embed body{min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+html.embed .board{padding-bottom:2vw}
 html.embed .top,html.embed main,html.embed footer,html.embed .board .lead,html.embed .status,html.embed .dest span{display:none}
 html.embed .board{padding:2.2vw 0 0;border-bottom:0}
 html.embed .board .wrap{max-width:none;padding:0 3vw}
