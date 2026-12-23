@@ -10,10 +10,15 @@ const hash=new URLSearchParams(location.hash.slice(1));let who=hash.get('k')||LS
 const user=()=>who.split('.')[0]||'local',key=()=>`mz:${user()}:${CFG.pack}`;
 const fresh=()=>({rev:0,userId:user(),pack:CFG.pack,pts:0,spent:0,round:0,q:{},st:{},vid:{},red:[],checks:[],applied:[],exam:null});
 async function api(o){if(!CFG.api||!who)throw 0;const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(CFG.api,{method:'POST',signal:c.signal,body:JSON.stringify({user:user(),key:who.split('.')[1]||'',pack:CFG.pack,...o})});const j=await r.json();if(!j.ok)throw j;return j}finally{clearTimeout(t)}}
+/* ---------- יומן: כל אירוע נשמר במכשיר ונשלח לשרת עם השמירה ---------- */
+const VER='5',lk=()=>key()+':log';let L=[],ln=0;
+function ev(e,o={}){if(!S)return;L.push({i:Date.now().toString(36)+(ln++%36).toString(36),t:Date.now(),e,...o,b:S.pts-S.spent});L=L.slice(-300);LS.set(lk(),L);if(e!='שמירה נכשלה'){clearTimeout(sv);sv=setTimeout(push,1500)}}
+addEventListener('error',e=>ev('תקלה',{m:String(e.message).slice(0,160),at:String(e.filename).split('/').pop()+':'+e.lineno}));
+addEventListener('unhandledrejection',e=>ev('תקלה',{m:String(e.reason&&e.reason.message||e.reason).slice(0,160)}));
 let sv,saving=false;function save(){S.rev++;LS.set(key(),S);clearTimeout(sv);sv=setTimeout(push,900)}
-async function push(){if(saving){sv=setTimeout(push,1500);return}saving=true;try{const j=await api({action:'save',state:S});if(j.parent)srv=j.parent;LS.set(key()+':p',srv);if(merge())save()}catch(e){}saving=false}
+async function push(){if(saving){sv=setTimeout(push,1500);return}saving=true;const out=L.slice(0,60);try{const j=await api({action:'save',state:S,log:out});if(j.logged){L=L.slice(out.length);LS.set(lk(),L);if(L.length)sv=setTimeout(push,1500)}if(j.parent)srv=j.parent;LS.set(key()+':p',srv);if(merge())save()}catch(e){ev('שמירה נכשלה',{m:String(e&&(e.err||e.message)||e).slice(0,80)})}saving=false}
 addEventListener('pagehide',()=>{if(CFG.api&&who&&S)navigator.sendBeacon(CFG.api,JSON.stringify({user:user(),key:who.split('.')[1]||'',pack:CFG.pack,action:'save',state:S}))});
-function merge(){let ch=false;for(const a of srv.grants||[])if(!S.applied.includes(a.id)){S.applied.push(a.id);S.pts+=+a.pts||0;if(a.q)mark(a.q,true);ch=true;toast(a.q?`אבא בדק ואישר! עוד ${a.pts} נקודות`:`מתנה מאבא: ${a.pts} נקודות`)}return ch}
+function merge(){let ch=false;for(const a of srv.grants||[])if(!S.applied.includes(a.id)){S.applied.push(a.id);S.pts+=+a.pts||0;ev('מתנה מאבא',{p:+a.pts});if(a.q)mark(a.q,true);ch=true;toast(a.q?`אבא בדק ואישר! עוד ${a.pts} נקודות`:`מתנה מאבא: ${a.pts} נקודות`)}return ch}
 const bal=()=>S.pts-S.spent,prizes=()=>(srv.prizes&&srv.prizes.length?srv.prizes:P.prizes);
 const known=id=>((S.q[id]||{}).r||0)>=2,ids=()=>Object.keys(P.q),knowN=()=>ids().filter(known).length;
 function mark(id,ok){const q=S.q[id]=S.q[id]||{r:0,w:0};if(ok){if(q.rd!==S.round||q.r===0){q.r=Math.min(3,q.r+1);q.rd=S.round}}else{q.w++;q.r=0;q.rd=S.round}}
@@ -47,15 +52,15 @@ const hero=(s,tall,inner='')=>`<div class="hero ${tall?'tall':''} ${s.img=='plag
 const barX=()=>`<div class="bar"><button class="round" id="x" aria-label="חזרה למפה">✕</button>${chip()}</div>`;
 function station(s){const v=CFG.videos[s.id];view(`<section class="scr st">${hero(s,1,barX())}<div class="body mid"><h1 style="font-size:40px;color:var(--coral2)">${s.name}</h1><p class="q" style="font-size:22px">${s.intro}</p>${v?`<button class="btn t" id="v">▶ קודם סרטון קצר${S.vid[s.id]?'':' '+pl(P.points.video)}</button>`:''}<button class="btn" id="g">מתחילים</button></div></section>`);
  on('#x',map);on('#v',()=>video(s,v));on('#g',()=>start(s))}
-function video(s,src){view(`<section class="scr vid"><button class="round x" aria-label="סגירה">✕</button><video src="${src}" controls autoplay playsinline></video></section>`);const v=app.querySelector('video');on('.x',()=>station(s));v.onended=()=>{if(!S.vid[s.id]){S.vid[s.id]=1;S.pts+=P.points.video;save();snd.ok();toast(`צפית עד הסוף! קיבלת ${P.points.video} נקודות`)}station(s)}}
-function start(s){S.round++;let it=s.items;run={s,list:s.id=='s5'||s.fix?shuf(it):[...it],i:0,total:it.length,ok:0,first:0,pts:0,exam:false,seen:{}};save();ask()}
+function video(s,src){view(`<section class="scr vid"><button class="round x" aria-label="סגירה">✕</button><video src="${src}" controls autoplay playsinline></video></section>`);const v=app.querySelector('video');on('.x',()=>station(s));v.onerror=()=>ev('סרטון לא נטען',{st:s.id});ev('פתיחת סרטון',{st:s.id});v.onended=()=>{ev('סרטון עד הסוף',{st:s.id});if(!S.vid[s.id]){S.vid[s.id]=1;S.pts+=P.points.video;save();snd.ok();toast(`צפית עד הסוף! קיבלת ${P.points.video} נקודות`)}station(s)}}
+function start(s){ev('התחלת תחנה',{st:s.id});S.round++;let it=s.items;run={s,list:s.id=='s5'||s.fix?shuf(it):[...it],i:0,total:it.length,ok:0,first:0,pts:0,exam:false,seen:{}};save();ask()}
 const weakIds=()=>ids().filter(i=>{const q=S.q[i];return q&&q.w&&(q.r||0)<2});
 function fixRun(l){start({id:'fix',fix:1,name:'חיזוק',img:'s2',token:'p_frog',goal:'p_gift',items:l.slice(0,8)})}
-function examIntro(){const s={id:'exam',name:'המבחן הגדול',img:'s5'};view(`<section class="scr st">${hero(s,1,barX())}<div class="body mid"><h1 style="font-size:40px;color:var(--coral2)">המבחן הגדול</h1><p class="q" style="font-size:22px">כל ${ids().length} השאלות, בלי רמזים. את ההסברים תקבלי בסוף. ציון ${P.points.examPass} ומעלה נותן בונוס של ${P.points.exam} נקודות.</p>${S.exam?`<p class="sub">הציון הכי טוב שלך: ${S.exam.best}</p>`:''}<button class="btn" id="g">אני מוכנה</button></div></section>`);on('#x',map);on('#g',()=>{S.round++;const it=shuf(ids());run={s:{...s,token:'c_miriam',goal:'p_gift'},list:it,i:0,total:it.length,ok:0,first:0,pts:0,exam:true,seen:{}};save();ask()})}
+function examIntro(){const s={id:'exam',name:'המבחן הגדול',img:'s5'};view(`<section class="scr st">${hero(s,1,barX())}<div class="body mid"><h1 style="font-size:40px;color:var(--coral2)">המבחן הגדול</h1><p class="q" style="font-size:22px">כל ${ids().length} השאלות, בלי רמזים. את ההסברים תקבלי בסוף. ציון ${P.points.examPass} ומעלה נותן בונוס של ${P.points.exam} נקודות.</p>${S.exam?`<p class="sub">הציון הכי טוב שלך: ${S.exam.best}</p>`:''}<button class="btn" id="g">אני מוכנה</button></div></section>`);on('#x',map);on('#g',()=>{ev('התחלת מבחן');S.round++;const it=shuf(ids());run={s:{...s,token:'c_miriam',goal:'p_gift'},list:it,i:0,total:it.length,ok:0,first:0,pts:0,exam:true,seen:{}};save();ask()})}
 const pimg=(n)=>n=='bush'?'img/s2.webp':I(n);
 function trail(){const p=Math.min(1,run.ok/run.total),s=run.s;return `<div class="trail"><div class="ln"></div><img class="gl" src="${pimg(s.goal)}" ${s.goal=='bush'?'style="object-position:78% 60%"':''} alt=""><img class="tk ${s.token[0]=='c'?'round-tk':''}" src="${I(s.token)}" alt="" style="right:calc(34px + (100% - 128px)*${p})"></div>`}
 function ask(){if(run.i>=run.list.length)return finish();const id=run.list[run.i],q=P.q[id];run.id=id;run.q=q;run.tries=0;run.how='choice';run.pick={};
- view(`<section class="scr st">${hero(run.s,0,barX()+trail())}<div class="body" id="bd"></div></section>`);on('#x',()=>{if(run.i==0||confirmLeave())map()});draw()}
+ view(`<section class="scr st">${hero(run.s,0,barX()+trail())}<div class="body" id="bd"></div></section>`);on('#x',()=>{if(run.i==0||confirmLeave()){ev('יציאה באמצע',{st:run.s.id,q:id});map()}});draw()}
 let leaveT=0;function confirmLeave(){if(Date.now()-leaveT<4000)return true;leaveT=Date.now();toast('לצאת באמצע? לחצי שוב על ✕. הנקודות נשמרות.');return false}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const mic=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg>`;
@@ -86,9 +91,10 @@ function listen(){hush();const m=$('#mic'),hd=$('#hd'),cp=$('#cp');if(rec){rec.s
  r.onresult=e=>{let a=[''];for(const x of e.results){const o=[...x].map(y=>y.transcript);if(a[0].trim()&&o[0].trim().startsWith(a[0].trim())){a=o;continue}a=a.length*o.length<=60?a.flatMap(p=>o.map(t=>p+' '+t)):a.map(p=>p+' '+o[0])}alts=a;hd.textContent=a[0].trim();clearTimeout(quiet);quiet=setTimeout(()=>{try{r.stop()}catch(e){}},2600)};
  r.onerror=e=>{err=e.error};
  r.onend=()=>{clearTimeout(quiet);if(rec!==r)return;rec=null;m.classList.remove('on');
-  if(err=='not-allowed'||err=='service-not-allowed'){cp.textContent='המיקרופון חסום. אפשר לבחור תשובה, או לבקש מאבא לאשר מיקרופון.';return}
+  if(err=='not-allowed'||err=='service-not-allowed'){ev('מיקרופון חסום',{m:err});cp.textContent='המיקרופון חסום. אפשר לבחור תשובה, או לבקש מאבא לאשר מיקרופון.';return}
+  if(!alts[0].trim())ev('לא נשמע',{q:run.id,m:err||'שקט'});
   if(!alts[0].trim()){cp.textContent=err=='network'?'אין חיבור לזיהוי הקול. אפשר לבחור תשובה.':'לא שמעתי טוב. ננסה שוב? לא ירדו נקודות.';return}
-  run.how='voice';run.said=alts[0].trim();const x=Check.run(P,run.q,alts);if(x.r=='none'){cp.textContent='לא בטוחה שהבנתי. ננסה שוב? לא ירדו נקודות.';return}judge(x)};
+  run.how='voice';run.said=alts[0].trim();const x=Check.run(P,run.q,alts);if(x.r=='none'){ev('לא הובן',{q:run.id,said:run.said.slice(0,120)});cp.textContent='לא בטוחה שהבנתי. ננסה שוב? לא ירדו נקודות.';return}judge(x)};
  try{r.start()}catch(e){rec=null}}
 /* ---------- שיפוט ---------- */
 function sheet(c,h){const d=document.createElement('div');d.className='sheet '+c;d.innerHTML=h;app.firstElementChild.append(d);return d}
@@ -96,10 +102,11 @@ const say$=()=>LS.get('mz:mute')!==1,teach=t=>{clearTimeout(tch);if(say$())tch=s
 const praise=['מצוין!','איזה יופי!','נכון מאוד!','כל הכבוד!','ידעת!'];
 const full=q=>q.t=='who'?`${P.people[q.from].n} אֶל ${P.people[q.to].n}${q.note?` (${q.note})`:''}`:q.a;
 function judge(x,el){const q=run.q,id=run.id,re=run.seen[id];
- if(x.r=='yes'){const n=run.tries||re?P.points.second:P.points[run.how];if(!run.tries&&!re){mark(id,true);run.first++}const g=award(id,n);run.pts+=g;run.ok++;save();snd.ok();confetti();const cn=app.querySelector('.chip .n');if(cn)cn.textContent=bal();
+ if(x.r=='yes'){const n=run.tries||re?P.points.second:P.points[run.how];if(!run.tries&&!re){mark(id,true);run.first++}const g=award(id,n);run.pts+=g;run.ok++;ev('נכון',{q:id,how:run.how,try:run.tries+1,said:run.how=='voice'?run.said.slice(0,120):undefined,p:g,ex:run.exam?1:undefined});save();snd.ok();confetti();const cn=app.querySelector('.chip .n');if(cn)cn.textContent=bal();
   const tk=app.querySelector('.tk');if(tk)tk.style.right=`calc(34px + (100% - 128px)*${run.ok/run.total})`;
   const d=sheet('',`<h2>${praise[Math.random()*5|0]}</h2><p class="ans">${full(q)}</p>${run.exam?'':`<p>${q.why}</p>`}${g?`<div class="pts"><img src="${I('p_coin')}" alt=""><bdi dir="ltr">+${g}</bdi></div>`:'<p class="sub">את השאלה הזאת כבר תרגלת הרבה היום. מחר היא שוב תיתן נקודות.</p>'}<button class="btn t" id="nx">הלאה</button>`);d.querySelector('#nx').onclick=next;if(!run.exam)teach(q.why);return}
  snd.no();if(el)el.classList.add('shake');run.tries++;
+ ev(x.r=='part'?'חלקי':'טעות',{q:id,how:run.how,try:run.tries,said:run.how=='voice'?run.said.slice(0,120):undefined,pick:el?(el.dataset.o||el.dataset.k||el.dataset.p||'').slice(0,60)||undefined:undefined,ex:run.exam?1:undefined});
  const voice=run.how=='voice',said=voice?`<p class="sub">שמעתי: "${esc(run.said)}"</p><button class="link" id="dad">אבא, תבדוק</button>`:'';
  const half=run.exam&&x.r=='part'&&run.tries<2;
  // במבחן: בלי הסברים באמצע, הכול מוסבר בסוף
@@ -125,16 +132,16 @@ function finish(){const r=run,p=r.first/r.total;let extra='',title,sc=0;
  else if(r.s.fix){title='התחזקת!';extra=`<p class="q" style="font-size:21px">תרגלת ${r.total===1?'שאלה אחת':r.total+' שאלות'} שהיו קשות. ככה לומדים.</p>`}
  else{sc=p>=.85?3:p>=.5?2:1;S.st[r.s.id]=Math.max(S.st[r.s.id]||0,sc);title='סיימת את התחנה!';extra=`<div style="font-size:54px;transform:scale(1.6);margin:14px">${stars(sc)}</div><p class="sub">${sc<3?'כדי לקבל שלושה כוכבים, ענֵי נכון כבר בניסיון הראשון.':'שלושה כוכבים! ידעת כמעט הכול בניסיון ראשון.'}</p>`}
  const weak=[...new Set(r.exam?r.wrong||[]:r.miss||[])];extra+=weak.length?`<div class="rev"><h3>מה כדאי לחזק</h3>${weak.map(i=>{const q=P.q[i];return `<details><summary>${q.t=='who'?`"${q.q}"`:q.q}</summary><p class="ans">${full(q)}</p><p>${q.why}</p></details>`}).join('')}<button class="btn" id="fx1">לתרגל רק את אלה</button></div>`:`<p class="sub">ענית על הכול בלי להיתקע.</p>`;
- save();const nx=prizes().filter(z=>z.price>bal()).sort((a,b)=>a.price-b.price)[0],can=prizes().some(z=>z.price<=bal());
+ ev(r.exam?'סיום מבחן':'סיום תחנה',{st:r.s.id,p:r.pts,m:r.exam?'ציון '+S.exam.last:`${r.first} מתוך ${r.total} בניסיון ראשון`});save();const nx=prizes().filter(z=>z.price>bal()).sort((a,b)=>a.price-b.price)[0],can=prizes().some(z=>z.price<=bal());
  view(`<section class="scr st">${hero({img:'s5'},0,'')}<div class="body mid"><h1 style="font-size:36px;color:var(--coral2)">${title}</h1>${extra}<div class="pts" style="display:flex;justify-content:center;align-items:center;gap:8px;font-size:28px;font-weight:700"><img src="${I('p_coin')}" width="44" alt=""><bdi dir="ltr">+${r.pts}</bdi></div><p class="q" style="font-size:20px">${can?'יש לך מספיק נקודות לפרס!':nx?`עוד ${nx.price-bal()} נקודות ל${esc(nx.name)}`:''}</p>${can?'<button class="btn" id="sh">לבחור פרס</button>':''}<button class="btn t" id="mp">למפה</button></div></section>`);
  snd.win();confetti(170);on('#mp',map);on('#sh',shop);on('#fx1',()=>fixRun(weak));on('#dv',()=>{open(srv.video,'_blank','noopener')});run=null}
 /* ---------- פרסים ---------- */
 function wa(t){const n=(srv.phone||'').replace(/\D/g,'').replace(/^0/,'972');return `https://wa.me/${n}?text=${encodeURIComponent(t)}`}
 function shop(){const dn=srv.redDone||{};view(`<section class="scr" style="background:var(--sand)"><div class="top"><button class="round" id="x" aria-label="חזרה למפה">✕</button><h2>הפרסים שלי</h2>${chip()}</div><div class="body">${prizes().map(z=>{const c=bal()>=z.price;return `<div class="prz ${c?'can':''}"><img src="${I('p_gift')}" alt=""><b>${esc(z.name)}</b><div><div class="pg"><i style="width:${Math.min(100,Math.max(0,bal())/z.price*100)}%"></i></div><small>${c?`${z.price} נקודות`:`עוד ${z.price-bal()} נקודות`}</small></div>${c?`<button class="btn" data-z="${esc(z.id)}">אני רוצה את זה</button>`:''}</div>`}).join('')}
  ${S.red.length?`<h3 style="font-size:22px;margin-top:8px">מה כבר בחרתי</h3>${[...S.red].reverse().map(r=>`<div class="prz" style="display:block"><b>${esc(r.name)}</b><br><small>${dn[r.id]?'אבא אישר! 🎉':'מחכה לאבא'}</small>${dn[r.id]?'':`<a class="btn t" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(`אבא, הגעתי ל־${r.price} נקודות במסע ממצרים ובחרתי פרס: ${r.name}!`)}">לספר לאבא בוואטסאפ</a>`}</div>`).join('')}`:''}</div></section>`);
- on('#x',map);on('[data-z]',e=>{const z=prizes().find(p=>p.id==e.dataset.z);if(e.dataset.sure){if(bal()<z.price)return;S.spent+=z.price;S.red.push({id:uid(),name:z.name,price:z.price,d:today()});save();snd.win();confetti(150);shop();toast('בחרת פרס! עכשיו ספרי לאבא.')}else{e.dataset.sure=1;e.textContent=`בטוחה? זה יעלה ${z.price} נקודות`}})}
+ on('#x',map);on('[data-z]',e=>{const z=prizes().find(p=>p.id==e.dataset.z);if(e.dataset.sure){if(bal()<z.price)return;ev('בחירת פרס',{m:z.name,p:-z.price});S.spent+=z.price;S.red.push({id:uid(),name:z.name,price:z.price,d:today()});save();snd.win();confetti(150);shop();toast('בחרת פרס! עכשיו ספרי לאבא.')}else{e.dataset.sure=1;e.textContent=`בטוחה? זה יעלה ${z.price} נקודות`}})}
 /* ---------- התחלה ---------- */
-(async()=>{P=await(await fetch(`packs/${CFG.pack}.json`,{cache:'no-cache'})).json();S=Object.assign(fresh(),LS.get(key())||{});srv=LS.get(key()+':p')||{};
+(async()=>{P=await(await fetch(`packs/${CFG.pack}.json`,{cache:'no-cache'})).json();S=Object.assign(fresh(),LS.get(key())||{});srv=LS.get(key()+':p')||{};L=(LS.get(lk())||[]).concat(L);ev('כניסה למשחק',{v:VER,m:navigator.userAgent.replace(/.*?\((.*?)\).*?((?:CriOS|Chrome|Version|SamsungBrowser)\/\d+).*/,'$1 $2').slice(0,90),mic:(window.SpeechRecognition||window.webkitSpeechRecognition)?1:0});
  ['s1','s2','s3','s5','t_basket','p_coin','p_gift','c_bat','c_paro'].forEach(n=>{new Image().src=I(n)});splash();
  try{const j=await api({action:'load'});srv=j.parent||{};LS.set(key()+':p',srv);if(j.state&&j.state.rev>S.rev)S=Object.assign(fresh(),j.state);if(merge()||!j.state)save();if($('.splash'))splash()}catch(e){}
  window.__g={get S(){return S},get run(){return run},get P(){return P},judge,start,map,shop,station,draw}})();
