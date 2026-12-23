@@ -17,7 +17,10 @@ function merge(){let ch=false;for(const a of srv.grants||[])if(!S.applied.includ
 const bal=()=>S.pts-S.spent,prizes=()=>(srv.prizes&&srv.prizes.length?srv.prizes:P.prizes);
 const known=id=>((S.q[id]||{}).r||0)>=2,ids=()=>Object.keys(P.q),knowN=()=>ids().filter(known).length;
 function mark(id,ok){const q=S.q[id]=S.q[id]||{r:0,w:0};if(ok){if(q.rd!==S.round||q.r===0){q.r=Math.min(3,q.r+1);q.rd=S.round}}else{q.w++;q.r=0;q.rd=S.round}}
-function award(id,n){const q=S.q[id]=S.q[id]||{r:0,w:0};if(q.d===today())return 0;q.d=today();S.pts+=n;return n}
+function award(id,n){const q=S.q[id]=S.q[id]||{r:0,w:0};const rp=P.points.repeat||{full:5,help:2,max:4};
+ // פעם ראשונה ביום: ניקוד מלא. אחר כך ניקוד חזרה, עד תקרה יומית לשאלה
+ if(q.d!==today()){q.d=today();q.n=1}else{if((q.n||1)>=rp.max)return 0;q.n=(q.n||1)+1;n=n>P.points.second?rp.full:rp.help}
+ S.pts+=n;return n}
 /* ---------- קול, צלילים וקונפטי ---------- */
 let AC;function tone(ns){try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.resume();ns.forEach(([f,t,d=.18,v=.16])=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.05)})}catch(e){}}
 const snd={ok:()=>tone([[523,0],[659,.09],[784,.18,.3]]),no:()=>tone([[300,0,.2,.1],[250,.14,.25,.1]]),tap:()=>tone([[600,0,.06,.07]]),win:()=>tone([[523,0],[659,.12],[784,.24],[1047,.36,.5],[784,.5],[1047,.62,.7]])};
@@ -95,7 +98,7 @@ const full=q=>q.t=='who'?`${P.people[q.from].n} אֶל ${P.people[q.to].n}${q.no
 function judge(x,el){const q=run.q,id=run.id,re=run.seen[id];
  if(x.r=='yes'){const n=run.tries||re?P.points.second:P.points[run.how];if(!run.tries&&!re){mark(id,true);run.first++}const g=award(id,n);run.pts+=g;run.ok++;save();snd.ok();confetti();const cn=app.querySelector('.chip .n');if(cn)cn.textContent=bal();
   const tk=app.querySelector('.tk');if(tk)tk.style.right=`calc(34px + (100% - 128px)*${run.ok/run.total})`;
-  const d=sheet('',`<h2>${praise[Math.random()*5|0]}</h2><p class="ans">${full(q)}</p>${run.exam?'':`<p>${q.why}</p>`}${g?`<div class="pts"><img src="${I('p_coin')}" alt=""><bdi dir="ltr">+${g}</bdi></div>`:'<p class="sub">על השאלה הזאת כבר קיבלת נקודות היום.</p>'}<button class="btn t" id="nx">הלאה</button>`);d.querySelector('#nx').onclick=next;if(!run.exam)teach(q.why);return}
+  const d=sheet('',`<h2>${praise[Math.random()*5|0]}</h2><p class="ans">${full(q)}</p>${run.exam?'':`<p>${q.why}</p>`}${g?`<div class="pts"><img src="${I('p_coin')}" alt=""><bdi dir="ltr">+${g}</bdi></div>`:'<p class="sub">את השאלה הזאת כבר תרגלת הרבה היום. מחר היא שוב תיתן נקודות.</p>'}<button class="btn t" id="nx">הלאה</button>`);d.querySelector('#nx').onclick=next;if(!run.exam)teach(q.why);return}
  snd.no();if(el)el.classList.add('shake');run.tries++;
  const voice=run.how=='voice',said=voice?`<p class="sub">שמעתי: "${esc(run.said)}"</p><button class="link" id="dad">אבא, תבדוק</button>`:'';
  const half=run.exam&&x.r=='part'&&run.tries<2;

@@ -8,7 +8,12 @@
   "second": 5,
   "video": 10,
   "exam": 50,
-  "examPass": 85
+  "examPass": 85,
+  "repeat": {
+   "full": 5,
+   "help": 2,
+   "max": 4
+  }
  },
  "prizes": [
   {
