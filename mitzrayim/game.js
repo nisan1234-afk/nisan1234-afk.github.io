@@ -11,7 +11,7 @@ const user=()=>who.split('.')[0]||'local',key=()=>`mz:${user()}:${CFG.pack}`;
 const fresh=()=>({rev:0,userId:user(),pack:CFG.pack,pts:0,spent:0,round:0,q:{},st:{},vid:{},red:[],checks:[],applied:[],exam:null});
 async function api(o){if(!CFG.api||!who)throw 0;const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(CFG.api,{method:'POST',signal:c.signal,body:JSON.stringify({user:user(),key:who.split('.')[1]||'',pack:CFG.pack,...o})});const j=await r.json();if(!j.ok)throw j;return j}finally{clearTimeout(t)}}
 /* ---------- יומן: כל אירוע נשמר במכשיר ונשלח לשרת עם השמירה ---------- */
-const VER='5',lk=()=>key()+':log';let L=[],ln=0;
+const VER='6',lk=()=>key()+':log';let L=[],ln=0;
 function ev(e,o={}){if(!S)return;L.push({i:Date.now().toString(36)+(ln++%36).toString(36),t:Date.now(),e,...o,b:S.pts-S.spent});L=L.slice(-300);LS.set(lk(),L);if(e!='שמירה נכשלה'){clearTimeout(sv);sv=setTimeout(push,1500)}}
 addEventListener('error',e=>ev('תקלה',{m:String(e.message).slice(0,160),at:String(e.filename).split('/').pop()+':'+e.lineno}));
 addEventListener('unhandledrejection',e=>ev('תקלה',{m:String(e.reason&&e.reason.message||e.reason).slice(0,160)}));
@@ -51,8 +51,12 @@ const plg=()=>`<div class="plgrid">${P.plagues.map((p,i)=>`<img src="${I('p_'+p[
 const hero=(s,tall,inner='')=>`<div class="hero ${tall?'tall':''} ${s.img=='plagues'?'plg':''}">${s.img=='plagues'?plg():`<img class="pic" src="${I(s.img)}" alt="">`}${inner}</div>`;
 const barX=()=>`<div class="bar"><button class="round" id="x" aria-label="חזרה למפה">✕</button>${chip()}</div>`;
 function station(s){const v=CFG.videos[s.id];view(`<section class="scr st">${hero(s,1,barX())}<div class="body mid"><h1 style="font-size:40px;color:var(--coral2)">${s.name}</h1><p class="q" style="font-size:22px">${s.intro}</p>${v?`<button class="btn t" id="v">▶ קודם סרטון קצר${S.vid[s.id]?'':' '+pl(P.points.video)}</button>`:''}<button class="btn" id="g">מתחילים</button></div></section>`);
- on('#x',map);on('#v',()=>video(s,v));on('#g',()=>start(s))}
-function video(s,src){view(`<section class="scr vid"><button class="round x" aria-label="סגירה">✕</button><video src="${src}" controls autoplay playsinline></video></section>`);const v=app.querySelector('video');on('.x',()=>station(s));v.onerror=()=>ev('סרטון לא נטען',{st:s.id});ev('פתיחת סרטון',{st:s.id});v.onended=()=>{ev('סרטון עד הסוף',{st:s.id});if(!S.vid[s.id]){S.vid[s.id]=1;S.pts+=P.points.video;save();snd.ok();toast(`צפית עד הסוף! קיבלת ${P.points.video} נקודות`)}station(s)}}
+ on('#x',map);on('#v',()=>video(s,()=>station(s)));on('#g',()=>start(s))}
+// הסרטון נפתח כשכבה מעל המסך, ולכן אפשר לצפות באמצע שאלה בלי לאבד את המקום
+function video(s,after){hush();stopRec();const src=CFG.videos[s.id],d=document.createElement('section');d.className='scr vid';d.style.zIndex=40;d.innerHTML=`<button class="round x" aria-label="סגירה וחזרה">✕</button><video src="${src}" controls autoplay playsinline></video>`;app.append(d);const v=d.querySelector('video'),close=()=>{v.pause();d.remove();if(after)after()};d.querySelector('.x').onclick=()=>{ev('סגירת סרטון',{st:s.id,m:Math.round(v.currentTime)+' שניות'});close()};v.onerror=()=>ev('סרטון לא נטען',{st:s.id});ev('פתיחת סרטון',{st:s.id,q:run&&run.id||undefined});v.onended=()=>{if(!S.vid[s.id]){S.vid[s.id]=1;S.pts+=P.points.video;snd.ok();toast(`צפית עד הסוף! קיבלת ${P.points.video} נקודות`);upChip()}ev('סרטון עד הסוף',{st:s.id});save();close()}}
+const upChip=()=>app.querySelectorAll('.chip .n').forEach(e=>e.textContent=bal());
+// הסרטון שמתאים לשאלה: של התחנה הנוכחית, ואם אין לה סרטון, של התחנה שבה השאלה נלמדת
+const vidFor=id=>P.stations.find(x=>CFG.videos[x.id]&&x.id==run.s.id)||P.stations.find(x=>CFG.videos[x.id]&&x.items.includes(id));
 function start(s){ev('התחלת תחנה',{st:s.id});S.round++;let it=s.items;run={s,list:s.id=='s5'||s.fix?shuf(it):[...it],i:0,total:it.length,ok:0,first:0,pts:0,exam:false,seen:{}};save();ask()}
 const weakIds=()=>ids().filter(i=>{const q=S.q[i];return q&&q.w&&(q.r||0)<2});
 function fixRun(l){start({id:'fix',fix:1,name:'חיזוק',img:'s2',token:'p_frog',goal:'p_gift',items:l.slice(0,8)})}
@@ -64,7 +68,7 @@ function ask(){if(run.i>=run.list.length)return finish();const id=run.list[run.i
 let leaveT=0;function confirmLeave(){if(Date.now()-leaveT<4000)return true;leaveT=Date.now();toast('לצאת באמצע? לחצי שוב על ✕. הנקודות נשמרות.');return false}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const mic=`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg>`;
-const lead=t=>`<div class="lead"><span>${t} · ${Math.min(run.ok+1,run.total)} מתוך ${run.total}</span><span class="two2"><button class="say" id="mu" aria-label="הקראת ההסברים">${say$()?"🗣️":"🔇"}</button><button class="say" id="sp">🔊 להקריא</button></span></div>`;
+const lead=t=>`<div class="lead"><span>${t} · ${Math.min(run.ok+1,run.total)} מתוך ${run.total}</span><span class="two2">${!run.exam&&vidFor(run.id)?'<button class="say" id="vq">▶ סרטון</button>':''}<button class="say" id="mu" aria-label="הקראת ההסברים" title="הקראה">${say$()?"🗣️":"🔇"}</button><button class="say" id="sp" aria-label="להקריא את השאלה">🔊</button></span></div>`;
 const ttl={open:'שאלה',tf:'נכון או לא נכון?',order:'לפי הסדר',who:'מי אמר למי?'};
 function draw(mode){const q=run.q,b=$('#bd');let h=lead(ttl[q.t]);h+=q.t=='who'?`<div class="bub">"${q.q}"</div>`:`<p class="q">${q.q}</p>`;
  if(q.t=='tf')h+=`<div class="tf"><button class="btn t" data-v="1">נָכוֹן</button><button class="btn" data-v="0">לֹא נָכוֹן</button></div>`;
@@ -72,6 +76,7 @@ function draw(mode){const q=run.q,b=$('#bd');let h=lead(ttl[q.t]);h+=q.t=='who'?
  else h+=choices(q);
  b.innerHTML=h;b.scrollTop=0;
  on('#mu',e=>{LS.set('mz:mute',say$()?1:0);hush();e.textContent=say$()?'🗣️':'🔇';toast(say$()?'ההסברים יוקראו בקול':'ההסברים לא יוקראו')});
+ on('#vq',()=>video(vidFor(run.id)));
  on('#sp',()=>speak(q.t=='who'?q.q+'. מי אמר למי?':q.t=='tf'?'נכון או לא נכון? '+q.q:q.q));
  on('.tf .btn',e=>{run.how='choice';judge({r:(e.dataset.v=='1')===q.v?'yes':'no'})});
  on('#mic',listen);on('#ch',()=>{snd.tap();draw('choice')});bindChoices(q)}
@@ -117,7 +122,7 @@ function judge(x,el){const q=run.q,id=run.id,re=run.seen[id];
  if(q.t=='who'){if(x.swap)tip='השמות נכונים, אבל התהפכו. מי דיבר, ומי הקשיב?';else{const w=el?el.dataset.k:x.f===false?x.said:x.t===false?x.to:'';if(w)tip=`${P.people[w].n}? ${P.people[w].bio}`}}
  if(q.t=='order'&&el&&!tip){const w=P.plagues[run.done],pv=P.plagues[run.done-1];tip=pv?`אחרי ${pv[1]} באה מכה שמתחילה באות ${w[1][0]}.`:'המכה הראשונה מתחילה באות ד.'}
  if(last){if(!re)mark(id,false);if(!run.seen[id])run.miss=(run.miss||[]).concat(id);run.seen[id]=1;run.list.splice(Math.min(run.i+3,run.list.length),0,id);save();
-  const d=sheet('no',`<h2>בואי נלמד את זה</h2>${tip?`<p>${tip}</p>`:''}<p class="ans">${full(q)}</p><p>${q.why}</p><p class="sub">השאלה תחזור עוד מעט, ואז תעני לבד.</p>${said}<button class="btn" id="nx">הבנתי</button>`);d.querySelector('#nx').onclick=next;dad(d);teach(`${tip} התשובה היא: ${full(q)} ${q.why}`);return}
+  const d=sheet('no',`<h2>בואי נלמד את זה</h2>${tip?`<p>${tip}</p>`:''}<p class="ans">${full(q)}</p><p>${q.why}</p><p class="sub">השאלה תחזור עוד מעט, ואז תעני לבד.</p>${said}${vidFor(id)?'<button class="link" id="vs">▶ לראות את הסרטון</button>':''}<button class="btn" id="nx">הבנתי</button>`);const vs=d.querySelector('#vs');if(vs)vs.onclick=()=>video(vidFor(id));d.querySelector('#nx').onclick=next;dad(d);teach(`${tip} התשובה היא: ${full(q)} ${q.why}`);return}
  let title='עוד לא',hint;
  if(half)title='כמעט!',tip='',hint='התחלת נכון, אבל חסר משהו. נסי להשלים.';
  else if(x.r=='part'){title='כמעט!';if(q.t=='who'){tip=x.miss[0]?`הדובר נכון: ${P.people[q.from].n}.`:`נכון, זה נאמר אל ${P.people[q.to].n}.`;hint=x.miss[0]?'ואל מי הדברים נאמרו?':'ומי אמר?'}else if(q.t=='order')hint='אמרי את כל השבע ברצף. '+q.hint[0];else{const ok=q.need.map((_,k)=>k).filter(k=>!x.miss.includes(k));tip=(q.got&&ok.length?q.got[ok[0]]:'')||tip;hint=run.tries>1?q.h2:q.hint[x.miss[0]]||q.hint[0]}}
@@ -126,7 +131,16 @@ function judge(x,el){const q=run.q,id=run.id,re=run.seen[id];
  const d=sheet('part',`<h2>${title}</h2>${tip?`<p>${tip}</p>`:''}<p><b>רמז:</b> ${hint}</p>${said}<button class="btn" id="nx">${ch?'מנסה עם תשובות לבחירה':'מנסה שוב'}</button>`);teach(`${title} ${tip} ${hint}`);
  d.querySelector('#nx').onclick=()=>{hush();d.remove();if(ch)draw('choice');else if(voice)draw();else if(q.t=='who')draw('choice')};dad(d)}
 function dad(d){const b=d.querySelector('#dad');if(b)b.onclick=()=>{S.checks=S.checks.concat({id:uid(),q:run.id,said:run.said.slice(0,140),d:today()}).slice(-15);save();b.replaceWith(Object.assign(document.createElement('p'),{className:'sub',textContent:CFG.api&&who?'נשלח לאבא. אם התשובה טובה, הנקודות יגיעו אלייך.':'נשמר. כשאבא יתחבר הוא יוכל לבדוק.'}))}}
-function next(){hush();run.i++;ask()}
+function next(){hush();run.i++;run.n=(run.n||0)+1;const g=P.points.game;if(g&&!run.exam&&run.n%g.every==0&&run.i<run.list.length&&run.ok<run.total)return mini();ask()}
+/* ---------- סבב משחק באמצע תחנה ---------- */
+function mini(force){const G=P.points.game,own=run.s.minis||Object.keys(P.minis);run.mi=run.mi==null?Math.random()*own.length|0:run.mi+1;const id=force||own[run.mi%own.length],m=P.minis[id];let stop=null;
+ if(!S.g||S.g.d!==today())S.g={d:today(),p:0};
+ const u=k=>k&&I(k),o={...m,item:u(m.item),goal:u(m.goal),hero:u(m.hero),avoid:u(m.avoid),coin:I('p_coin'),max:G.max,snd,pairs:m.from=='plagues'?P.plagues.map(p=>[I('p_'+p[0]),p[1]]):Object.values(P.people).filter(p=>p.img&&p.img!='c_moaharon'&&p.img!='c_ish').map(p=>[I(p.img),p.n])};
+ view(`<section class="scr st mini"><div class="body mid"><img src="${m.hero?o.hero:m.item?o.item:I('p_coin')}" class="mico ${m.hero?'rd':''}" alt=""><p class="lead" style="justify-content:center">סבב משחק!</p><h1 style="font-size:38px;color:var(--coral2)">${m.name}</h1><p class="q" style="font-size:22px">${m.how}</p><button class="btn" id="g">משחקים!</button><button class="link" id="sk">לדלג לשאלה הבאה</button></div></section>`);
+ ev('סבב משחק',{m:m.name});snd.win();on('#sk',()=>{ev('דילוג על משחק',{m:m.name});ask()});
+ on('#g',()=>{view('<section class="scr st"><div id="mg"></div><button class="round mx" aria-label="סיום המשחק">✕</button></section>');let fin=false;const end=(p,late)=>{if(fin)return;fin=true;if(stop)stop();p=Math.max(0,Math.min(G.max,Math.round(p)));const got=Math.min(p,Math.max(0,G.day-S.g.p));S.g.p+=got;S.pts+=got;run.pts+=got;ev('סיום משחק',{m:m.name,p:got});save();
+   view(`<section class="scr st"><div class="bar"><span></span>${chip()}</div><div class="body mid"><h1 style="font-size:38px;color:var(--coral2)">${late||(p?m.win:'ניסיון יפה!')}</h1><div style="display:flex;justify-content:center;align-items:center;gap:10px;font-size:44px;font-weight:700"><img src="${I('p_coin')}" width="64" alt="">${pl(got)}</div>${got<p?'<p class="sub">הגעת למקסימום נקודות ממשחקים להיום. מחר יהיו עוד.</p>':''}<p class="q" style="font-size:21px">${m.fact}</p><button class="btn t" id="nx">ממשיכים לשאלות</button></div></section>`);if(p){snd.win();confetti(120)}teach(m.fact);on('#nx',()=>{hush();ask()})};
+  on('.mx',()=>end(0));stop=Mini[m.type]($('#mg'),o,end)})}
 function finish(){const r=run,p=r.first/r.total;let extra='',title,sc=0;
  if(r.exam){const g=Math.round((r.total-(r.wrong||[]).length)/r.total*100),pass=g>=P.points.examPass,b=pass&&(!S.exam||S.exam.bonus!==today());S.exam={best:Math.max(g,S.exam?S.exam.best:0),last:g,bonus:b?today():S.exam&&S.exam.bonus,d:today()};if(b){S.pts+=P.points.exam;r.pts+=P.points.exam}title=pass?'אלופה!':'כל הכבוד שסיימת!';extra=`<p class="big" style="font-size:64px;color:var(--teal2)">${g}</p>${b?`<p class="q" style="font-size:20px">כולל בונוס של ${P.points.exam} נקודות</p>`:''}`;if(srv.video&&pass)extra+=`<button class="btn t" id="dv">יש לך הפתעה מאבא</button>`}
  else if(r.s.fix){title='התחזקת!';extra=`<p class="q" style="font-size:21px">תרגלת ${r.total===1?'שאלה אחת':r.total+' שאלות'} שהיו קשות. ככה לומדים.</p>`}
@@ -144,4 +158,4 @@ function shop(){const dn=srv.redDone||{};view(`<section class="scr" style="backg
 (async()=>{P=await(await fetch(`packs/${CFG.pack}.json`,{cache:'no-cache'})).json();S=Object.assign(fresh(),LS.get(key())||{});srv=LS.get(key()+':p')||{};L=(LS.get(lk())||[]).concat(L);ev('כניסה למשחק',{v:VER,m:navigator.userAgent.replace(/.*?\((.*?)\).*?((?:CriOS|Chrome|Version|SamsungBrowser)\/\d+).*/,'$1 $2').slice(0,90),mic:(window.SpeechRecognition||window.webkitSpeechRecognition)?1:0});
  ['s1','s2','s3','s5','t_basket','p_coin','p_gift','c_bat','c_paro'].forEach(n=>{new Image().src=I(n)});splash();
  try{const j=await api({action:'load'});srv=j.parent||{};LS.set(key()+':p',srv);if(j.state&&j.state.rev>S.rev)S=Object.assign(fresh(),j.state);if(merge()||!j.state)save();if($('.splash'))splash()}catch(e){}
- window.__g={get S(){return S},get run(){return run},get P(){return P},judge,start,map,shop,station,draw}})();
+ window.__g={mini,video,get S(){return S},get run(){return run},get P(){return P},judge,start,map,shop,station,draw}})();
