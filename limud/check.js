@@ -27,6 +27,6 @@ function who(P,q,said){const h=people(P,said);if(!h.from.length&&!h.to.length)re
 function order(pl,said){const t=norm(said);let last=-1,n=0,pv='';const miss=[];for(const p of pl){const m=p[2].map(a=>t.search(new RegExp(' ('+PRE+')'+a+' '))).filter(i=>i>=0);if(!m.length){miss.push(p[1]);continue}n++;const i=Math.min(...m);if(i<last)return{r:'no',tip:`${p[1]} באה אחרי ${pv}, ולא לפניה.`};last=i;pv=p[1]}
   return n==pl.length?{r:'yes'}:n>=3?{r:'part',miss:[0],tip:`הסדר נכון! חסר עוד: ${miss.length} מכות.`.replace('1 מכות','מכה אחת')}:{r:n?'no':'none'}}
 function best(rs){const o={yes:3,part:2,no:1,none:0};return rs.sort((a,b)=>o[b.r]-o[a.r])[0]||{r:'none'}}
-g.Check={norm,run(pack,q,alts){return best(alts.map(s=>q.t=='open'?open(q,s):q.t=='who'?who(pack.people,q,s):q.t=='order'?order(pack.plagues,s):{r:'none'}))}};
+g.Check={norm,run(pack,q,alts){return best(alts.map(s=>q.t=='open'?open(q,s):q.t=='who'?who(pack.people,q,s):q.t=='order'?order(pack[q.list||'plagues'],s):{r:'none'}))}};
 if(typeof module!='undefined')module.exports=g.Check;
 })(typeof window!='undefined'?window:globalThis);

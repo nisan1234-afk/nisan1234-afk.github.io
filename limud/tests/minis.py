@@ -1,6 +1,6 @@
 import asyncio,json,urllib.request
 from playwright.async_api import async_playwright
-U='http://localhost:8123/mitzrayim/'
+U='http://localhost:8123/limud/'
 SRM="""window.__say='';window.webkitSpeechRecognition=window.SpeechRecognition=class{start(){setTimeout(()=>{this.onstart&&this.onstart();setTimeout(()=>{if(window.__say)this.onresult({results:[Object.assign([{transcript:window.__say}],{isFinal:true})]});this.stop()},30)},10)}stop(){if(!this.d){this.d=1;setTimeout(()=>this.onend(),5)}}abort(){this.d=1}};"""
 async def main():
     async with async_playwright() as p:
@@ -13,7 +13,7 @@ async def main():
                 await r.fulfill(body=re.sub(r"api:'[^']*'","api:'http://localhost:8124/'",t),content_type='text/javascript')
             await c.route('**/config.js*',cfg);await c.add_init_script(SRM);pg=await c.new_page();pg.on('pageerror',lambda e:er.append(str(e)));await pg.goto(U+path);await pg.wait_for_timeout(500);return pg
         import re as _r
-        g=await page('');await g.click('#go');n=[0]
+        g=await page('#k=utest01.kk');await g.click("[data-id='shemot-vaera']");await g.wait_for_selector('.node');n=[0]
         async def shot():
             n[0]+=1;await g.screenshot(path=f'/tmp/m{n[0]}.png')
         await g.evaluate("__g.start(__g.P.stations[0])");await shot()

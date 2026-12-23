@@ -1,4 +1,4 @@
-const fs=require('fs'),D=__dirname+'/../';const C=require(D+'check.js'),P=JSON.parse(fs.readFileSync(D+'packs/shemot-vaera.json'));
+const fs=require('fs'),D=__dirname+'/../';const C=require(D+'check.js'),P=JSON.parse(fs.readFileSync(D+'packs/shemot-vaera/pack.json'));
 let bad=0;const T=(id,s,w)=>{const r=C.run(P,P.q[id],[s]).r;if(r!=w){bad++;console.log('XX',id,s,'->',r,'want',w)}};
 for(const id in P.q){const q=P.q[id];if(q.t=='tf')continue;const full=q.t=='who'?P.people[q.from].n+' אל '+P.people[q.to].n:q.a;T(id,full,'yes');if(q.ok)T(id,q.ok,'yes');(q.t=='open'?q.no:[]).forEach(n=>{const r=C.run(P,q,[n]).r;if(r=='yes'){bad++;console.log('XX distractor',id,n)}});
  if(q.t=='who'){T(id,P.people[q.to].n+' אל '+P.people[q.from].n,'no')}}
