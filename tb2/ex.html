@@ -64,7 +64,7 @@
   <main class="ex" id="app"><p class="tb-loading">טוען…</p></main>
 
   <script src="config.js?v=3"></script>
-  <script src="exercises.js?v=6"></script>
+  <script src="exercises.js?v=7"></script>
   <script>
   (function () {
     'use strict';
@@ -149,6 +149,9 @@
       if (teacher) {
         html += '<details class="key" open><summary>🔑 למורה: מה בודקים</summary>' +
           (ex.solution ? '<div class="part"><h2>פתרון במערכת' + (ex.verified ? ' <small>' + esc(ex.verified) + '</small>' : '') + '</h2><ul>' + ex.solution.map(function (k) { return '<li>' + rich(k) + '</li>'; }).join('') + '</ul></div>' : '') +
+          (ex.rubric ? '<div class="part"><h2>מחוון ניקוד <small>' + ex.rubric.reduce(function (n, g) { return n + g.pts; }, 0) + ' נק׳</small></h2>' + ex.rubric.map(function (g) {
+            return '<h3>' + esc(g.h) + ' · ' + g.pts + ' נק׳</h3><ul>' + g.rows.map(function (r) { return '<li><b>' + r[0] + ' נק׳</b> · ' + rich(r[1]) + '</li>'; }).join('') + '</ul>';
+          }).join('') + '</div>' : '') +
           '<div class="part"><ul>' + ex.key.map(function (k) { return '<li>' + rich(k) + '</li>'; }).join('') + '</ul></div>' +
           '<div class="part"><h2>לפני שנותנים לתלמידים</h2><ul>' + ex.precheck.map(function (k) { return '<li>' + rich(k) + '</li>'; }).join('') + '</ul></div></details>';
       }
