@@ -11,7 +11,7 @@ const user=()=>who.split('.')[0]||'local',key=()=>`mz:${user()}:${CFG.pack}`;
 const fresh=()=>({rev:0,userId:user(),pack:CFG.pack,pts:0,spent:0,round:0,q:{},st:{},vid:{},red:[],checks:[],applied:[],exam:null});
 async function api(o){if(!CFG.api||!who)throw 0;const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(CFG.api,{method:'POST',signal:c.signal,body:JSON.stringify({user:user(),key:who.split('.')[1]||'',pack:CFG.pack,...o})});const j=await r.json();if(!j.ok)throw j;return j}finally{clearTimeout(t)}}
 /* ---------- יומן: כל אירוע נשמר במכשיר ונשלח לשרת עם השמירה ---------- */
-const VER='6',lk=()=>key()+':log';let L=[],ln=0;
+const VER='7',lk=()=>key()+':log';let L=[],ln=0;
 function ev(e,o={}){if(!S)return;L.push({i:Date.now().toString(36)+(ln++%36).toString(36),t:Date.now(),e,...o,b:S.pts-S.spent});L=L.slice(-300);LS.set(lk(),L);if(e!='שמירה נכשלה'){clearTimeout(sv);sv=setTimeout(push,1500)}}
 addEventListener('error',e=>ev('תקלה',{m:String(e.message).slice(0,160),at:String(e.filename).split('/').pop()+':'+e.lineno}));
 addEventListener('unhandledrejection',e=>ev('תקלה',{m:String(e.reason&&e.reason.message||e.reason).slice(0,160)}));
@@ -40,7 +40,8 @@ const on=(s,f)=>app.querySelectorAll(s).forEach((e,i)=>e.onclick=v=>f(e,i,v));
 const pl=n=>`<bdi dir="ltr">+${n}</bdi>`;
 const chip=()=>`<span class="chip" aria-label="נקודות"><img src="${I('p_coin')}" alt=""><span class="n">${bal()}</span></span>`;
 const stars=n=>`<span class="stars" aria-label="${n} כוכבים">${'★'.repeat(n)}<i>${'★'.repeat(3-n)}</i></span>`;
-function splash(){view(`<section class="scr splash"><div class="box"><h1>המסע ממצרים</h1><p>${srv.name?`שלום ${esc(srv.name)}! `:''}${S.round?'ממשיכים במסע?':'חמש תחנות, הרבה נקודות ופרסים אמיתיים.'}</p><button class="btn" id="go">${S.round?'ממשיכים':'יוצאים לדרך'}</button></div></section>`);on('#go',()=>{snd.tap();map()})}
+function splash(){view(`<section class="scr splash"><div class="box"><h1>המסע ממצרים</h1><p>${srv.name?`שלום ${esc(srv.name)}! `:''}${S.round?'ממשיכים במסע?':'חמש תחנות, הרבה נקודות ופרסים אמיתיים.'}</p><button class="btn" id="go">${S.round?'ממשיכים':'יוצאים לדרך'}</button></div></section>`);const sn=snap();if(sn){$('#go').insertAdjacentHTML('beforebegin',`<button class="btn t" id="rs" style="margin-bottom:14px">להמשיך ${sn.exam?'את המבחן':'את '+(sn.sid=='fix'?'החיזוק':'התחנה')} מאיפה שהפסקת</button>`);$('#go').textContent='למפה';on('#rs',()=>{snd.tap();resume(sn)})}
+ on('#go',()=>{snd.tap();map()})}
 function map(){const nx=P.stations.find(s=>!(S.st[s.id]||0));
  view(`<section class="scr map"><div class="bar"><div class="know" aria-label="שאלות שאת כבר יודעת"><b><i style="width:${knowN()/ids().length*100}%"></i></b>יודעת ${knowN()} מתוך ${ids().length}</div>${chip()}</div>${weakIds().length?`<button class="fixb" id="wk">לחזק ${weakIds().length===1?'שאלה אחת':weakIds().length+' שאלות'}</button>`:''}
  <div class="art"><div class="in"><img class="bg" src="${I('map')}" alt="">${P.stations.map((s,i)=>`<button class="node ${S.st[s.id]?'done':''} ${s===nx?'next':''}" style="left:${s.x}%;top:${s.y}%"><span class="dot">${i+1}</span><span class="lb">${s.name}</span>${S.st[s.id]?stars(S.st[s.id]):''}</button>`).join('')}</div></div>
@@ -59,11 +60,19 @@ const upChip=()=>app.querySelectorAll('.chip .n').forEach(e=>e.textContent=bal()
 const vidFor=id=>P.stations.find(x=>CFG.videos[x.id]&&x.id==run.s.id)||P.stations.find(x=>CFG.videos[x.id]&&x.items.includes(id));
 function start(s){ev('התחלת תחנה',{st:s.id});S.round++;let it=s.items;run={s,list:s.id=='s5'||s.fix?shuf(it):[...it],i:0,total:it.length,ok:0,first:0,pts:0,exam:false,seen:{}};save();ask()}
 const weakIds=()=>ids().filter(i=>{const q=S.q[i];return q&&q.w&&(q.r||0)<2});
-function fixRun(l){start({id:'fix',fix:1,name:'חיזוק',img:'s2',token:'p_frog',goal:'p_gift',items:l.slice(0,8)})}
-function examIntro(){const s={id:'exam',name:'המבחן הגדול',img:'s5'};view(`<section class="scr st">${hero(s,1,barX())}<div class="body mid"><h1 style="font-size:40px;color:var(--coral2)">המבחן הגדול</h1><p class="q" style="font-size:22px">כל ${ids().length} השאלות, בלי רמזים. את ההסברים תקבלי בסוף. ציון ${P.points.examPass} ומעלה נותן בונוס של ${P.points.exam} נקודות.</p>${S.exam?`<p class="sub">הציון הכי טוב שלך: ${S.exam.best}</p>`:''}<button class="btn" id="g">אני מוכנה</button></div></section>`);on('#x',map);on('#g',()=>{ev('התחלת מבחן');S.round++;const it=shuf(ids());run={s:{...s,token:'c_miriam',goal:'p_gift'},list:it,i:0,total:it.length,ok:0,first:0,pts:0,exam:true,seen:{}};save();ask()})}
+const fixSt=l=>({id:'fix',fix:1,name:'חיזוק',img:'s2',token:'p_frog',goal:'p_gift',items:l});
+function fixRun(l){start(fixSt(l.slice(0,8)))}
+function examIntro(){const s={id:'exam',name:'המבחן הגדול',img:'s5'};view(`<section class="scr st">${hero(s,1,barX())}<div class="body mid"><h1 style="font-size:40px;color:var(--coral2)">המבחן הגדול</h1><p class="q" style="font-size:22px">כל ${ids().length} השאלות, בלי רמזים. את ההסברים תקבלי בסוף. ציון ${P.points.examPass} ומעלה נותן בונוס של ${P.points.exam} נקודות.</p>${S.exam?`<p class="sub">הציון הכי טוב שלך: ${S.exam.best}</p>`:''}<button class="btn" id="g">אני מוכנה</button></div></section>`);on('#x',map);const sn=snap(),re=sn&&sn.exam;if(re){$('#g').insertAdjacentHTML('beforebegin',`<button class="btn t" id="rs">להמשיך את המבחן (${sn.i} מתוך ${sn.total})</button>`);$('#g').textContent='להתחיל מבחן חדש';on('#rs',()=>resume(sn))}
+ on('#g',()=>{ev('התחלת מבחן');S.round++;const it=shuf(ids());run={s:stOf('exam'),list:it,i:0,total:it.length,ok:0,first:0,pts:0,exam:true,seen:{}};save();ask()})}
+/* ---------- שמירת מהלך: רענון של הדף לא מוחק תחנה או מבחן ---------- */
+const rk=()=>key()+':run',stOf=id=>id=='exam'?{id:'exam',name:'המבחן הגדול',img:'s5',token:'c_miriam',goal:'p_gift'}:id=='fix'?fixSt([]):P.stations.find(x=>x.id==id);
+function keep(){LS.set(rk(),{sid:run.s.id,list:run.list,i:run.i,total:run.total,ok:run.ok,first:run.first,pts:run.pts,exam:run.exam,seen:run.seen,miss:run.miss,wrong:run.wrong,n:run.n,mi:run.mi,t:Date.now()})}
+const drop=()=>{try{localStorage.removeItem(rk())}catch(e){}};
+function snap(){const x=LS.get(rk());return x&&x.i>0&&x.i<x.list.length&&Date.now()-x.t<864e5&&x.list.every(q=>P.q[q])&&stOf(x.sid)?x:null}
+function resume(x){run={...x,s:stOf(x.sid)};ev('המשך מאיפה שהפסיקה',{st:x.sid,m:x.i+' מתוך '+x.total});ask()}
 const pimg=(n)=>n=='bush'?'img/s2.webp':I(n);
 function trail(){const p=Math.min(1,run.ok/run.total),s=run.s;return `<div class="trail"><div class="ln"></div><img class="gl" src="${pimg(s.goal)}" ${s.goal=='bush'?'style="object-position:78% 60%"':''} alt=""><img class="tk ${s.token[0]=='c'?'round-tk':''}" src="${I(s.token)}" alt="" style="right:calc(34px + (100% - 128px)*${p})"></div>`}
-function ask(){if(run.i>=run.list.length)return finish();const id=run.list[run.i],q=P.q[id];run.id=id;run.q=q;run.tries=0;run.how='choice';run.pick={};
+function ask(){if(run.i>=run.list.length)return finish();const id=run.list[run.i],q=P.q[id];run.id=id;run.q=q;run.tries=0;run.bad=[];keep();run.how='choice';run.pick={};
  view(`<section class="scr st">${hero(run.s,0,barX()+trail())}<div class="body" id="bd"></div></section>`);on('#x',()=>{if(run.i==0||confirmLeave()){ev('יציאה באמצע',{st:run.s.id,q:id});map()}});draw()}
 let leaveT=0;function confirmLeave(){if(Date.now()-leaveT<4000)return true;leaveT=Date.now();toast('לצאת באמצע? לחצי שוב על ✕. הנקודות נשמרות.');return false}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -83,10 +92,10 @@ function draw(mode){const q=run.q,b=$('#bd');let h=lead(ttl[q.t]);h+=q.t=='who'?
 const pic=k=>{const p=P.people[k];return p.img?`<img src="${I(p.img)}" alt="">`:k=='hashem'?`<span class="ic light">ה'</span>`:`<span class="ic">${p.e||'👤'}</span>`};
 function choices(q){if(q.t=='open'){run.opts=run.opts&&run.oid==run.id?run.opts:shuf([q.ok,...q.no]);run.oid=run.id;return run.opts.map(o=>`<button class="opt" data-o="${esc(o)}">${o}</button>`).join('')}
  if(q.t=='order'){run.ord=run.ord&&run.oid==run.id?run.ord:shuf(P.plagues);run.oid=run.id;run.done=run.done||0;run.done=0;return `<div class="row7">${P.plagues.map((_,i)=>`<span>${i+1}</span>`).join('')}</div><div class="pls">${run.ord.map(p=>`<button class="pl" data-p="${p[0]}"><img src="${I('p_'+p[0])}" alt="">${p[1]}</button>`).join('')}</div>`}
- const st=run.pick.from?2:1,cor=st==1?q.from:q.to,ops=shuf([cor,...(st==1?q.no:q.no2)]);
+ const st=run.pick.from?2:1,cor=st==1?q.from:q.to,ops=shuf([cor,...(st==1?q.no:q.no2).filter(k=>!run.bad.includes(st+k))]);
  return `<div class="slots"><span class="slot ${st==1?'now':'ok'}">${st==1?'מי אמר?':P.people[q.from].n}</span>אֶל<span class="slot ${st==2?'now':''}">למי?</span></div><div class="ppl">${ops.map(k=>`<button class="pp" data-k="${k}">${pic(k)}${P.people[k].n}</button>`).join('')}</div>`}
 function bindChoices(q){on('.opt',e=>{run.how='choice';const ok=e.dataset.o==q.ok;if(!ok)e.classList.add('bad');judge({r:ok?'yes':'no'},e)});
- on('.pp',e=>{run.how='choice';const st=run.pick.from?2:1;if(e.dataset.k==(st==1?q.from:q.to)){if(st==1){snd.tap();run.pick.from=1;draw('choice')}else judge({r:'yes'})}else{e.classList.add('bad');judge({r:'no'},e)}});
+ on('.pp',e=>{run.how='choice';const st=run.pick.from?2:1;if(e.dataset.k==(st==1?q.from:q.to)){if(st==1){snd.tap();run.pick.from=1;draw('choice')}else judge({r:'yes'})}else{run.bad.push(st+e.dataset.k);e.classList.add('bad');judge({r:'no'},e)}});
  on('.pl',e=>{if(e.classList.contains('used'))return;run.how='choice';if(e.dataset.p==P.plagues[run.done][0]){snd.tap();e.classList.add('used');const s=app.querySelectorAll('.row7 span')[run.done];s.className='f';s.innerHTML=`<img src="${I('p_'+e.dataset.p)}" alt="">`;if(++run.done==P.plagues.length)judge({r:'yes'})}else{e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),400);judge({r:'no'},e)}})}
 /* ---------- הקלטה: זיהוי הדיבור המובנה בדפדפן ---------- */
 let rec=null;function stopRec(){if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}}
@@ -141,7 +150,7 @@ function mini(force){const G=P.points.game,own=run.s.minis||Object.keys(P.minis)
  on('#g',()=>{view('<section class="scr st"><div id="mg"></div><button class="round mx" aria-label="סיום המשחק">✕</button></section>');let fin=false;const end=(p,late)=>{if(fin)return;fin=true;if(stop)stop();p=Math.max(0,Math.min(G.max,Math.round(p)));const got=Math.min(p,Math.max(0,G.day-S.g.p));S.g.p+=got;S.pts+=got;run.pts+=got;ev('סיום משחק',{m:m.name,p:got});save();
    view(`<section class="scr st"><div class="bar"><span></span>${chip()}</div><div class="body mid"><h1 style="font-size:38px;color:var(--coral2)">${late||(p?m.win:'ניסיון יפה!')}</h1><div style="display:flex;justify-content:center;align-items:center;gap:10px;font-size:44px;font-weight:700"><img src="${I('p_coin')}" width="64" alt="">${pl(got)}</div>${got<p?'<p class="sub">הגעת למקסימום נקודות ממשחקים להיום. מחר יהיו עוד.</p>':''}<p class="q" style="font-size:21px">${m.fact}</p><button class="btn t" id="nx">ממשיכים לשאלות</button></div></section>`);if(p){snd.win();confetti(120)}teach(m.fact);on('#nx',()=>{hush();ask()})};
   on('.mx',()=>end(0));stop=Mini[m.type]($('#mg'),o,end)})}
-function finish(){const r=run,p=r.first/r.total;let extra='',title,sc=0;
+function finish(){drop();const r=run,p=r.first/r.total;let extra='',title,sc=0;
  if(r.exam){const g=Math.round((r.total-(r.wrong||[]).length)/r.total*100),pass=g>=P.points.examPass,b=pass&&(!S.exam||S.exam.bonus!==today());S.exam={best:Math.max(g,S.exam?S.exam.best:0),last:g,bonus:b?today():S.exam&&S.exam.bonus,d:today()};if(b){S.pts+=P.points.exam;r.pts+=P.points.exam}title=pass?'אלופה!':'כל הכבוד שסיימת!';extra=`<p class="big" style="font-size:64px;color:var(--teal2)">${g}</p>${b?`<p class="q" style="font-size:20px">כולל בונוס של ${P.points.exam} נקודות</p>`:''}`;if(srv.video&&pass)extra+=`<button class="btn t" id="dv">יש לך הפתעה מאבא</button>`}
  else if(r.s.fix){title='התחזקת!';extra=`<p class="q" style="font-size:21px">תרגלת ${r.total===1?'שאלה אחת':r.total+' שאלות'} שהיו קשות. ככה לומדים.</p>`}
  else{sc=p>=.85?3:p>=.5?2:1;S.st[r.s.id]=Math.max(S.st[r.s.id]||0,sc);title='סיימת את התחנה!';extra=`<div style="font-size:54px;transform:scale(1.6);margin:14px">${stars(sc)}</div><p class="sub">${sc<3?'כדי לקבל שלושה כוכבים, ענֵי נכון כבר בניסיון הראשון.':'שלושה כוכבים! ידעת כמעט הכול בניסיון ראשון.'}</p>`}
