@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>דף ההורה · המסע ממצרים</title><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css">
+<style>html,body{background:var(--sand);height:auto}main{max-width:520px;margin:auto;padding:0 14px 40px;display:flex;flex-direction:column;gap:14px}section{background:var(--paper);border-radius:22px;padding:16px}h2{font-size:23px;margin-bottom:8px}.n3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.n3 b{display:block;font-size:32px;color:var(--teal2)}label{display:block;font-weight:600;font-size:17px;margin-top:10px}input{font:inherit;width:100%;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:46px}.pz{display:grid;grid-template-columns:1fr 74px 40px;gap:7px;margin-top:8px}.pz input{font-size:17px;padding:8px}.it{border-top:2px solid var(--line);padding:12px 0}.it:first-of-type{border:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.two .btn{min-height:48px;font-size:18px}p{margin:4px 0}</style></head>
+<body><main id="m"><section>טוען...</section></main><div id="toast" role="status"></div>
+<script src="config.js"></script><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let who=new URLSearchParams(location.hash.slice(1)).get('p');try{if(who)localStorage.setItem('mz:par',who);else who=localStorage.getItem('mz:par')}catch(e){}
+const [user,key]=(who||'.').split('.');let P,S,G;
+const api=async o=>{const j=await(await fetch(CFG.api,{method:'POST',body:JSON.stringify({user,key,pack:CFG.pack,...o})})).json();if(!j.ok)throw Error(j.err);return j};
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(tt);tt=setTimeout(()=>e.className='',2600)};
+const nm=q=>q.t=='who'?`"${q.q}"`:q.q,ans=q=>q.t=='who'?P.people[q.from].n+' אֶל '+P.people[q.to].n:q.a;
+async function put(t){try{G=(await api({action:'parent',parent:G})).parent;toast(t||'נשמר')}catch(e){toast('השמירה לא הצליחה. נסה שוב.')}draw()}
+function draw(){const g=G.grants||[],dn=G.denied||[],done=G.redDone||{},name=esc(G.name||'הילדה');
+ const ck=(S?S.checks:[]).filter(c=>!g.some(x=>x.id=='c'+c.id)&&!dn.includes(c.id)),rd=(S?S.red:[]).filter(r=>!done[r.id]);
+ const hard=S?Object.entries(S.q).filter(([i,q])=>q.w&&q.r<2).sort((a,b)=>b[1].w-a[1].w).slice(0,6):[],kn=S?Object.values(S.q).filter(q=>q.r>=2).length:0;
+ $('#m').innerHTML=`<h1 style="font-size:32px;padding:18px 4px 0;color:var(--coral2)">המסע ממצרים: דף ההורה</h1>
+ <section class="n3"><span><b>${S?S.pts-S.spent:0}</b>נקודות</span><span><b>${kn}/${Object.keys(P.q).length}</b>כבר יודעת</span><span><b>${S&&S.exam?S.exam.best:'–'}</b>ציון מבחן</span></section>
+ ${rd.length?`<section><h2>פרסים שמחכים לך</h2>${rd.map(r=>`<div class="it"><b>${esc(r.name)}</b> · ${+r.price} נקודות<button class="btn" style="margin-top:8px" data-rd="${esc(r.id)}">נתתי את הפרס</button></div>`).join('')}</section>`:''}
+ ${ck.length?`<section><h2>תשובות לבדיקה</h2>${ck.map(c=>`<div class="it"><p>${nm(P.q[c.q])}</p><p><b>היא אמרה:</b> ${esc(c.said)}</p><p class="sub">התשובה בדף: ${ans(P.q[c.q])}</p><div class="two"><button class="btn t" data-y="${esc(c.id)}" data-q="${esc(c.q)}">נכון</button><button class="btn w" data-n="${esc(c.id)}">לא נכון</button></div></div>`).join('')}</section>`:''}
+ <section><h2>מה עוד קשה</h2>${hard.length?hard.map(([i,q])=>`<div class="it"><p>${nm(P.q[i])}</p><p class="sub">${ans(P.q[i])} · טעתה ${q.w===1?'פעם אחת':q.w+' פעמים'}</p></div>`).join(''):'<p class="sub">כשיהיו שאלות שהיא טועה בהן, הן יופיעו כאן.</p>'}</section>
+ <section><h2>פרסים ומחירים</h2><div id="pz">${G.prizes.map(z=>row(z)).join('')}</div><button class="link" id="add">להוסיף פרס</button></section>
+ <section><h2>מתנת נקודות</h2><div class="two" style="grid-template-columns:repeat(3,1fr)">${[10,25,50].map(n=>`<button class="btn w" data-g="${n}"><bdi dir="ltr">+${n}</bdi></button>`).join('')}</div></section>
+ <section><h2>הגדרות</h2><label>השם שלה במשחק<input id="nm" value="${esc(G.name)}"></label><label>הנייד שלך, להודעת וואטסאפ על פרס<input id="ph" inputmode="tel" dir="ltr" value="${esc(G.phone)}"></label><label>קישור לסרטון הפתעה ממך (אחרי ציון ${P.points.examPass} במבחן)<input id="vd" dir="ltr" placeholder="https://" value="${esc(G.video)}"></label></section>
+ <button class="btn" id="sv">לשמור פרסים והגדרות</button>`;
+ const on=(s,f)=>document.querySelectorAll(s).forEach(e=>e.onclick=()=>f(e));
+ on('[data-rd]',e=>{collect();G.redDone={...done,[e.dataset.rd]:Date.now()};put('סומן שנתת')});on('[data-y]',e=>{collect();G.grants=g.concat({id:'c'+e.dataset.y,q:e.dataset.q,pts:P.points.voice});put('אושר')});on('[data-n]',e=>{collect();G.denied=dn.concat(e.dataset.n);put('סומן')});
+ on('[data-g]',e=>{collect();G.grants=g.concat({id:'g'+Date.now().toString(36),pts:+e.dataset.g});put('הנקודות נשלחו')});
+ on('#add',()=>{$('#pz').insertAdjacentHTML('beforeend',row({id:'p'+Date.now().toString(36),name:'',price:100}));dels()});on('#sv',()=>{collect();put()});dels()}
+const row=z=>`<div class="pz" data-id="${esc(z.id)}"><input aria-label="שם הפרס" value="${esc(z.name)}"><input aria-label="מחיר בנקודות" type="number" min="1" value="${+z.price}"><button class="round x" style="width:40px" aria-label="למחוק פרס">✕</button></div>`;
+const dels=()=>document.querySelectorAll('.pz .x').forEach(b=>b.onclick=()=>b.parentNode.remove());
+function collect(){G.name=$('#nm').value.trim();G.phone=$('#ph').value.trim();G.video=$('#vd').value.trim();G.prizes=[...document.querySelectorAll('.pz')].map(r=>({id:r.dataset.id,name:r.children[0].value.trim(),price:+r.children[1].value})).filter(z=>z.name&&z.price>0)}
+(async()=>{try{P=await(await fetch(`packs/${CFG.pack}.json`)).json();if(!key)throw Error('no_access');const j=await api({action:'load'});S=j.state;G=j.parent||{};if(!G.prizes||!G.prizes.length)G.prizes=P.prizes;draw()}catch(e){$('#m').innerHTML=`<section style="margin-top:20px"><h2>${e.message=='no_access'?'צריך להיכנס מהקישור האישי שלך':'אין חיבור כרגע'}</h2><p>${e.message=='no_access'?'פתח את הקישור לדף ההורה שקיבלת.':'רענן את הדף בעוד רגע.'}</p></section>`}})();
+</script></body></html>
