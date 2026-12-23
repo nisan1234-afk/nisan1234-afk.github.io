@@ -114,7 +114,7 @@ function shop(){const dn=srv.redDone||{};view(`<section class="scr" style="backg
  ${S.red.length?`<h3 style="font-size:22px;margin-top:8px">מה כבר בחרתי</h3>${[...S.red].reverse().map(r=>`<div class="prz" style="display:block"><b>${esc(r.name)}</b><br><small>${dn[r.id]?'אבא אישר! 🎉':'מחכה לאבא'}</small>${dn[r.id]?'':`<a class="btn t" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(`אבא, הגעתי ל־${r.price} נקודות במסע ממצרים ובחרתי פרס: ${r.name}!`)}">לספר לאבא בוואטסאפ</a>`}</div>`).join('')}`:''}</div></section>`);
  on('#x',map);on('[data-z]',e=>{const z=prizes().find(p=>p.id==e.dataset.z);if(e.dataset.sure){if(bal()<z.price)return;S.spent+=z.price;S.red.push({id:uid(),name:z.name,price:z.price,d:today()});save();snd.win();confetti(150);shop();toast('בחרת פרס! עכשיו ספרי לאבא.')}else{e.dataset.sure=1;e.textContent=`בטוחה? זה יעלה ${z.price} נקודות`}})}
 /* ---------- התחלה ---------- */
-(async()=>{P=await(await fetch(`packs/${CFG.pack}.json`)).json();S=Object.assign(fresh(),LS.get(key())||{});srv=LS.get(key()+':p')||{};
+(async()=>{P=await(await fetch(`packs/${CFG.pack}.json`,{cache:'no-cache'})).json();S=Object.assign(fresh(),LS.get(key())||{});srv=LS.get(key()+':p')||{};
  ['s1','s2','s3','s5','t_basket','p_coin','p_gift','c_bat','c_paro'].forEach(n=>{new Image().src=I(n)});splash();
  try{const j=await api({action:'load'});srv=j.parent||{};LS.set(key()+':p',srv);if(j.state&&j.state.rev>S.rev)S=Object.assign(fresh(),j.state);if(merge()||!j.state)save();if($('.splash'))splash()}catch(e){}
  window.__g={get S(){return S},get run(){return run},get P(){return P},judge,start,map,shop,station,draw}})();

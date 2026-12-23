@@ -11,7 +11,7 @@ function has(t,alt){const a=norm(alt).trim();
   return false}
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]!==b[j-1]));p=q}}return d[b.length]}
 function open(q,said){const t=norm(said);if(!t.trim())return{r:'none'};
-  if(q.bad&&q.bad.some(b=>has(t,b)))return{r:'no'};
+  if(q.bad&&q.bad.some(b=>new RegExp(' '+PRE+b+' ').test(t)))return{r:'no'};
   const miss=q.need.map((g,i)=>g.some(a=>has(t,a))?-1:i).filter(i=>i>=0);
   return{r:!miss.length?'yes':miss.length<q.need.length?'part':'no',miss}}
 // מי אמר למי: היעד הוא מי שבא אחרי "אל" או "ל"
