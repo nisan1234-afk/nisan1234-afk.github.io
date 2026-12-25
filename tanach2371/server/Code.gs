@@ -18,7 +18,7 @@ function prop_(k, d) { var v = PropertiesService.getScriptProperties().getProper
 /** מריצים פעם אחת מהעורך. בטוח להריץ שוב. */
 function setup() {
   var P = PropertiesService.getScriptProperties();
-  if (!prop_('CONTENT_BASE', '')) P.setProperty('CONTENT_BASE', 'https://nisan1234-afk.github.io/tanach/content/');
+  if (!prop_('CONTENT_BASE', '')) P.setProperty('CONTENT_BASE', 'https://nisan1234-afk.github.io/tanach2371/content/');
   if (!prop_('ORG_ID', '')) P.setProperty('ORG_ID', 'aloni-habashan');
   if (!prop_('TEACHER_KEY', '')) P.setProperty('TEACHER_KEY', 'tnk-' + Utilities.getUuid().slice(0, 8));
   if (!prop_('SHEET_ID', '')) {
