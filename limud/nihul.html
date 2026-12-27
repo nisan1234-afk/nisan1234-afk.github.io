@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl" class="pg-"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css?v=8">
+<html lang="he" dir="rtl" class="pg-"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css?v=9">
 <title>ניהול משחקי הלמידה</title></head><body class="pg-"><main id="m"><section>טוען...</section></main><div id="toast" role="status"></div>
-<script src="config.js?v=8"></script><script src="common.js?v=8"></script><script>
+<script src="config.js?v=9"></script><script src="common.js?v=9"></script><script>
 const $=s=>document.querySelector(s);let key=new URLSearchParams(location.hash.slice(1)).get('a');if(key)LS.set('mz:adm',key);else key=LS.get('mz:adm')||'';
 const api=(a,o={})=>post({action:'admin.'+a,key,...o});let IX,D;let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(tt);tt=setTimeout(()=>e.className='',2600)};
 const ST={draft:'טיוטה',live:'חי',arch:'ארכיון'},ago=t=>{if(!t)return'עוד לא שיחק';const d=Math.floor((Date.now()-t)/864e5);return d<1?'שיחק היום':d==1?'שיחק אתמול':`לא שיחק ${d} ימים`};

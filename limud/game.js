@@ -112,18 +112,26 @@ function bindChoices(q){on('.opt',e=>{run.how='choice';const ok=e.dataset.o==q.o
  on('.pp',e=>{run.how='choice';const st=run.pick.from?2:1;if(e.dataset.k==(st==1?q.from:q.to)){if(st==1){snd.tap();run.pick.from=1;draw('choice')}else judge({r:'yes'})}else{run.bad.push(st+e.dataset.k);e.classList.add('bad');judge({r:'no'},e)}});
  on('.pl',e=>{if(e.classList.contains('used'))return;run.how='choice';if(e.dataset.p==seqOf(q)[run.done][0]){snd.tap();e.classList.add('used');const s=app.querySelectorAll('.row7 span')[run.done];s.className='f';s.innerHTML=`<img src="${I('p_'+e.dataset.p)}" alt="">`;if(++run.done==seqOf(q).length)judge({r:'yes'})}else{e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),400);judge({r:'no'},e)}})}
 /* ---------- הקלטה: זיהוי הדיבור המובנה בדפדפן ---------- */
-let rec=null;function stopRec(){if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}}
-function listen(){hush();const m=$('#mic'),hd=$('#hd'),cp=$('#cp');if(rec){rec.stop();return}
- const r=rec=new SRC();r.lang='he-IL';r.interimResults=true;r.maxAlternatives=5;r.continuous=run.q.t=='order'||run.q.t=='open';let alts=[''],err='',quiet;
- r.onstart=()=>{m.classList.add('on');cp.textContent=gx('אני מקשיבה... {לחצי|לחץ} שוב כשסיימת')};
+let rec=null,recOn=false,ltk=0;function stopRec(){ltk++;recOn=false;if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}}
+/* לחיצה על המיקרופון תמיד מגיבה על המסך ונרשמת ביומן. קודם מוודאים הרשאה, כי בלי אישור הזיהוי שותק ולא מחזיר שגיאה */
+const micHelp='המיקרופון לא מאושר. לוחצים על הסמל ליד כתובת האתר למעלה, ואז הרשאות, מיקרופון, אישור. בינתיים אפשר לבחור תשובה.';
+async function listen(){const m=$('#mic'),cp=$('#cp');if(rec&&recOn){rec.stop();return}stopRec();const tk=ltk,ok=()=>tk==ltk&&m.isConnected;const talk=window.speechSynthesis&&speechSynthesis.speaking;hush();
+ m.classList.add('wait');cp.textContent='רגע, מתחברים למיקרופון...';const fail=(t,e)=>{if(!ok())return;stopRec();m.classList.remove('wait','on');cp.textContent=t;ev('מיקרופון חסום',{q:run.id,m:e})};
+ let pm='?';try{pm=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}if(!ok())return;ev('לחיצה על הקלטה',{q:run.id,m:'הרשאה: '+pm});
+ if(pm!='granted'&&navigator.mediaDevices){const t1=setTimeout(()=>{if(ok())cp.textContent='צריך ללחוץ על "אישור" בחלון שנפתח. לא רואים חלון? '+micHelp},3500),t2=setTimeout(()=>{if(ok())ev('ממתין לאישור מיקרופון',{q:run.id})},15000);
+  try{(await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t=>t.stop())}catch(e){clearTimeout(t1);clearTimeout(t2);return fail(e.name=='NotFoundError'?'לא נמצא מיקרופון במכשיר. אפשר לבחור תשובה.':e.name=='NotReadableError'?'המיקרופון תפוס באפליקציה אחרת. סוגרים אותה ומנסים שוב.':micHelp,e.name)}clearTimeout(t1);clearTimeout(t2);if(!ok())return}
+ if(talk||pm!='granted')await new Promise(z=>setTimeout(z,350));if(ok())hear(0)}
+function hear(tr){const tk=ltk,m=$('#mic'),hd=$('#hd'),cp=$('#cp');
+ const r=rec=new SRC();let wd=setTimeout(()=>{if(rec!==r||recOn)return;rec=null;try{r.abort()}catch(e){}ev('ההקלטה לא התחילה',{q:run.id,m:'ניסיון '+(tr+1)});if(!tr)return void setTimeout(()=>{if(tk==ltk&&m.isConnected)hear(1)},400);m.classList.remove('wait');cp.textContent='ההקלטה לא מצליחה להתחיל. אפשר לבחור תשובה, או לסגור את כרום ולפתוח שוב.'},4000);r.lang='he-IL';r.interimResults=true;r.maxAlternatives=5;r.continuous=run.q.t=='order'||run.q.t=='open';let alts=[''],err='',quiet;
+ r.onstart=()=>{if(rec!==r)return;clearTimeout(wd);recOn=true;m.classList.remove('wait');m.classList.add('on');cp.textContent=gx('אני מקשיבה... {לחצי|לחץ} שוב כשסיימת')};
  r.onresult=e=>{let a=[''];for(const x of e.results){const o=[...x].map(y=>y.transcript);if(a[0].trim()&&o[0].trim().startsWith(a[0].trim())){a=o;continue}a=a.length*o.length<=60?a.flatMap(p=>o.map(t=>p+' '+t)):a.map(p=>p+' '+o[0])}alts=a;hd.textContent=a[0].trim();clearTimeout(quiet);quiet=setTimeout(()=>{try{r.stop()}catch(e){}},2600)};
  r.onerror=e=>{err=e.error};
- r.onend=()=>{clearTimeout(quiet);if(rec!==r)return;rec=null;m.classList.remove('on');
-  if(err=='not-allowed'||err=='service-not-allowed'){ev('מיקרופון חסום',{m:err});cp.textContent='המיקרופון חסום. אפשר לבחור תשובה, או לבקש עזרה באישור המיקרופון.';return}
+ r.onend=()=>{clearTimeout(quiet);clearTimeout(wd);if(rec!==r)return;rec=null;recOn=false;m.classList.remove('on','wait');
+  if(err=='not-allowed'||err=='service-not-allowed'){ev('מיקרופון חסום',{m:err});cp.textContent=micHelp;return}
   if(!alts[0].trim())ev('לא נשמע',{q:run.id,m:err||'שקט'});
   if(!alts[0].trim()){cp.textContent=err=='network'?'אין חיבור לזיהוי הקול. אפשר לבחור תשובה.':'לא שמעתי טוב. ננסה שוב? לא ירדו נקודות.';return}
   run.how='voice';run.said=alts[0].trim();const x=Check.run(P,run.q,alts);if(x.r=='none'){ev('לא הובן',{q:run.id,said:run.said.slice(0,120)});cp.textContent='לא בטוחה שהבנתי. ננסה שוב? לא ירדו נקודות.';return}judge(x)};
- try{r.start()}catch(e){rec=null}}
+ try{r.start()}catch(e){clearTimeout(wd);rec=null;m.classList.remove('wait');ev('ההקלטה לא התחילה',{q:run.id,m:String(e.message).slice(0,80)});cp.textContent='ההקלטה לא התחילה. {לחצי|לחץ} שוב.'.replace(/\{.*?\}/,gx)}}
 /* ---------- שיפוט ---------- */
 function sheet(c,h){const d=document.createElement('div');d.className='sheet '+c;d.innerHTML=gx(h);app.firstElementChild.append(d);return d}
 const say$=()=>LS.get('mz:mute')!==1,teach=(t,cb)=>{clearTimeout(tch);if(say$())tch=setTimeout(()=>speak(t,cb),500)};
