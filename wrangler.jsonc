@@ -1,0 +1,7 @@
+{
+  // משחקי הלימוד: אתר סטטי בלבד. הנתונים נשמרים בשרת שמוגדר ב-config.js
+  "name": "limud",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." , "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "limud.nisanm.com", "custom_domain": true }]
+}

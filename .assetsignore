@@ -1,0 +1,10 @@
+.git
+.wrangler
+node_modules
+wrangler.jsonc
+.assetsignore
+server
+tests
+tools
+README.md
+package*.json

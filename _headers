@@ -1,0 +1,7 @@
+/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+/packs/*
+  Cache-Control: public, max-age=86400
+/packs/index.json
+  Cache-Control: no-cache
