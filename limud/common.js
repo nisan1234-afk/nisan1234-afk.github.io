@@ -7,3 +7,6 @@ const getJ=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Er
 const post=async(o,ms=20000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const j=await(await fetch(CFG.api,{method:'POST',signal:c.signal,body:JSON.stringify(o)})).json();if(!j.ok)throw Object.assign(Error(j.err),j);return j}finally{clearTimeout(t)}};
 const waNum=p=>String(p||'').replace(/\D/g,'').replace(/^0/,'972'),waURL=(p,t)=>`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`;
 const base=()=>location.origin+location.pathname.replace(/[^/]*$/,''),dHe=d=>d?new Date(d+'T12:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'}):'';
+
+/* מפתח להקלטה מוכנה מראש: אותו טקסט, בלי ניקוד ופיסוק, נותן תמיד אותו שם קובץ */
+const vkey=s=>{let h=5381;for(const c of String(s).replace(/<[^>]*>/g,'').replace(/[\u0591-\u05C7]/g,'').replace(/[^א-ת0-9a-z]+/gi,' ').trim())h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
