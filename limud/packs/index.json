@@ -6,7 +6,8 @@
    "subject": "תורה",
    "subtitle": "חומש שמות · פרשות שמות וארא",
    "cover": "s1",
-   "count": 27
+   "count": 27,
+   "added": "2026-12-23"
   },
   {
    "id": "tzurot",
@@ -14,7 +15,8 @@
    "subject": "הנדסה",
    "subtitle": "צורות, זוויות, משולשים והיקפים",
    "cover": "c1",
-   "count": 42
+   "count": 42,
+   "added": "2026-12-30"
   }
  ],
  "prizes": [

@@ -13,7 +13,7 @@ async def main():
             async def cfg(r):await r.fulfill(body=re.sub(r"gate:\d+","gate:30",re.sub(r"api:'[^']*'","api:'http://localhost:8124/'",open(H+'/../config.js').read())),content_type='text/javascript')
             async def idx(r):
                 j=json.load(open(H+'/../packs/index.json'))
-                if two:j['packs'].append({k:F[k] for k in('id','title','subject','subtitle','cover')}|{'count':3})
+                if two:j['packs']=j['packs'][:1];j['packs'].append({k:F[k] for k in('id','title','subject','subtitle','cover')}|{'count':3})
                 await r.fulfill(json=j)
             async def may(r):
                 if 'pack.json' in r.request.url:await r.fulfill(json=F)
