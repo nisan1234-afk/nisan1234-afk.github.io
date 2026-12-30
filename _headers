@@ -5,3 +5,6 @@
   Cache-Control: public, max-age=86400
 /packs/index.json
   Cache-Control: no-cache
+
+/version.json
+  Cache-Control: no-cache
