@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl" class="pg-"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css?v=10">
+<html lang="he" dir="rtl" class="pg-"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css?v=11">
 <title>דף ההורה</title></head><body class="pg-"><main id="m"><section>טוען...</section></main><div id="toast" role="status"></div>
-<script src="config.js?v=10"></script><script src="common.js?v=10"></script><script>
+<script src="config.js?v=11"></script><script src="common.js?v=11"></script><script>
 const $=s=>document.querySelector(s);let who=new URLSearchParams(location.hash.slice(1)).get('p');if(who)LS.set('mz:par2',who);else who=LS.get('mz:par2')||'';
 const [user,key]=(who+'.').split('.'),api=o=>post({user,key,...o});let IX,J,G,W,SS,P={},tab='';
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(tt);tt=setTimeout(()=>e.className='',2600)};
@@ -15,6 +15,7 @@ async function draw(){const g=G.grants||[],dn=G.denied||[],done=G.redDone||{},na
  $('#m').innerHTML=gx(`<h1>${name}: דף ההורה</h1>
  ${noPz?`<section style="border:3px solid var(--gold)"><h2>מתחילים בשני צעדים</h2><p><b>1.</b> לבחור למטה פרסים ומחירים, וללחוץ על "לשמור".</p><p><b>2.</b> לשלוח ל${name} את הקישור למשחק.</p></section>`:''}
  <section><h2>הקישור למשחק של ${name}</h2><p class="sub">הקישור אישי. כדאי לפתוח אותו בכרום.</p><div class="two"><a class="btn t" target="_blank" rel="noopener" href="${esc(`https://wa.me/?text=${encodeURIComponent(gx(`${G.name||''}, זה המשחק שלך! {לחצי|לחץ} על הקישור ו{תתחילי|תתחיל} לאסוף נקודות: `)+kid)}`)}">לשלוח בוואטסאפ</a><button class="btn w" id="cp">להעתיק</button></div>${vis.filter(c=>c.state=='live'&&!hid.includes(c.id)).map(c=>`<div class="it" style="border-top:2px solid var(--line);margin-top:14px"><b>ישר אל ${esc(M(c.id).title)}</b> · ${esc(M(c.id).subject)}<div class="two"><a class="btn t sm" target="_blank" rel="noopener" href="${esc(`https://wa.me/?text=${encodeURIComponent(gx(`${G.name||''}, {בואי להתאמן|בוא להתאמן} ב${M(c.id).subject}: ${M(c.id).title}! `)+kid+'&m='+c.id)}`)}">לשלוח בוואטסאפ</a><button class="btn w sm" data-cp="${c.id}">להעתיק</button></div></div>`).join('')}</section>
+ ${vis.length?`<section><h2>לראות את המשחק בעצמך</h2><p class="sub">הכול פתוח, עם התשובות וההסברים. שום דבר לא נרשם אצל ${name}, גם אם משחקים.</p>${vis.map(c=>`<a class="btn w" style="margin-top:12px;text-decoration:none" href="./#v=1&m=${c.id}${G.g=='m'?'&g=m':''}${G.mic?'&mic=1':''}">${esc(M(c.id).title)}</a>`).join('')}</section>`:''}
  <section class="n3" style="grid-template-columns:1fr"><span><b>${bal}</b>נקודות לשימוש, מכל החומרים יחד</span></section>
  ${rd.length?`<section><h2>פרסים שמחכים לך</h2>${rd.map(r=>`<div class="it"><b>${esc(r.name)}</b> · ${+r.price} נקודות<button class="btn sm" style="margin-top:8px" data-rd="${esc(r.id)}">נתתי את הפרס</button></div>`).join('')}</section>`:''}
  ${vis.length?`<h2 style="font-size:25px;padding:6px 4px 0">החומרים</h2><div class="tabs">${vis.map(c=>`<button data-t="${c.id}" class="${c.id==tab?'on':''}">${esc(M(c.id).title)}${c.state=='arch'?' (הסתיים)':''}</button>`).join('')}</div>
