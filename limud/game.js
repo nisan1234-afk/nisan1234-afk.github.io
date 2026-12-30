@@ -204,6 +204,7 @@ function shop(back){const dn=srv.redDone||{};view(`<section class="scr" style="b
  on('#x',back);on('[data-z]',e=>{const z=prizes().find(p=>p.id==e.dataset.z);if(e.dataset.sure){if(bal()<z.price)return;ev('בחירת פרס',{m:z.name,p:-z.price});W.spent+=z.price;W.red.push({id:uid(),name:z.name,price:z.price,d:today()});saveW();snd.win();confetti(150);shop(back);toast(`בחרת פרס! עכשיו {ספרי|ספר} ל${LB()}.`)}else{e.dataset.sure=1;e.textContent=gx('{בטוחה|בטוח}? ')+`זה יעלה ${z.price} נקודות`}})}
 /* ---------- התחלה ---------- */
 const stop_=(h,p)=>view(`<section class="scr home"><div class="body mid"><img src="${I('p_gift')}" width="120" style="align-self:center" alt=""><h1>${h}</h1><p class="q">${p}</p></div></section>`);
+addEventListener('hashchange',()=>location.reload());
 (async()=>{if(!ukey)return stop_('צריך קישור אישי','נכנסים למשחק מהקישור האישי שקיבלתם מההורים.');
  const h=LS.get(K('home'));if(h){srv=h.srv||{};CAT=h.CAT||[];GEN=srv.g||'f'}W=LS.get(K('wal'));dirty=new Set(LS.get(K('dirty'))||[]);L=(LS.get(K('log'))||[]).concat(L);
  try{IX=await getJ('packs/index.json')}catch(e){}
@@ -211,6 +212,8 @@ const stop_=(h,p)=>view(`<section class="scr home"><div class="body mid"><img sr
  const had=!!W;if(had)home();else view('<section class="scr home"><div class="body mid"><p class="q">טוענים את המשחק...</p></div></section>');
  try{const j=await api({action:'load'});for(const id in j.states)if(!SS[id]||j.states[id].rev>SS[id].rev){SS[id]=Object.assign(fresh(id),j.states[id]);LS.set(K(id),SS[id]);if(pk==id&&!run)S=SS[id]}else if(SS[id].rev>j.states[id].rev)dirty.add(id);
   if(!W||j.wallet.rev>W.rev)W=Object.assign(freshW(),j.wallet);LS.set(K('wal'),W);took(j);if(!pk)home();
+  // קישור ישיר לחומר אחד: #k=...&m=<חומר>
+  const go=hash.get('m');if(go&&!pk){if(CAT.some(c=>c.id==go)&&IX.packs.some(p=>p.id==go)&&!(srv.hide||[]).includes(go))open_(go);else toast('המשחק הזה עוד לא פתוח. בינתיים אפשר לבחור משחק אחר.')}
   ev('כניסה למשחק',{v:VER,m:navigator.userAgent.replace(/.*?\((.*?)\).*?((?:CriOS|Chrome|Version|SamsungBrowser)\/\d+).*/,'$1 $2').slice(0,90),say:window.speechSynthesis&&speechSynthesis.getVoices().some(v=>/^(he|iw)/.test(v.lang))?1:0})}
  catch(e){if(['no_access','no_user','not_active'].includes(e.err))return stop_('הקישור לא פעיל','אפשר לבקש מההורים קישור חדש.');if(!had)return stop_('אין חיבור כרגע','{בדקי|בדוק} שיש אינטרנט, ואז {פתחי|פתח} שוב.')}
  window.__g={mini,video,home,open_,get S(){return S},get W(){return W},get SS(){return SS},get run(){return run},get P(){return P},bal,judge,start,map,shop,station,draw}})();
