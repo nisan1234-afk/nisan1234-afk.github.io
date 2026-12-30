@@ -22,7 +22,12 @@
 ## שדות של שאלה
 `t`: open / tf / who / order (`list` שם הרשימה) · `q` · `a` תשובה מלאה · `ok` + `no[]` · `nof[]` תגובה לכל מסיח · `need[[...]]` מושגים להקלטה (אותיות סופיות כתובות רגיל) · `bad[]` · `trap[[מילים],תגובה]` · `hint[]` · `h2` רמז חזק · `got[]` · `why` הסבר
 
+## שאלות צורות (`shapes.js`)
+`build` גרירת קדקודים (`kind`, `p`, `grid:'iso'`, `live` אורכים) · `sides` (`n`) · `angle` (`want`, `base`, `from`) · `find` (`pics`, הראשון נכון, `nof`) · `part` (`want`, `shape`) · `per` (`s`, `n`, `hide`). תגובות לטעויות ב-`tips`.
+חבילה יכולה להוסיף: `theme` צבעים · `voice` הקלטות (`voice/<מפתח>.mp3`, המפתח מ-`vkey`) · `lines` משפטי דמות · `proof` בתחנה = דף במחברת.
+
 ## בדיקות
+`python3 tests/shapes.py <תיקייה>` משחק הצורות ·
 `node tests/check.test.js` · `python3 -m http.server 8123` משורש הריפו + `node tests/mock-server.js` + `python3 tests/play.py <תיקיית צילומים>` · `python3 tests/minis.py`
 
 אין כאן שמות, טלפונים או מפתחות. הם נשמרים בשרת בלבד.

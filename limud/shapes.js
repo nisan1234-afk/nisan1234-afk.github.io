@@ -74,8 +74,8 @@ function build(el,q,A){const iso=q.grid=='iso',W=320,H=iso?218:226,sx=44,sy=iso?
  sv.onpointerup=sv.onpointercancel=()=>{drag=-1;draw()};draw();
  btn(el,A.go,()=>{const k=check(q.kind,p,q.grid);if(k){show=!A.exam;draw()}A.judge({r:k?'no':'yes',tip:k?A.tip(k):''},sv.parentNode)});
  el.__set=v=>{v.forEach((z,i)=>p[i]=z);draw()}}
-function sides(el,q,A){let n=3,show=0,nb,last;const sv=board(el,'0 0 320 210','wall');
- const pt_=(m,r=78)=>reg(m,r,160,112);
+function sides(el,q,A){let n=3,show=0,nb,last;const sv=board(el,'0 0 320 200','wall');
+ const pt_=(m,r=74)=>reg(m,r,160,112);
  function draw(){const P=pt_(n);let h=`<g opacity=".5">${[[44,44],[276,44],[44,172],[276,172]].map(([x,y])=>`<polygon points="${pt(reg(q.n,30,x,y))}" fill="${WALL}" stroke="#93a8d8" stroke-width="3"/>`).join('')}</g>`+body(P,{s:1.3});if(show)h+=P.map((a,i)=>{const b=P[(i+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];return txt(m[0],m[1],i+1,18,COR2)}).join('');sv.innerHTML=h}
  const row=document.createElement('div');row.className='pm';row.innerHTML='<button aria-label="להוריד צלע">−</button><span>צלעות</span><button aria-label="להוסיף צלע">+</button>';el.append(row);const[mi,,pl]=row.children;const mv=d=>()=>{n=Math.max(3,Math.min(8,n+d));show=0;A.snd.tap();draw()};mi.onclick=mv(-1);pl.onclick=mv(1);draw();
  btn(el,A.go,()=>{const k=n==q.n?'':n<q.n?'few':'many';if(k){show=!A.exam;draw()}A.judge({r:k?'no':'yes',tip:k?A.tip(k):''},sv.parentNode)});el.__set=v=>{n=v;draw()}}
@@ -91,15 +91,15 @@ function part(el,q,A){const sv=board(el,'0 0 320 230','wall'),P=q.shape=='tri'?[
  sv.onclick=e=>{const m=pos(sv,e);let w='in',k=-1;P.forEach((v,i)=>{const b=P[(i+1)%n],L=Math.hypot(b[0]-v[0],b[1]-v[1]),t=((m[0]-v[0])*(b[0]-v[0])+(m[1]-v[1])*(b[1]-v[1]))/L/L,ds=Math.abs(crs(v,b,m))/L;if(t>.1&&t<.9&&ds<17&&w=='in'){w='side';k=i}});
   P.forEach((v,i)=>{const d=Math.hypot(m[0]-v[0],m[1]-v[1]);if(d<13){w='vertex';k=i}else if(d<40&&w!='vertex'){const to=(m[0]-v[0])*(c[0]-v[0])+(m[1]-v[1])*(c[1]-v[1]);const cs=to/d/Math.hypot(c[0]-v[0],c[1]-v[1]);if(cs>.8){w='angle';k=i}}});
   if(w=='in'&&Math.hypot(m[0]-c[0],m[1]-c[1])>130)return;const ok=w==q.want;if(ok)draw(w,k);A.judge({r:ok?'yes':'no',tip:ok?'':A.tip({vertex:'ptV',side:'ptS',angle:'ptA',in:'ptIn'}[w])},sv.parentNode)};el.__hit=w=>{const v=P[0],b=P[1],m=w=='side'?[(v[0]+b[0])/2,(v[1]+b[1])/2]:w=='vertex'?v:[v[0],v[1]+24],s=sv.createSVGPoint();s.x=m[0];s.y=m[1];const z=s.matrixTransform(sv.getScreenCTM());return[z.x,z.y]}}
-function perPts(s,w=250,h=128,cx=160,cy=84){return s.length==3?fit(bySides(...s),w,h,cx,cy):fit([[0,0],[s[0],0],[s[0],s[1]],[0,s[1]]],w,h,cx,cy)}
-function per(el,q,A){const s=q.s,n=s.length,P=perPts(s),c=cen(P),sv=board(el,'0 0 320 168','wall');let v='',u='';
+function perPts(s,w=246,h=110,cx=160,cy=78){return s.length==3?fit(bySides(...s),w,h,cx,cy):fit([[0,0],[s[0],0],[s[0],s[1]],[0,s[1]]],w,h,cx,cy)}
+function per(el,q,A){const s=q.s,n=s.length,P=perPts(s),c=cen(P),sv=board(el,'0 0 320 156','wall');let v='',u='';
  // צלע i מחברת קדקוד i לקדקוד i+1. hide: כמה צלעות לא רשומות
  const lab=P.map((a,i)=>{if(q.hide&&i>=n-q.hide)return'';const b=P[(i+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],d=Math.hypot(m[0]-c[0],m[1]-c[1]);return txt(m[0]+(m[0]-c[0])/d*15,m[1]+(m[1]-c[1])/d*13,s[i],19)}).join('');
  const L=P.reduce((t,a,i)=>t+Math.hypot(P[(i+1)%n][0]-a[0],P[(i+1)%n][1]-a[1]),0);
  const draw=w=>sv.innerHTML=`<polygon points="${pt(P)}" fill="${WALL}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>${`<g transform="translate(${r1(c[0]-22)} ${r1(c[1]-26)}) scale(.37)">${kash({sad:w})}</g>`}${w?`<polygon class="rope" points="${pt(P)}" fill="none" stroke="${GOLD2}" stroke-width="8" stroke-linejoin="round" style="stroke-dasharray:${r1(L)};--l:${r1(L)}"/>`:''}${lab}`;draw();
  const b=document.createElement('div');b.className='kp';b.innerHTML=`<div class="scr2"><bdi class="v" dir="ltr">?</bdi><span class="u"></span></div><div class="un"><button data-u="cm">ס״מ</button><button data-u="deg">מעלות</button></div><div class="ks">${[1,2,3,4,5,6,7,8,9,'⌫',0].map(k=>`<button data-k="${k}" ${k=='⌫'?'aria-label="מחיקה"':''}>${k}</button>`).join('')}</div>`;el.append(b);const V=b.querySelector('.v'),U=b.querySelector('.u');
  b.querySelectorAll('[data-k]').forEach(k=>k.onclick=()=>{A.snd.tap();const z=k.dataset.k;v=z=='⌫'?v.slice(0,-1):v.length<3?v+z:v;V.textContent=v||'?'});b.querySelectorAll('[data-u]').forEach(k=>k.onclick=()=>{A.snd.tap();u=k.dataset.u;b.querySelectorAll('[data-u]').forEach(z=>z.classList.toggle('on',z==k));U.textContent=k.textContent});
- const g=btn(b.querySelector('.ks'),A.ok,()=>{if(!v)return;const k=perTip(q,+v)||(u=='cm'?'':u?'unitDeg':'unit');if(!k)draw(1);A.judge({r:k?/^unit/.test(k)?'part':'no':'yes',tip:k?A.tip(k):''},sv.parentNode)})}
+ const g=btn(b.querySelector('.ks'),A.ok,()=>{if(!v)return;const k=perTip(q,+v)||(u=='cm'?'':u?'unitDeg':'unit');if(!k)draw(1);else if(!/^unit/.test(k)){v='';V.textContent='?'}A.judge({r:k?/^unit/.test(k)?'part':'no':'yes',tip:k?A.tip(k):''},sv.parentNode)})}
 g.Shapes={types:{build,sides,angle,find,part,per},fig,svg,nk,kash,body,face,hat,glass,reg,fit,bySides,perPts,angSvg,arc,arm,cen,txt,check,angK,perTip,FIG,C:{INK,GOLD,GOLD2,COR,COR2,PUR,WALL}};
 if(typeof module!='undefined')module.exports=g.Shapes;
 })(typeof window!='undefined'?window:globalThis);
