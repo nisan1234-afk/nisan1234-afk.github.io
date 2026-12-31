@@ -18,6 +18,8 @@ async def main():
         api({'action':'admin.status','key':'adm','user':k['user'],'status':'on'});h=await page('hore.html#p='+k['link'])
         code=re.sub(r'\D','',await h.inner_text('.cod'));await h.click('details:has(#qr) summary');await h.locator('.cod').scroll_into_view_if_needed();await h.screenshot(path=O+'s_hore.png');print('ברקוד',await h.locator('#qr svg').count(),'קוד קבוע',code==api({'action':'load','user':pp[0],'key':pp[1]})['code'])
         g=await page('');await g.screenshot(path=O+'s_code.png');await g.fill('#ci','1234 5678');await g.click('#cf .btn');await g.wait_for_timeout(500);print('קוד שגוי:',await g.inner_text('#ce'));await g.fill('#ci',code[:4]+' '+code[4:]);await g.click('#cf .btn');await g.wait_for_selector('.pk');print('נכנס:',await g.inner_text('.top h2'))
+        d=await page('#k=utest01.kk');await d.wait_for_selector('.pk');await d.click('#sw');await d.screenshot(path=O+'s_sw.png');await d.fill('#ci',code);await d.click('#cf .btn');await d.wait_for_function("document.querySelector('.top h2')?.innerText.includes('יותם')");print('החלפת ילד: תקין')
+        d=await page('#k=nobody1.x');await d.wait_for_selector('#ci');print('קישור לא פעיל מציע קוד: תקין')
         await g.click('[data-id=tzurot]');await g.click('.node >> nth=0');await g.click('#g')
         for ok in (1,1,0,1):
             await g.evaluate("r=>__g.judge({r})",'yes' if ok else 'no')

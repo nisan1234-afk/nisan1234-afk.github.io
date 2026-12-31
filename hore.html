@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl" class="pg-"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css?v=12">
+<html lang="he" dir="rtl" class="pg-"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="game.css?v=13">
 <title>דף ההורה</title></head><body class="pg-"><main id="m"><section>טוען...</section></main><div id="toast" role="status"></div>
-<script src="config.js?v=12"></script><script src="common.js?v=12"></script><script src="qrcode.js?v=12"></script><script>
+<script src="config.js?v=13"></script><script src="common.js?v=13"></script><script src="qrcode.js?v=13"></script><script>
 const $=s=>document.querySelector(s);let who=new URLSearchParams(location.hash.slice(1)).get('p');if(who)LS.set('mz:par2',who);else who=LS.get('mz:par2')||'';
 const [user,key]=(who+'.').split('.'),api=o=>post({user,key,...o});let IX,J,G,W,SS,P={},tab='';
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(tt);tt=setTimeout(()=>e.className='',2600)};
