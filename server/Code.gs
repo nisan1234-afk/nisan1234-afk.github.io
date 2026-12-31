@@ -5,6 +5,7 @@
  *   auth:<u>       מפתחות {kid,par}          prof:<u>  הרשמה ומצב {status: pending|on|off}
  *   par:<u>        הגדרות ההורה              wal:<u>   ארנק הנקודות, משותף לכל החומרים
  *   kid:<u>:<pack> התקדמות, נפרד לכל חומר    log:<u>:n יומן
+ *   code:<8 ספרות> קוד כניסה קצר לילד בלי טלפון, מצביע ל-u
  *   cls:<c>        כיתה וקוד הזמנה           cat:<c>   מצב כל חומר {state: live|arch|draft, exam}
  */
 var SP_ = PropertiesService.getScriptProperties(), UP_ = PropertiesService.getUserProperties();
@@ -21,7 +22,7 @@ function doGet() { return out_({ ok: true, app: 'limud' }); }
 function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents), a = String(b.action || '');
-    if (a === 'load' || a === 'log' || a === 'admin.load' || a === 'class') return out_(route_(a, b));
+    if (a === 'load' || a === 'log' || a === 'admin.load' || a === 'class' || a === 'code') return out_(route_(a, b));
     var lock = LockService.getScriptLock(); lock.waitLock(15000);
     try { return out_(route_(a, b)); } finally { lock.releaseLock(); }
   } catch (x) { return out_({ ok: false, err: String(x && x.message || x).slice(0, 120) }); }
@@ -29,6 +30,7 @@ function doPost(e) {
 function route_(a, b) {
   if (a === 'class') { var c0 = class_(b.code); return c0 ? { ok: true, name: c0.name, open: c0.open, host: c0.host } : { ok: false, err: 'bad_code' }; }
   if (a === 'join') return join_(b);
+  if (a === 'code') return byCode_(b.code);
   if (a.indexOf('admin.') === 0) { var k = SP_.getProperty('admin'); if (!k || b.key !== k) throw 'no_access'; return admin_(a.slice(6), b); }
   var u = String(b.user || ''); if (!/^[a-z0-9]{3,20}$/.test(u)) throw 'bad_request';
   var au = get_('auth:' + u); if (!au) throw 'no_user';
@@ -59,7 +61,7 @@ function load_(u, pr, b, par) {
   ids.forEach(function (id) { var s = get_('kid:' + u + ':' + id); if (s) st[id] = s; });
   var o = { ok: true, parent: p, catalog: cat, states: st, wallet: wallet_(u, ids) };
   if (b.pack && /^[a-z0-9-]{2,40}$/.test(b.pack)) o.state = get_('kid:' + u + ':' + b.pack);
-  if (par) { o.kid = u + '.' + get_('auth:' + u).kid; o.owner = !!pr.owner; o.parentName = pr.parent || ''; }
+  if (par) { o.code = kidCode_(u); o.kid = u + '.' + get_('auth:' + u).kid; o.owner = !!pr.owner; o.parentName = pr.parent || ''; }
   return o;
 }
 function save_(u, pr, b) {
@@ -82,7 +84,20 @@ function parent_(u, p) {
     grants: (p.grants || []).slice(-60), denied: (p.denied || []).slice(-40), redDone: p.redDone || {} };
   put_('par:' + u, c); return c;
 }
+/* קוד כניסה קצר: מקלידים אותו באתר בכל מכשיר. ניחושים נחסמים אחרי 40 טעויות ב-10 דקות */
+function kidCode_(u) {
+  var a = get_('auth:' + u); if (a.code) return a.code;
+  var c; do { c = String(parseInt(key_(12), 16) % 90000000 + 10000000); } while (get_('code:' + c));
+  put_('code:' + c, { userId: u }); a.code = c; put_('auth:' + u, a); return c;
+}
+function byCode_(c) {
+  c = String(c || '').replace(/\D/g, ''); var C = CacheService.getScriptCache(), n = +(C.get('badcode') || 0); if (n >= 40) throw 'wait';
+  var x = /^\d{8}$/.test(c) && get_('code:' + c); if (!x) { C.put('badcode', String(n + 1), 600); throw 'bad_code'; }
+  var pr = get_('prof:' + x.userId); if (!pr || pr.status !== 'on') throw 'not_active';
+  return { ok: true, kid: x.userId + '.' + get_('auth:' + x.userId).kid };
+}
 function remove_(u) {
+  var ac = get_('auth:' + u); if (ac && ac.code) SP_.deleteProperty('code:' + ac.code);
   [SP_, UP_].forEach(function (s) { s.getKeys().forEach(function (k) { var x = k.split(':'); if (x[1] === u && /^(auth|prof|par|wal|kid|log|logm)$/.test(x[0])) s.deleteProperty(k); }); });
 }
 /* ---------- הרשמה ---------- */
@@ -90,19 +105,21 @@ function class_(code) {
   code = String(code || '').toLowerCase(); if (!/^[a-z0-9]{4,12}$/.test(code)) return null;
   var ks = SP_.getKeys(); for (var i = 0; i < ks.length; i++) if (ks[i].indexOf('cls:') === 0) { var c = get_(ks[i]); if (c.code === code) return c; } return null;
 }
+// הנייד של בעל הכיתה, לכפתור "נרשמתי" בוואטסאפ. נמסר רק למי שהשלים הרשמה
+function tell_(c) { var o = profs_().filter(function (p) { return p.cls === c.id && p.owner; })[0]; return o ? phone_((get_('par:' + o.userId) || {}).phone) : ''; }
 function profs_() { return SP_.getKeys().filter(function (k) { return k.indexOf('prof:') === 0; }).map(function (k) { return get_(k); }); }
 function join_(b) {
   var c = class_(b.code); if (!c) throw 'bad_code'; if (!c.open) throw 'closed';
   var ph = phone_(b.phone), parent = str_(b.parent, 30), child = str_(b.child, 20);
   if (!ph) throw 'bad_phone'; if (parent.length < 2 || child.length < 2) throw 'bad_name'; if (!b.consent) throw 'no_consent';
   var all = profs_().filter(function (p) { return p.cls === c.id; });
-  if (all.some(function (p) { return p.phone === ph && p.child === child; })) return { ok: true, again: true };
+  if (all.some(function (p) { return p.phone === ph && p.child === child; })) return { ok: true, again: true, tell: tell_(c) };
   if (all.length >= MAX_KIDS_) throw 'full';
   var u = 'u' + key_(8);
   put_('auth:' + u, { userId: u, kid: key_(20), par: key_(20) });
   put_('prof:' + u, { userId: u, orgId: c.orgId, cls: c.id, status: 'pending', parent: parent, child: child, phone: ph, t: Date.now(), consent: today_() });
   put_('par:' + u, { userId: u, mic: false, name: child, phone: ph, g: b.g === 'm' ? 'm' : 'f', label: b.label === 'אמא' ? 'אמא' : 'אבא', video: '', prizes: [], hide: [], grants: [], denied: [], redDone: {} });
-  return { ok: true };
+  return { ok: true, tell: tell_(c) };
 }
 /* ---------- ניהול ---------- */
 function admin_(a, b) {
@@ -112,7 +129,7 @@ function admin_(a, b) {
     for (k in A) if (k.indexOf('prof:') === 0) {
       var p = J(k), u = p.userId, w = {}; if (p.cls !== c.id) continue;
       // למנהל מוחזר סיכום בלבד, בלי תשובות
-      for (var q in A) if (q.indexOf('kid:' + u + ':') === 0) { var s = JSON.parse(A[q]), n = 0; for (var i in s.q) if (s.q[i].r >= 2) n++; w[q.split(':')[2]] = { known: n, exam: s.exam ? s.exam.best : null, pts: s.pts }; }
+      for (var q in A) if (q.indexOf('kid:' + u + ':') === 0) { var s = JSON.parse(A[q]), n = 0; for (var i in s.q) if (s.q[i].r >= 2) n++; w[q.split(':')[2]] = { known: n, exam: s.exam ? s.exam.best : null, pts: s.pts, st: Object.keys(s.st || {}).length, ms: s.ms || null }; }
       kids.push({ user: u, status: p.status, owner: !!p.owner, parent: p.parent, child: p.child, phone: p.phone, t: p.t, seen: p.seen || 0, packs: w, link: u + '.' + J('auth:' + u).par });
     }
     return { ok: true, cls: c, cat: J('cat:' + c.id) || {}, kids: kids, faults: J('faults') || [], used: used };

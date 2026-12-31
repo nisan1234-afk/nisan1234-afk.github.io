@@ -24,7 +24,7 @@ const bundle=()=>({action:'save',states:Object.fromEntries([...dirty].filter(d=>
 async function push(){if(VIEW)return;if(saving)return later(1500);saving=true;const out=L.slice(0,60),b=bundle(),rv={};[...dirty].forEach(d=>rv[d]=(d=='w'?W:SS[d]||{}).rev);
  try{const j=await api({...b,log:out});fails=0;for(const d in rv)if((d=='w'?W:SS[d]||{}).rev===rv[d])dirty.delete(d);DB.set(K('dirty'),[...dirty]);if(j.logged){L=L.slice(out.length);DB.set(K('log'),L)}if(L.length||dirty.size)later(4000);took(j)}
  catch(e){fails++;ev('שמירה נכשלה',{m:String(e&&(e.err||e.message)||e).slice(0,80)});if(fails<6)later(8000*fails)}saving=false}
-addEventListener('visibilitychange',()=>{if(!VIEW&&document.visibilityState=='hidden'&&W&&ukey&&dirty.size)navigator.sendBeacon(CFG.api,JSON.stringify({user,key:ukey,...bundle()}))});
+addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')flushT();if(!VIEW&&document.visibilityState=='hidden'&&W&&ukey&&dirty.size)navigator.sendBeacon(CFG.api,JSON.stringify({user,key:ukey,...bundle()}))});
 /* מה שהגיע מהשרת: הגדרות ההורה, רשימת החומרים ומתנות */
 function took(j){if(j.parent){srv=j.parent;GEN=srv.g||'f'}if(j.catalog)CAT=j.catalog;DB.set(K('home'),{srv,CAT});merge()}
 function merge(){let ch=false;for(const a of srv.grants||[])if(!W.applied.includes(a.id)){W.applied.push(a.id);W.gift+=+a.pts||0;ch=true;const st=a.q&&SS[a.pack||'shemot-vaera'];if(st){markIn(st,a.q,true);st.rev++;DB.set(K(st.pack),st);dirty.add(st.pack)}ev('מתנה מההורה',{p:+a.pts});toast(a.q?`התשובה שלך אושרה! עוד ${a.pts} נקודות`:`מתנה מ${LB()}: ${a.pts} נקודות`)}if(ch){saveW();upChip()}}
@@ -36,6 +36,13 @@ function award(id,n){const q=S.q[id]=S.q[id]||{r:0,w:0};const rp=P.points.repeat
  // פעם ראשונה ביום: ניקוד מלא. אחר כך ניקוד חזרה, עד תקרה יומית לשאלה
  if(q.d!==today()){q.d=today();q.n=1}else{if((q.n||1)>=rp.max)return 0;q.n=(q.n||1)+1;n=n>P.points.second?rp.full:rp.help}
  S.pts+=n;return n}
+/* ---------- מדדים: זמן פעיל ואחוז הצלחה, לכל חומר ולכל יום. דקה בלי נגיעה לא נספרת ---------- */
+let act=Date.now(),tk0=0;['pointerdown','keydown','touchmove'].forEach(e=>addEventListener(e,()=>act=Date.now(),{passive:true}));
+const msOf=()=>{const m=S.ms=S.ms||{sec:0,n:0,ok:0,d:{}},k=today();if(!m.d[k]){m.d[k]=[0,0,0];Object.keys(m.d).sort().slice(0,-14).forEach(x=>delete m.d[x])}return[m,m.d[k]]};
+const busy=()=>{const v=document.querySelector('.vid video');return v&&!v.paused||Date.now()-act<60000};
+setInterval(()=>{if(VIEW||!S||document.visibilityState!='visible'||!busy())return;const[m,d]=msOf();m.sec+=5;d[0]+=5;tk0=1},5000);
+function flushT(){if(!tk0||!S)return;tk0=0;S.rev++;SS[pk]=S;DB.set(K(pk),S);dirty.add(pk);DB.set(K('dirty'),[...dirty])}
+const count=ok=>{const[m,d]=msOf();m.n++;d[1]++;if(ok){m.ok++;d[2]++}};
 /* ---------- קול, צלילים וקונפטי ---------- */
 let AC;function tone(ns){try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.resume();ns.forEach(([f,t,d=.18,v=.16])=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.05)})}catch(e){}}
 const snd={ok:()=>tone([[523,0],[659,.09],[784,.18,.3]]),no:()=>tone([[300,0,.2,.1],[250,.14,.25,.1]]),tap:()=>tone([[600,0,.06,.07]]),win:()=>tone([[523,0],[659,.12],[784,.24],[1047,.36,.5],[784,.5],[1047,.62,.7]])};
@@ -60,7 +67,7 @@ const theme=t=>{const s=document.documentElement.style;for(const k of ['--teal',
 // סדר החומרים: קודם המבחן הקרוב ביותר, ואז מה שעלה אחרון
 const daysTo=d=>d?Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
 const byNeed=(a,b)=>{const x=daysTo(a.exam),y=daysTo(b.exam);return(x==null)-(y==null)||(x==null?0:x-y)||String(b.m.added||'').localeCompare(String(a.m.added||''))};
-function home(){hush();theme();pk='';P=S=null;run=null;const hid=srv.hide||[],l=CAT.map(c=>({...c,m:IX.packs.find(p=>p.id==c.id)})).filter(c=>c.m&&!hid.includes(c.id)),live=l.filter(c=>c.state=='live').sort(byNeed),old=l.filter(c=>c.state=='arch');
+function home(){hush();if(S&&tk0){flushT();later(300)}theme();pk='';P=S=null;run=null;const hid=srv.hide||[],l=CAT.map(c=>({...c,m:IX.packs.find(p=>p.id==c.id)})).filter(c=>c.m&&!hid.includes(c.id)),live=l.filter(c=>c.state=='live').sort(byNeed),old=l.filter(c=>c.state=='arch');
  // הראשון ברשימה גדול, השאר כפתורים קטנים. סיימנו = המבחן עבר
  const card=(c,big)=>{const s=SS[c.id],kn=s?Object.values(s.q).filter(q=>q.r>=2).length:0,sn=snapOf(c.id),n=daysTo(c.exam),ex=c.state=='live'&&n!=null&&n>=0?(n==0?'המבחן היום!':n==1?'המבחן מחר!':n==2?'המבחן בעוד יומיים':n<=14?`המבחן בעוד ${n} ימים`:`המבחן ב${dHe(c.exam)}`):'',nw=!(s&&s.round);return `<div class="pk ${c.state} ${big?'big':'sml'}"><button class="pkm" data-id="${c.id}"><span class="cv"><img src="${pkI(c.id,c.m.cover)}" alt=""><em>${esc(c.m.subject)}</em>${nw&&c.state=='live'?'<i class="nw">חדש</i>':''}</span><span class="tx">${ex?`<small class="dt ${n<=3?'soon':''}">${ex}</small>`:''}<b>${esc(c.m.title)}</b>${big?`<small>${esc(c.m.subtitle)}</small>`:''}<span class="pg"><i style="width:${kn/c.m.count*100}%"></i></span><small>${nw?(big?'אפשר להתחיל':''):`${big?`{יודעת|יודע} ${kn} מתוך ${c.m.count}`:`${kn} מתוך ${c.m.count}`}${s.exam?` · ציון ${s.exam.best}`:''}`}</small></span></button>${sn?`<button class="btn t" data-rs="${c.id}">${big?'להמשיך מאיפה שהפסקת':'להמשיך'}</button>`:''}</div>`};
  view(`<section class="scr home"><div class="top"><h2>${srv.name?`שלום ${esc(srv.name)}!`:'שלום!'}</h2>${chip()}</div><div class="body"><h1>${live.length>1?'במה מתאמנים היום?':'החומרים שלי'}</h1>${live.length?card(live[0],1):'<p class="q">אין כרגע חומר פתוח. כשיהיה חומר חדש, הוא יופיע כאן.</p>'}${live.length>1?`<div class="pks">${live.slice(1).map(c=>card(c)).join('')}</div>`:''}${old.length?`<details class="old"><summary>חומרים שסיימנו (${old.length})</summary><div class="pks">${old.map(c=>card(c)).join('')}</div></details>`:''}</div><div class="dock one"><button class="btn" id="sh"><img src="${I('p_gift')}" alt="">הפרסים שלי</button></div></section>`);
@@ -111,7 +118,7 @@ const ttl={open:'שאלה',tf:'נכון או לא נכון?',order:'לפי הס�
 function draw(mode){const q=run.q,b=$('#bd');let h=lead(ttl[q.t]);h+=q.t=='who'?`<div class="bub">"${q.q}"</div>`:`<p class="q">${q.q}</p>`;
  if(q.t=='tf')h+=`<div class="tf"><button class="btn t" data-v="1">נָכוֹן</button><button class="btn" data-v="0">לֹא נָכוֹן</button></div>`;
  else if(Shapes.types[q.t])h+='<div id="sb"></div>';
- else if(mic_()&&mode!='choice')h+=`<button class="mic" id="mic" aria-label="לענות בקול">${mic}</button><p class="heard" id="hd"></p><p class="cap" id="cp">${q.t=='who'?'{לחצי ואמרי|לחץ ואמור}: מי אמר, ולמי':q.t=='order'?q.say:'{לחצי וענֵי|לחץ וענה} בקול'} ${pl(P.points.voice)}</p><button class="link" id="ch">${q.t=='order'?'לסדר עם האצבע':'לבחור תשובה'} ${pl(P.points.choice)}</button>`;
+ else if(mic_()&&mode!='choice')h+=`<button class="mic" id="mic" aria-label="לענות בקול">${mic}</button><p class="heard" id="hd"></p><p class="cap" id="cp">${q.t=='who'?'{לחצי ואמרי|לחץ ואמור}: מי אמר, ולמי':q.t=='order'?q.say:'{לחצי וענֵי|לחץ וענה} בקול'} ${pl(P.points.voice)}</p><button class="btn w" id="ch">${q.t=='order'?'לסדר עם האצבע':'לבחור תשובה בלי לדבר'} ${pl(P.points.choice)}</button>`;
  else h+=choices(q);
  if(q.pic)h=h.replace('<div class="tf">',`<div class="tpic">${q.pic=='sq45'?Shapes.svg(Shapes.body(Shapes.FIG.sq45.map(([x,y])=>[x,y+12]),{s:.8}),'0 -14 100 126'):Shapes.svg(Shapes.fig(q.pic))}</div><div class="tf">`);b.innerHTML=gx(h);b.scrollTop=0;
  app.firstElementChild.classList.toggle('low',/^(per|sides)$/.test(q.t));
@@ -160,11 +167,11 @@ function gate(b,t){if(VIEW)return void teach(t);const tx=b.textContent,t0=Date.n
 const praise=['מצוין!','איזה יופי!','נכון מאוד!','כל הכבוד!','ידעת!'];
 const full=q=>q.t=='who'?`${P.people[q.from].n} אֶל ${P.people[q.to].n}${q.note?` (${q.note})`:''}`:q.a;
 function judge(x,el){const q=run.q,id=run.id,re=run.seen[id];
- if(x.r=='yes'){const n=run.tries>1?(P.points.third||2):run.tries||re?P.points.second:P.points[run.how];if(!run.tries&&!re){mark(id,true);run.first++}const g=award(id,n);run.pts+=g;run.ok++;ev('נכון',{q:id,how:run.how,try:run.tries+1,said:run.how=='voice'?run.said.slice(0,120):undefined,p:g,ex:run.exam?1:undefined});save();snd.ok();confetti();const cn=app.querySelector('.chip .n');if(cn)cn.textContent=bal();
+ if(x.r=='yes'){const n=run.tries>1?(P.points.third||2):run.tries||re?P.points.second:P.points[run.how];if(!run.tries&&!re){mark(id,true);run.first++}if(!run.tries&&!re)count(1);const g=award(id,n);run.pts+=g;run.ok++;ev('נכון',{q:id,how:run.how,try:run.tries+1,said:run.how=='voice'?run.said.slice(0,120):undefined,p:g,ex:run.exam?1:undefined});save();snd.ok();confetti();const cn=app.querySelector('.chip .n');if(cn)cn.textContent=bal();
   const tk=app.querySelector('.tk');if(tk)tk.style.right=`calc(34px + (100% - 128px)*${run.ok/run.total})`;
   const pr=P.lines?P.lines[GEN=='m'?'praiseM':'praise'][Math.random()*5|0]:praise[Math.random()*5|0],hid=!run.exam&&/^(build|sides)$/.test(q.t);
   const d=sheet('',`${hid?hideScene(q):nkA()}<h2>${pr}</h2><p class="ans">${full(q)}</p>${run.exam?'':`<p>${q.why}</p>`}${g?`<div class="pts"><img src="${I('p_coin')}" alt=""><bdi dir="ltr">+${g}</bdi></div>`:'<p class="sub">את השאלה הזאת כבר תרגלת הרבה היום. מחר היא שוב תיתן נקודות.</p>'}<button class="btn t" id="nx">הלאה</button>`);d.querySelector('#nx').onclick=next;if(!run.exam)teach(P.voice?[pr,full(q),q.why]:q.why);return}
- snd.no();if(el)el.classList.add('shake');run.tries++;
+ snd.no();if(el)el.classList.add('shake');if(!run.tries&&!re)count(0);run.tries++;
  ev(x.r=='part'?'חלקי':'טעות',{q:id,how:run.how,try:run.tries,said:run.how=='voice'?run.said.slice(0,120):undefined,pick:el?(el.dataset.o||el.dataset.k||el.dataset.p||'').slice(0,60)||undefined:undefined,ex:run.exam?1:undefined});
  const voice=run.how=='voice',said=voice?`<p class="sub">שמעתי: "${esc(run.said)}"</p>${VIEW?'':'<button class="link" id="dad">אבא, תבדוק</button>'}`:'';
  const half=run.exam&&x.r=='part'&&run.tries<2;
@@ -219,11 +226,14 @@ function vans(){hush();app.querySelectorAll('.sheet').forEach(e=>e.remove());con
 function vminis(){run=null;view(`<section class="scr" style="background:var(--sand)"><div class="top"><button class="round" id="x" aria-label="חזרה">✕</button><h2>המשחקים הקטנים</h2><span></span></div><div class="body">${Object.entries(P.minis).map(([k,m])=>`<button class="btn w" data-mi="${k}">${m.name}</button>`).join('')}</div></section>`);on('#x',map);on('[data-mi]',e=>{snd.tap();run={only:1,s:P.stations[0],pts:0};mini(e.dataset.mi)})}
 /* ---------- התחלה ---------- */
 const stop_=(h,p)=>view(`<section class="scr home"><div class="body mid"><img src="${I('p_gift')}" width="120" style="align-self:center" alt=""><h1>${h}</h1><p class="q">${p}</p></div></section>`);
+/* כניסה עם קוד קצר, לילד בלי טלפון: מקלידים 8 ספרות מדף ההורה */
+function codeIn(){stop_('שלום!','כדי להיכנס, מקלידים את הקוד שההורים קיבלו, או פותחים את הקישור האישי.');$('.body').insertAdjacentHTML('beforeend','<form id="cf"><input id="ci" class="codei" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="0000 0000" aria-label="קוד כניסה"><p class="err" id="ce" role="alert"></p><button class="btn">להיכנס</button></form>');
+ $('#cf').onsubmit=async e=>{e.preventDefault();const b=$('#cf .btn'),c=$('#ci').value.replace(/\D/g,'');if(c.length!=8)return void($('#ce').textContent='צריך 8 ספרות.');b.disabled=true;try{const j=await post({action:'code',code:c});location.hash='k='+j.kid}catch(x){b.disabled=false;$('#ce').textContent={bad_code:'הקוד לא נכון. כדאי לבדוק שוב.',wait:'היו הרבה ניסיונות. אפשר לנסות שוב בעוד כמה דקות.',not_active:'הקוד עוד לא פעיל. אפשר לפנות להורים.'}[x.err]||'אין חיבור כרגע. אפשר לנסות שוב.'}}}
 addEventListener('hashchange',()=>location.reload());
 const expose=()=>window.__g={mini,video,home,open_,get S(){return S},get W(){return W},get SS(){return SS},get run(){return run},get P(){return P},bal,judge,start,map,shop,station,draw};
 (async()=>{if(VIEW){try{IX=await getJ('packs/index.json')}catch(e){W=freshW();return stop_('אין חיבור כרגע','אפשר לרענן את הדף בעוד רגע.')}
   W=freshW();GEN=hash.get('g')=='m'?'m':'f';srv={g:GEN,mic:hash.has('mic'),prizes:IX.prizes||[]};CAT=IX.packs.map(p=>({id:p.id,state:'live',exam:''}));expose();const m=hash.get('m');return CAT.some(c=>c.id==m)?open_(m):home()}
- if(!ukey)return stop_('צריך קישור אישי','נכנסים למשחק מהקישור האישי שקיבלתם מההורים.');
+ if(!ukey)return codeIn();
  const h=DB.get(K('home'));if(h){srv=h.srv||{};CAT=h.CAT||[];GEN=srv.g||'f'}W=DB.get(K('wal'));dirty=new Set(DB.get(K('dirty'))||[]);L=(DB.get(K('log'))||[]).concat(L);
  try{IX=await getJ('packs/index.json')}catch(e){}
  for(const p of IX.packs){const s=DB.get(K(p.id));if(s)SS[p.id]=Object.assign(fresh(p.id),s)}

@@ -137,3 +137,8 @@ video{width:100%;height:100%;background:#000;object-fit:contain}
 
 /* מצב צפייה להורה */
 #vb{height:calc(50px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;max-width:480px;margin:auto;display:flex;align-items:center;gap:8px;background:#3b2a1f;color:#fff;font-size:17px;font-weight:600}#vb span{flex:1;text-align:center}#vb button{flex:1;min-height:38px;border-radius:12px;background:#ffffff26;font-size:17px;font-weight:600;color:#fff;white-space:nowrap}#vb #vx{flex:0 0 72px;background:none;border:2px solid #ffffff66}#vb #va{background:var(--gold);color:#3b2a1f}#vb button:disabled{opacity:.4}.vw #app{height:calc(100dvh - 50px - env(safe-area-inset-top))}.sheet summary{font-weight:700;font-size:19px;padding:6px 0;cursor:pointer}.sheet details p{margin:6px 0}
+
+/* מדדים וקוד כניסה */
+.wk7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:104px;margin-top:10px}.wk7 span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:15px;color:var(--soft);height:100%}.wk7 em{font-style:normal;font-weight:600;color:var(--ink);line-height:1.2}.wk7 i{display:block;width:100%;max-width:26px;background:var(--teal);border-radius:6px 6px 2px 2px;margin:2px 0}
+.codei{width:100%;font:700 34px/1.2 Read;text-align:center;letter-spacing:3px;padding:12px;border:3px solid var(--line);border-radius:18px;background:#fff;color:var(--ink)}#cf{display:flex;flex-direction:column;gap:12px}#cf .err{margin:0;color:var(--coral2);font-weight:600;min-height:28px}
+.qr{display:block;width:200px;margin:12px auto;background:#fff;padding:10px;border-radius:14px}.qr svg{display:block;width:100%;height:auto}.cod{font:800 34px/1.2 Play,Read;text-align:center;letter-spacing:3px;margin:6px 0}
