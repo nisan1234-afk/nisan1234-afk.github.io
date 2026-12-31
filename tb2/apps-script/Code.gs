@@ -12,8 +12,8 @@
  *  - עמוד המורה פתוח רק לבעל/ת הסקריפט, ולמיילים נוספים שרשומים ב-Script Properties תחת teachers
  *    (מופרדים בפסיק).
  *
- *  - בוט עזרה (action = ask): התלמיד/ה שואל/ת בכתב או בהקלטה קולית, אפשר עם צילום מסך, ו-Gemini עונה עם קישור לשלב במדריך.
- *    צריך מפתח Gemini ב-Script Properties תחת gemini_key. ר' "בוט העזרה" בסוף הקובץ.
+ *  - בוט עזרה (action = ask): התלמיד/ה שואל/ת בכתב, אפשר עם צילום מסך, והבינה עונה עם קישור לשלב במדריך.
+ *    עונה קלוד, דרך "ברזי הבינה" (ai.nisanm.com). gateOff מחזיר מיד לג'מיני. ר' "בוט העזרה" ו"ברזי הבינה" בסוף הקובץ.
  *
  * התקנה: ר' tb/apps-script/README.md (העתקה של הקובץ הזה, הרצה אחת של setup, ופריסה).
  * הכול נוצר אוטומטית בדרייב של מי שמריץ את הסקריפט. אין צורך לערוך כלום בקובץ.
@@ -550,13 +550,11 @@ function json_(obj) {
 
 // ========== בוט העזרה ==========
 // Script Properties:
-//   gemini_key   — מפתח מ-Google AI Studio (חובה)
-//   gemini_model — לא חובה. ברירת מחדל: gemini-flash-latest (תמיד הגרסה העדכנית של Flash)
+//   AI_GATEWAY_URL, AI_GATEWAY_KEY — החיבור לקלוד דרך "ברזי הבינה". נוצרים ב-gateSetup וב-gateTurnOn (בסוף הקובץ), לא ביד.
+//   gemini_key   — מפתח מ-Google AI Studio. בשימוש רק כשהשער כבוי (gateOff)
+//   gemini_model — לא חובה, רק כשהשער כבוי. ברירת מחדל: gemini-flash-latest
 //   bot_daily    — לא חובה. כמה שאלות לתלמיד/ה ביום. ברירת מחדל: 40
 //   bot_off      — לא חובה. כתבו 1 כדי לכבות את הבוט (למשל ביום בחינה)
-//   voice_off    — לא חובה. כתבו 1 כדי לכבות רק את השאלות בהקלטה קולית
-//   voice_max_kb — לא חובה. גודל הקלטה מרבי למחוברים (קילובייט, אחרי base64). ברירת מחדל: 3000 (כדקה)
-//   voice_guest_max_kb — לא חובה. אותו דבר לאורחים. ברירת מחדל: 1600 (כחצי דקה)
 // כל שאלה נרשמת בגיליון המרכזי, בלשונית "שאלות לבוט".
 
 const BOT_CONTEXT_URL = 'https://nisan1234-afk.github.io/tb2/bot-context.json';
@@ -564,9 +562,9 @@ const BOT_TAB = 'שאלות לבוט';
 const BOT_HEADERS = ['זמן', 'מייל', 'שם', 'יחידה', 'שלב', 'שאלה', 'צילום', 'תשובה', 'קישורים'];
 const BOT_TRACKS = { BASE: 'יסודות', FIT: 'FIT', GRP: 'קבוצות', MID: 'מידענות' };
 
-// בוט לאורחים (בלי כניסה): מודל קל יותר ותקרות נמוכות.
-//   gemini_free_key    — לא חובה. מפתח חינמי (בלי חיוב) מ-AI Studio לאורחים. אם אין, משתמשים ב-gemini_key
-//   gemini_guest_model — לא חובה. ברירת מחדל: gemini-flash-lite-latest
+// בוט לאורחים (בלי כניסה): תקרות נמוכות, ושורה ותקציב נפרדים בברזי הבינה.
+//   gemini_free_key    — לא חובה, רק כשהשער כבוי. מפתח חינמי מ-AI Studio לאורחים. אם אין, משתמשים ב-gemini_key
+//   gemini_guest_model — לא חובה, רק כשהשער כבוי. ברירת מחדל: gemini-flash-lite-latest
 //   guest_daily        — לא חובה. שאלות ביום לכל טלפון. ברירת מחדל: 8
 //   guest_total        — לא חובה. שאלות ביום לכל האורחים יחד. ברירת מחדל: 150
 //   guest_off          — לא חובה. 1 = הבוט לאורחים כבוי
@@ -591,25 +589,13 @@ function askBot_(user, body, guest) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('bot_off') === '1') throw new Error('הבוט כבוי כרגע. שאלו את המורה.');
   if (guest && props.getProperty('guest_off') === '1') throw new Error('הבוט לאורחים כבוי כרגע. נכנסים עם גוגל, או שואלים את המורה.');
-  const key = guest ? (props.getProperty('gemini_free_key') || props.getProperty('gemini_key')) : props.getProperty('gemini_key');
-  if (!key) throw new Error('הבוט עוד לא הוגדר (חסר מפתח). ספרו למורה.');
 
   const question = String(body.question || '').trim().slice(0, guest ? 600 : 1500);
   const image = body.image && typeof body.image === 'object' ? body.image : null;
   if (image && (!/^image\/(jpeg|png|webp)$/.test(String(image.mime)) || String(image.data || '').length > (guest ? 1500000 : 4000000))) throw new Error('הצילום לא נתמך או גדול מדי');
-  // הקלטה קולית: Gemini מתמלל ועונה באותה קריאה. הדפדפן ממיר ל-WAV מונו 16kHz.
-  const audio = body.audio && typeof body.audio === 'object' ? body.audio : null;
-  let audioMime = '';
-  if (audio) {
-    if (props.getProperty('voice_off') === '1') throw new Error('שאלות בהקלטה כבויות כרגע. כתבו את השאלה.');
-    audioMime = String(audio.mime || '').split(';')[0].trim().toLowerCase();
-    if (!/^audio\/(wav|x-wav|webm|ogg|mp4|mpeg|mp3|aac|flac)$/.test(audioMime)) throw new Error('סוג ההקלטה לא נתמך. כתבו את השאלה.');
-    if (audioMime === 'audio/x-wav') audioMime = 'audio/wav';
-    const maxKb = Number(props.getProperty(guest ? 'voice_guest_max_kb' : 'voice_max_kb')) || (guest ? 1600 : 3000);
-    if (String(audio.data || '').length > maxKb * 1024) throw new Error('ההקלטה ארוכה מדי. נסו שאלה קצרה יותר.');
-    if (String(audio.data || '').length < 2000) throw new Error('ההקלטה ריקה. נסו שוב.');
-  }
-  if (!question && !image && !audio) throw new Error('כתבו שאלה או צרפו צילום מסך');
+  // שאלות בהקלטה בוטלו (31.12.2026). דף ישן שעוד פתוח בטלפון עלול לשלוח הקלטה.
+  if (body.audio) throw new Error('שאלות בהקלטה בוטלו. כתבו את השאלה, או צלמו את המסך.');
+  if (!question && !image) throw new Error('כתבו שאלה או צרפו צילום מסך');
 
   // מגבלה יומית: לכל תלמיד/ה, ולאורחים גם לכל טלפון ולכולם יחד
   let daily, used;
@@ -642,51 +628,11 @@ function askBot_(user, body, guest) {
   if (contents.length && contents[contents.length - 1].role === 'user') contents.pop(); // שאלה קודמת בלי תשובה
   const parts = [];
   if (image) parts.push({ inline_data: { mime_type: image.mime, data: String(image.data) } });
-  if (audio) {
-    parts.push({ inline_data: { mime_type: audioMime, data: String(audio.data) } });
-    parts.push({ text: '[השאלה הוקלטה בקול, בעברית, ואולי עם מונחים באנגלית מטרוול בוסטר. כתבו ב-heard את מה שנאמר, מילה במילה, עם המונחים באנגלית כמו שהם במערכת. ' +
-      'אם לא שומעים שאלה ברורה, כתבו את זה ב-answer ובקשו לנסות שוב או לכתוב.]' });
-  }
   parts.push({ text: (here.exercise ? '[התלמיד/ה עובד/ת על התרגיל: ' + here.exercise.title + ']\n' : '') + (here.unit ? '[התלמיד/ה נמצא/ת עכשיו במדריך ביחידה ' + here.unit.id + (here.step ? ', שלב ' + here.step : '') + ']\n' : '') +
-    (question || (audio ? 'השאלה בהקלטה.' : 'מה רואים בצילום, ומה עושים עכשיו?')) });
+    (question || 'מה רואים בצילום, ומה עושים עכשיו?') });
   contents.push({ role: 'user', parts: parts });
 
-  const model = guest ? (props.getProperty('gemini_guest_model') || 'gemini-flash-lite-latest') : (props.getProperty('gemini_model') || 'gemini-flash-latest');
-  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { 'x-goog-api-key': key },
-    muteHttpExceptions: true,
-    payload: JSON.stringify({
-      system_instruction: { parts: [{ text: system }] },
-      contents: contents,
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: guest ? 1536 : 4096,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            heard: { type: 'STRING' },
-            answer: { type: 'STRING' },
-            links: { type: 'ARRAY', items: { type: 'OBJECT', properties: { unit: { type: 'STRING' }, step: { type: 'INTEGER' } }, required: ['unit', 'step'] } }
-          },
-          required: ['answer']
-        }
-      }
-    })
-  });
-  const code = res.getResponseCode();
-  if (code === 429) throw new Error('הבוט עמוס עכשיו. נסו שוב בעוד דקה.');
-  if (code !== 200) {
-    console.error('Gemini ' + code + ': ' + res.getContentText().slice(0, 500));
-    throw new Error('הבוט לא הצליח לענות (' + code + '). נסו שוב.');
-  }
-  const out = JSON.parse(res.getContentText());
-  const cand = out.candidates && out.candidates[0];
-  const raw = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || '').join('') : '';
-  let parsed = null;
-  try { parsed = JSON.parse(raw); } catch (_) { parsed = { answer: raw, links: [] }; }
+  const parsed = botCall_(system, contents, guest);
   const answer = String(parsed.answer || '').trim() || 'לא הצלחתי לענות על זה. נסו לנסח אחרת, או שאלו את המורה.';
 
   // רק קישורים לשלבים שקיימים באמת
@@ -699,10 +645,73 @@ function askBot_(user, body, guest) {
     links.push({ unit: u.id, step: n, label: u.title + (n ? ' · שלב ' + n + ': ' + u.steps[n - 1].t : '') });
   });
 
-  const heard = audio ? String(parsed.heard || '').trim().slice(0, 1500) : '';
-  const logged = audio ? '🎤 ' + (heard || '(לא זוהה דיבור)') + (question ? '\n' + question : '') : question;
-  try { botLog_(user, here, logged, !!image, answer, links); } catch (err) { console.error(err); }
-  return { answer: answer, links: links, heard: heard, left: Math.max(0, daily - used - 1) };
+  try { botLog_(user, here, question, !!image, answer, links); } catch (err) { console.error(err); }
+  return { answer: answer, links: links, left: Math.max(0, daily - used - 1) };
+}
+
+const BOT_JSON_RULE = '\n\n=== מבנה התשובה ===\nמחזירים אובייקט JSON אחד בלבד, בלי שום טקסט לפניו או אחריו:\n' +
+  '{"answer":"התשובה לתלמיד/ה","links":[{"unit":"מזהה יחידה מהמפה","step":1}]}\nבלי קישורים מתאימים: "links":[]. מעבר שורה בתוך answer נכתב \\n.';
+
+/** קריאה אחת לבינה: דרך ברזי הבינה (קלוד), או ישירות לג'מיני כשהשער כבוי. מחזיר {answer, links}. */
+function botCall_(system, contents, guest) {
+  const props = PropertiesService.getScriptProperties();
+  const gate = props.getProperty('AI_GATEWAY_URL') || '';
+  const key = gate ? props.getProperty('AI_GATEWAY_KEY')
+    : (guest && props.getProperty('gemini_free_key')) || props.getProperty('gemini_key');
+  if (!key) throw new Error('הבוט עוד לא הוגדר (חסר מפתח). ספרו למורה.');
+  const headers = { 'x-goog-api-key': key };
+  if (gate && guest) headers['x-part'] = 'guest'; // שורה ותקציב נפרדים לאורחים
+  // כשהשער פועל, המודל בפועל נבחר בברזי הבינה ולא כאן
+  const model = guest ? (props.getProperty('gemini_guest_model') || 'gemini-flash-lite-latest') : (props.getProperty('gemini_model') || 'gemini-flash-latest');
+  const res = UrlFetchApp.fetch((gate || 'https://generativelanguage.googleapis.com') + '/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: headers,
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      system_instruction: { parts: [{ text: system + BOT_JSON_RULE }] },
+      contents: contents,
+      generationConfig: {
+        temperature: 0.3,
+        maxOutputTokens: guest && !gate ? 1536 : 4096,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            answer: { type: 'STRING' },
+            links: { type: 'ARRAY', items: { type: 'OBJECT', properties: { unit: { type: 'STRING' }, step: { type: 'INTEGER' } }, required: ['unit', 'step'] } }
+          },
+          required: ['answer']
+        }
+      }
+    })
+  });
+  const code = res.getResponseCode();
+  if (code !== 200) {
+    console.error('bot ' + (gate ? 'gate ' : 'gemini ') + code + ': ' + res.getContentText().slice(0, 500));
+    if (code === 429) throw new Error('הבוט עמוס עכשיו. נסו שוב בעוד דקה.');
+    if (gate && (code === 402 || code === 403)) throw new Error('הבוט לא זמין כרגע. שאלו את המורה.');
+    throw new Error('הבוט לא הצליח לענות (' + code + '). נסו שוב.');
+  }
+  const out = JSON.parse(res.getContentText());
+  const cand = out.candidates && out.candidates[0];
+  const raw = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || '').join('') : '';
+  return botParse_(raw);
+}
+
+/** מוציא את ה-JSON מהתשובה, גם אם יש סביבו טקסט או שהוא נקטע. לתלמיד/ה אף פעם לא מוצג JSON גולמי. */
+function botParse_(raw) {
+  const text = String(raw || '').trim();
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    try { const j = JSON.parse(text.slice(a, b + 1)); if (j && typeof j.answer === 'string') return j; } catch (_) {}
+  }
+  const m = /"answer"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text);
+  if (m) {
+    try { return { answer: JSON.parse('"' + m[1].replace(/\r?\n/g, '\\n') + '"'), links: [] }; } catch (_) {}
+    return { answer: '', links: [] };
+  }
+  return { answer: /^[{\[`]/.test(text) ? '' : text, links: [] };
 }
 
 /** הקשר הבוט מהאתר (bot-context.json), במטמון לשעה. נשמר בחלקים כי לכל ערך במטמון יש תקרה. */
@@ -824,3 +833,31 @@ function botHintPrompt_(ctx, ex) {
   });
   return lines.join('\n');
 }
+
+// ========== ברזי הבינה (קלוד) ==========
+// כש-AI_GATEWAY_URL מוגדר, כל השאלות (גם עם צילום) עוברות דרך ai.nisanm.com, ושם נקבעים המודל, התקציב והמתג.
+// שתי שורות בלוח: תלמידים מחוברים, ואורחים (x-part: guest). gateOff מחזיר מיד לחיבור הישיר לג'מיני.
+
+/** מריצים פעם אחת מהעורך: יוצר מפתח ושומר אותו רק כאן. ביומן מופיעה טביעה בלבד, והיא שנרשמת בשער. לא מפעיל את השער. */
+function gateSetup() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('AI_GATEWAY_KEY')) p.setProperty('AI_GATEWAY_KEY', 'gw_' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, p.getProperty('AI_GATEWAY_KEY'), Utilities.Charset.UTF_8);
+  Logger.log('טביעה: ' + h.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''));
+}
+
+/** מפעיל את השער ובודק את שני הקהלים. אם בדיקה נכשלת, חוזר מיד לחיבור הקודם. */
+function gateTurnOn() {
+  const p = PropertiesService.getScriptProperties();
+  p.setProperty('AI_GATEWAY_URL', 'https://ai.nisanm.com');
+  try {
+    [false, true].forEach(guest => {
+      const r = botCall_('זו בדיקת חיבור.', [{ role: 'user', parts: [{ text: 'כתבו בשדה answer את המילה תקין.' }] }], guest);
+      if (String(r.answer || '').indexOf('תקין') < 0) throw new Error('תשובה לא צפויה' + (guest ? ' (אורחים)' : ''));
+    });
+    Logger.log('השער פועל');
+  } catch (e) { p.deleteProperty('AI_GATEWAY_URL'); Logger.log('הוחזר לחיבור הקודם: ' + e.message); }
+}
+
+/** חזרה מיידית לג'מיני. */
+function gateOff() { PropertiesService.getScriptProperties().deleteProperty('AI_GATEWAY_URL'); Logger.log('השער כבוי'); }

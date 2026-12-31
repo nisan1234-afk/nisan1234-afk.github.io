@@ -231,19 +231,9 @@ body.tb-bot-open { overflow: hidden; }
 .tb-bot-guest { color: #9a3412; }
 .tb-bot-guest a { color: inherit; font-weight: 700; }
 
-/* בוט: הקלטה קולית והקראה */
-.tb-bot-mic[hidden] { display: none; }
-.tb-bot-mic.on { background: #b91c1c; border-color: #b91c1c; color: var(--white); }
-.tb-bot-rec { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 12px; border-radius: 999px; background: #fef2f2; color: #991b1b; font-size: .85rem; }
-.tb-bot-rec[hidden] { display: none; }
-.tb-bot-rec span:nth-child(3) { flex: 1; }
-.tb-bot-time { font-variant-numeric: tabular-nums; font-weight: 700; }
-.tb-bot-dot { width: 10px; height: 10px; border-radius: 50%; background: #dc2626; animation: tbRec 1s infinite; }
-@keyframes tbRec { 50% { opacity: .25; } }
-.tb-bot-rec-cancel { border: 0; background: transparent; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+/* בוט: הקראת התשובה */
 .tb-bot-say { float: left; margin: -4px -6px 4px 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--sand); font-size: .95rem; cursor: pointer; }
 .tb-bot-say.on { background: var(--forest); color: var(--white); border-color: var(--forest); }
-.tb-bot-row textarea:disabled { opacity: .5; }
 
 /* שם המשתמש בטרוול בוסטר */
 .tb-tbuser { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: var(--mint); border: 1px solid var(--line); }
