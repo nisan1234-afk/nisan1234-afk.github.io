@@ -117,9 +117,28 @@ function join_(b) {
   if (all.length >= MAX_KIDS_) throw 'full';
   var u = 'u' + key_(8);
   put_('auth:' + u, { userId: u, kid: key_(20), par: key_(20) });
-  put_('prof:' + u, { userId: u, orgId: c.orgId, cls: c.id, status: 'pending', parent: parent, child: child, phone: ph, t: Date.now(), consent: today_() });
+  put_('prof:' + u, { userId: u, orgId: c.orgId, cls: c.id, status: 'pending', parent: parent, child: child, phone: ph, t: Date.now(), consent: today_(), cv: 2 });
   put_('par:' + u, { userId: u, mic: false, name: child, phone: ph, g: b.g === 'm' ? 'm' : 'f', label: b.label === 'אמא' ? 'אמא' : 'אבא', video: '', prizes: [], hide: [], grants: [], denied: [], redDone: {} });
   return { ok: true, tell: tell_(c) };
+}
+/* ---------- סיכום כיתתי בלי שמות. שאלה נכללת רק אם ענו עליה לפחות MIN_GROUP_ ילדים, כדי שלא יזהו ילד ---------- */
+var MIN_GROUP_ = 3;
+function agg_(A, users) {
+  var o = { min: MIN_GROUP_, packs: {} };
+  users.forEach(function (u) {
+    for (var k in A) if (k.indexOf('kid:' + u + ':') === 0) {
+      var s = JSON.parse(A[k]), id = k.split(':')[2], g = o.packs[id] = o.packs[id] || { kids: 0, back: 0, ex: 0, up: 0, q: {} }, any = false;
+      for (var i in s.q) {
+        var q = s.q[i]; if (!q.r && !q.w) continue; any = true;
+        var t = g.q[i] = g.q[i] || { n: 0, w: 0, k: 0, x: {} }; t.n++; if (q.w) t.w++; if (q.r >= 2) t.k++; if (q.x != null) t.x[q.x] = (t.x[q.x] || 0) + 1;
+      }
+      if (!any) continue; g.kids++;
+      if (s.ms && Object.keys(s.ms.d || {}).filter(function (d) { return s.ms.d[d][1]; }).length > 1) g.back++;
+      if (s.exam && s.exam.n > 1) { g.ex++; if (s.exam.best > s.exam.first) g.up++; }
+    }
+  });
+  for (var p in o.packs) { var G = o.packs[p]; for (var j in G.q) if (G.q[j].n < MIN_GROUP_) delete G.q[j]; if (G.ex < MIN_GROUP_) G.ex = G.up = 0; if (G.kids < MIN_GROUP_) o.packs[p] = { kids: G.kids, q: {} }; }
+  return o;
 }
 /* ---------- ניהול ---------- */
 function admin_(a, b) {
@@ -132,7 +151,7 @@ function admin_(a, b) {
       for (var q in A) if (q.indexOf('kid:' + u + ':') === 0) { var s = JSON.parse(A[q]), n = 0; for (var i in s.q) if (s.q[i].r >= 2) n++; w[q.split(':')[2]] = { known: n, exam: s.exam ? s.exam.best : null, pts: s.pts, st: Object.keys(s.st || {}).length, ms: s.ms || null }; }
       kids.push({ user: u, status: p.status, owner: !!p.owner, parent: p.parent, child: p.child, phone: p.phone, t: p.t, seen: p.seen || 0, packs: w, link: u + '.' + J('auth:' + u).par });
     }
-    return { ok: true, cls: c, cat: J('cat:' + c.id) || {}, kids: kids, faults: J('faults') || [], used: used };
+    return { ok: true, cls: c, agg: agg_(A, kids.filter(function (k) { return k.status === 'on'; }).map(function (k) { return k.user; })), cat: J('cat:' + c.id) || {}, kids: kids, faults: J('faults') || [], used: used };
   }
   if (a === 'status') { var pr = get_('prof:' + b.user); if (!pr) throw 'no_user'; pr.status = b.status === 'on' ? 'on' : 'off'; put_('prof:' + b.user, pr); return { ok: true }; }
   if (a === 'remove') { var pd = get_('prof:' + b.user); if (!pd || pd.owner) throw 'no_user'; remove_(b.user); return { ok: true }; }
